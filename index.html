@@ -207,7 +207,7 @@
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.1.3 · 2026-12-16";
+const APP_VERSION = "v0.1.4 · 2026-12-16";
 const DEMO = { customer: { email: "demo.customer@sanay3y.test", pass: "Sanay3yDemo!2026" },
                pro:      { email: "demo.pro@sanay3y.test",      pass: "Sanay3yDemo!2026" } };
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
@@ -420,7 +420,7 @@ async function loadCustomer() {
         <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${r.payment_method === "cash" ? "نقدي" : "إلكتروني"}</div>
         <div style="margin-top:6px">${esc(r.problem_description)}</div>`;
 
-      const { data: bookings } = await db.from("bookings").select("id,arrival_otp,pii_unlocked,professional_id,created_at").eq("request_id", r.id).order("created_at", { ascending: false }).limit(1);
+      const { data: bookings } = await db.from("bookings").select("id,arrival_otp,pii_unlocked,professional_id,offer_id,created_at").eq("request_id", r.id).order("created_at", { ascending: false }).limit(1);
       const bk = bookings && bookings[0];
 
       if (r.current_state === "offers_available") {
@@ -441,6 +441,26 @@ async function loadCustomer() {
       }
 
       if (bk) {
+        // inspection fee: its own captured payment, so the technician is paid for the trip
+        let feeDue = null;
+        if (bk && bk.offer_id) {
+          const { data: of } = await db.from("offers").select("inspection_fee_egp").eq("id", bk.offer_id).maybeSingle();
+          feeDue = of ? Number(of.inspection_fee_egp) : null;
+        }
+        const { data: feePaidRows } = await db.from("payments").select("id,purpose").eq("booking_id", bk.id).eq("purpose", "inspection");
+        const feePaid = !!(feePaidRows && feePaidRows.length);
+        if (feeDue && !feePaid && !["completed","cancelled","closed","refunded"].includes(r.current_state)) {
+          html += `<div class="divider"></div><h3>رسوم المعاينة</h3>
+            <div class="kv"><span>مستحقة للصنايعي عن زيارة الموقع</span><b class="money">${egp(feeDue)}</b></div>
+            <p class="muted">بتتحول للصنايعي بالكامل، وبتتخصم من قيمة التنفيذ لو وافقت على العرض. دفع تجريبي.</p>
+            <div class="row">
+              <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="card">دفع إلكتروني تجريبي</button>
+              <button class="small" data-inspect="${bk.id}" data-method="cash">دفعت نقدي للصنايعي</button>
+            </div>`;
+        } else if (feePaid) {
+          html += `<div class="divider"></div><div class="muted">رسوم المعاينة مدفوعة ✓ (${egp(feeDue)}) — مضمونة للصنايعي</div>`;
+        }
+
         if (["inspection_scheduled","inspection_confirmed"].includes(r.current_state)) {
           html += `<div class="divider"></div><div class="muted">كود الوصول — قوله للصنايعي لما يوصل</div><div class="otp">${esc(bk.arrival_otp)}</div>`;
         }
@@ -474,7 +494,7 @@ async function loadCustomer() {
         const { data: pays } = await db.from("payments").select("amount_egp,method,status,created_at").eq("booking_id", bk.id);
         if (pays && pays.length) {
           html += `<div class="divider"></div><h3>مدفوعاتي</h3>` + pays.map(p =>
-            `<div class="kv"><span>${p.method === "cash" ? "نقدي" : "إلكتروني"} · ${new Date(p.created_at).toLocaleDateString("ar-EG")}</span><b>${egp(p.amount_egp)}</b></div>`).join("");
+            `<div class="kv"><span>${p.purpose === "inspection" ? "رسوم معاينة" : "تنفيذ"} · ${p.method === "cash" ? "نقدي" : "إلكتروني"} · ${new Date(p.created_at).toLocaleDateString("ar-EG")}</span><b>${egp(p.amount_egp)}</b></div>`).join("");
         }
       }
       html += `</div>`;
@@ -499,6 +519,10 @@ async function onCustomerAction(e) {
       if (!notes) return;
       await rpc("rpc_request_quote_revision", { p_quote_id: t.dataset.revision, p_notes: notes });
       toast("تم إرسال طلب التعديل للصنايعي");
+    } else if (t.dataset.inspect) {
+      const res = await rpc("rpc_pay_inspection_fee", { p_booking_id: t.dataset.inspect, p_method: t.dataset.method,
+        p_idempotency_key: "insp-" + t.dataset.inspect.slice(0, 8) + "-" + Date.now() });
+      toast("تم تسجيل رسوم المعاينة ✓ " + egp(res.amount_egp));
     } else if (t.dataset.pay) {
       const res = await rpc("rpc_record_payment", { p_booking_id: t.dataset.pay, p_method: t.dataset.method,
         p_idempotency_key: "pay-" + t.dataset.pay.slice(0, 8) + "-" + Date.now() });
@@ -566,6 +590,7 @@ async function loadPro() {
           <select id="ph-${j.booking_id}" style="width:auto"><option value="before">صورة قبل</option><option value="after">صورة بعد</option></select>
           <input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="before" id="pf-${j.booking_id}" style="width:auto;max-width:190px;font-size:11px" />
         </div>
+        <div class="kv"><span>رسوم المعاينة (${egp(j.inspection_fee_egp)})</span><b style="color:${j.inspection_fee_paid ? "var(--mint)" : "var(--warn)"}">${j.inspection_fee_paid ? "مدفوعة ومضمونة ✓" : "لسه متحصّلتش"}</b></div>
         ${j.quote_id ? `<div class="kv"><span>عرض السعر (v${j.quote_version})</span><b class="money">${egp(j.quote_total_egp)}</b></div>
                         <div class="kv"><span>عمولة المنصة</span><b>${egp(j.quote_commission_egp)}</b></div>
                         <div class="kv"><span>صافي مستحقك</span><b class="money">${egp(j.quote_net_egp)}</b></div>` : ""}
