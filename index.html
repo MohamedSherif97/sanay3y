@@ -112,6 +112,7 @@
           <div class="row">
             <button class="ghost" id="demoCustomer">دخول كعميل تجريبي</button>
             <button class="ghost" id="demoPro">دخول كصنايعي تجريبي</button>
+            <button class="ghost" id="demoStaff">دخول كإدارة تجريبية</button>
           </div>
         </div>
       </div>
@@ -201,15 +202,27 @@
     <h2>شغلي</h2>
     <div id="proJobsList"></div>
   </section>
+  <!-- ============ STAFF ============ -->
+  <section id="staffScreen" class="hidden">
+    <div class="card">
+      <div class="between">
+        <div><div class="muted">لوحة الإدارة</div><div class="brand" style="font-size:15px">طلبات النزاع</div></div>
+        <span class="status" id="staffDbStatus">…</span>
+      </div>
+      <p class="muted" style="margin:6px 0 0">القرار بيتسجل هنا وبس. مفيش فلوس بتتحرك: الاسترداد بيتكتب كنية في الدفتر (refund intent) لحد ما بوابة الدفع الحقيقية تتنفذ.</p>
+    </div>
+    <div id="staffQueue"></div>
+  </section>
 </main>
 
 <script>
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.1.4 · 2026-12-16";
+const APP_VERSION = "v0.1.5 · 2026-12-16";
 const DEMO = { customer: { email: "demo.customer@sanay3y.test", pass: "Sanay3yDemo!2026" },
-               pro:      { email: "demo.pro@sanay3y.test",      pass: "Sanay3yDemo!2026" } };
+               pro:      { email: "demo.pro@sanay3y.test",      pass: "Sanay3yDemo!2026" },
+               staff:    { email: "demo.staff@sanay3y.test",    pass: "Sanay3yDemo!2026" } };
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
 const STATES = {
@@ -231,7 +244,8 @@ function startRefresh() {
     if (document.hidden) return;
     const a = document.activeElement;
     if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;   // never wipe typing
-    if (ME && ME.role === "professional") loadPro(); else if (ME) loadCustomer();
+    if (!ME) return;
+    if (ME.role === "staff") loadStaff(); else if (ME.role === "professional") loadPro(); else loadCustomer();
   }, 20000);
 }
 function stopRefresh() { if (REFRESH) { clearInterval(REFRESH); REFRESH = null; } }
@@ -292,6 +306,9 @@ $("demoCustomer").onclick = async () => {
 $("demoPro").onclick = async () => {
   try { await signIn(DEMO.pro.email, DEMO.pro.pass); } catch (e) { toast(e.message, true); }
 };
+$("demoStaff").onclick = async () => {
+  try { await signIn(DEMO.staff.email, DEMO.staff.pass); } catch (e) { toast(e.message, true); }
+};
 $("signupBtn").onclick = async () => {
   const role = $("suRole").value;
   try {
@@ -323,9 +340,14 @@ async function boot() {
   ME = prof;
   $("authScreen").classList.add("hidden");
   $("logoutBtn").classList.remove("hidden");
-  $("whoami").textContent = prof.full_name + " · " + (prof.role === "professional" ? "صنايعي" : "عميل");
+  $("whoami").textContent = prof.full_name + " · " + (prof.role === "professional" ? "صنايعي" : prof.role === "staff" ? "إدارة" : "عميل");
   startRefresh();
-  if (prof.role === "professional") {
+  if (prof.role === "staff") {
+    $("customerScreen").classList.add("hidden");
+    $("proScreen").classList.add("hidden");
+    $("staffScreen").classList.remove("hidden");
+    await loadStaff();
+  } else if (prof.role === "professional") {
     $("customerScreen").classList.add("hidden");
     $("proScreen").classList.remove("hidden");
     await loadPro();
@@ -339,6 +361,7 @@ function showAuth() {
   $("authScreen").classList.remove("hidden");
   $("customerScreen").classList.add("hidden");
   $("proScreen").classList.add("hidden");
+  $("staffScreen").classList.add("hidden");
   $("logoutBtn").classList.add("hidden");
   $("whoami").textContent = "تطبيق واحد — عميل أو صنايعي";
 }
@@ -488,7 +511,8 @@ async function loadCustomer() {
             </div>`;
         }
         if (r.current_state === "customer_confirmation_pending") {
-          html += `<div class="divider"></div><button class="primary" data-confirm="${bk.id}">أكد إن العمل خلص</button>`;
+          html += `<div class="divider"></div><button class="primary" data-confirm="${bk.id}">أكد إن العمل خلص</button>
+            <button class="small danger" style="margin-top:8px;width:100%" data-dispute="${bk.id}">في مشكلة — افتح نزاع</button>`;
         }
         html += await photoStrip(bk.id);
         const { data: pays } = await db.from("payments").select("amount_egp,method,status,created_at").eq("booking_id", bk.id);
@@ -527,11 +551,68 @@ async function onCustomerAction(e) {
       const res = await rpc("rpc_record_payment", { p_booking_id: t.dataset.pay, p_method: t.dataset.method,
         p_idempotency_key: "pay-" + t.dataset.pay.slice(0, 8) + "-" + Date.now() });
       toast("تم تسجيل الدفعة ✓ عمولة المنصة " + egp(res.commission_egp));
+    } else if (t.dataset.dispute) {
+      const reason = prompt("اكتب المشكلة باختصار (هتروح للإدارة):");
+      if (!reason) return;
+      await rpc("rpc_open_dispute", { p_booking_id: t.dataset.dispute, p_reason: reason });
+      toast("تم فتح نزاع — الإدارة هتراجعه");
     } else if (t.dataset.confirm) {
       await rpc("rpc_confirm_completion", { p_booking_id: t.dataset.confirm });
       toast("تم إغلاق الطلب كمكتمل ✓");
     } else return;
     await loadCustomer();
+  } catch (err) { toast(err.message, true); }
+}
+
+/* ================= staff ================= */
+async function loadStaff() {
+  try {
+    const rows = await rpc("rpc_staff_dispute_queue");
+    $("staffDbStatus").textContent = "متصل ✓";
+    const box = $("staffQueue");
+    if (!rows || !rows.length) {
+      box.innerHTML = `<div class="card empty">لا نزاعات مفتوحة أو مغلقة بعد.</div>`;
+      return;
+    }
+    box.innerHTML = rows.map(d => {
+      const pays = (d.payments || []).map(p => `${p.purpose === "inspection" ? "معاينة" : "تنفيذ"} ${egp(p.amount)}`).join(" · ") || "—";
+      const led = (d.ledger || []).map(l => `${l.account} ${l.direction === "debit" ? "مدين" : "دائن"} ${egp(l.amount)}`).join(" · ") || "—";
+      const open = d.status === "open";
+      return `<div class="card">
+        <div class="between">
+          <b>${esc(d.category)} · ${esc(d.request_code)}</b>
+          <span class="pill ${open ? "warn" : ""}">${open ? "مفتوح" : d.status === "resolved_refund" ? "استرداد (نية مسجلة)" : "مغلق بقرار"}</span>
+        </div>
+        <div class="muted">${esc(d.governorate)} — ${esc(d.district)} · الحالة: ${esc(STATES[d.current_state] || d.current_state)}</div>
+        <div style="margin:6px 0">${esc(d.problem)}</div>
+        <div class="kv"><span>العميل</span><b>${esc(d.customer_name || "")} · ${esc(d.customer_phone || "")}</b></div>
+        <div class="kv"><span>الصنايعي</span><b>${esc(d.professional_name || "")}</b></div>
+        <div class="kv"><span>عرض السعر</span><b>${egp(d.quote_total)} (عمولة ${egp(d.quote_commission)})</b></div>
+        <div class="kv"><span>المدفوعات</span><b>${esc(pays)}</b></div>
+        <div class="kv"><span>الدفتر</span><b style="font-size:11px">${esc(led)}</b></div>
+        <div class="divider"></div>
+        <div class="muted">شكوى العميل: ${esc(d.reason)}</div>
+        ${d.outcome_note ? `<div class="muted">قرار الإدارة: ${esc(d.outcome_note)}</div>` : ""}
+        ${d.refund ? `<div class="muted">نية الاسترداد: ${egp(d.refund.amount)} · ${esc(d.refund.status)}</div>` : ""}
+        ${open ? `<div class="row" style="margin-top:8px">
+          <button class="ghost" style="flex:1" data-resolve="${d.dispute_id}" data-outcome="refund">استرداد كامل</button>
+          <button class="small" data-resolve="${d.dispute_id}" data-outcome="closed">إغلاق بقرار</button>
+        </div>` : ""}
+      </div>`;
+    }).join("");
+    box.onclick = onStaffAction;
+  } catch (e) { $("staffDbStatus").textContent = "خطأ"; toast(e.message, true); }
+}
+async function onStaffAction(e) {
+  const t = e.target.closest("button"); if (!t || !t.dataset.resolve) return;
+  const note = prompt(t.dataset.outcome === "refund" ? "سبب الاسترداد (هيتسجل في القرار):" : "سبب الإغلاق (هيتسجل في القرار):");
+  if (!note) return;
+  try {
+    const res = await rpc("rpc_resolve_dispute", { p_dispute_id: t.dataset.resolve, p_outcome: t.dataset.outcome, p_note: note });
+    toast(res.outcome === "refund"
+      ? "تم تسجيل قرار الاسترداد ✓ " + egp(res.refund_amount_egp) + " — نية في الدفتر، مفيش فلوس اتحركت"
+      : "تم إغلاق النزاع بقرار ✓");
+    await loadStaff();
   } catch (err) { toast(err.message, true); }
 }
 
