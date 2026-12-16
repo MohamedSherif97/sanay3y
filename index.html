@@ -4,7 +4,30 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#064E3B" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="صنايعي" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
 <title>صنايعي — SANAY3Y</title>
+<script>
+/* Service worker is registered relative to this page, so its scope is /sanay3y/ only.
+   Never register a worker at the origin root: this origin also hosts another app. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+  });
+}
+window.__installPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  window.__installPrompt = e;
+  var b = document.getElementById('installBtn');
+  if (b) b.classList.remove('hidden');
+});
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
@@ -83,6 +106,7 @@
     <div class="spacer"></div>
     <span class="ver" id="ver"></span>
     <button class="iconbtn" id="themeBtn">🌙</button>
+    <button class="iconbtn hidden" id="installBtn">تثبيت التطبيق</button>
     <button class="iconbtn hidden" id="logoutBtn">خروج</button>
   </div>
 </header>
@@ -212,7 +236,7 @@
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.1.8 · 2026-12-16";
+const APP_VERSION = "v0.1.9 · 2026-12-16";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -266,6 +290,16 @@ $("themeBtn").onclick = () => {
   localStorage.setItem("sanay3y-theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
 };
 $("ver").textContent = APP_VERSION;
+$("installBtn").onclick = async () => {
+  if (!window.__installPrompt) { toast("التثبيت مش متاح دلوقتي — افتح القايمة في كروم واختار تثبيت التطبيق", true); return; }
+  window.__installPrompt.prompt();
+  const choice = await window.__installPrompt.userChoice;
+  window.__installPrompt = null;
+  if (choice && choice.outcome === "accepted") toast("تم تثبيت صنايعي على جهازك ✓");
+};
+if (window.matchMedia("(display-mode: standalone)").matches) {
+  document.documentElement.dataset.standalone = "1";
+}
 
 /* ================= auth ================= */
 $("authTabs").onclick = (e) => {
