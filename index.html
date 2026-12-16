@@ -241,7 +241,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.2.0 · 2026-12-16";
+const APP_VERSION = "v0.2.1 · 2026-12-16";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -382,6 +382,38 @@ function showAuth() {
   $("whoami").textContent = "تطبيق واحد — عميل أو صنايعي";
 }
 
+/* ================= messages ================= */
+const ROLE_LABEL = { customer: "العميل", professional: "الصنايعي", staff: "الإدارة" };
+async function threadPanel(bookingId) {
+  let rows = [];
+  try { rows = await rpc("rpc_thread", { p_booking_id: bookingId }); } catch (e) { return ""; }
+  const list = (rows || []).map(m => `
+    <div style="margin:4px 0;padding:7px 9px;border-radius:10px;background:${m.role === "staff" ? "var(--soft)" : "var(--bg)"};border:1px solid var(--line)">
+      <div class="muted" style="font-size:10px">${esc(ROLE_LABEL[m.role] || m.role)} · ${new Date(m.at).toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}${m.flagged ? " · تنبيه مخالفة" : ""}</div>
+      <div style="font-size:13px">${esc(m.body)}</div>
+    </div>`).join("");
+  return `<div class="divider"></div>
+    <h3>الرسائل</h3>
+    <div style="max-height:180px;overflow:auto">${list || '<div class="muted">لا رسائل بعد.</div>'}</div>
+    <div class="row" style="margin-top:6px">
+      <input id="msg-${bookingId}" placeholder="اكتب رسالة..." style="flex:1;min-width:140px" />
+      <button class="ghost" data-sendmsg="${bookingId}">إرسال</button>
+    </div>`;
+}
+async function onSendMessage(e) {
+  const t = e.target.closest("button[data-sendmsg]"); if (!t) return;
+  const f = document.getElementById("msg-" + t.dataset.sendmsg);
+  const body = f ? f.value.trim() : "";
+  if (!body) { toast("اكتب رسالة الأول", true); return; }
+  try {
+    const res = await rpc("rpc_send_message", { p_booking_id: t.dataset.sendmsg, p_body: body });
+    if (res.flagged) toast(res.warning, true); else toast("تم إرسال الرسالة ✓");
+    if (ME.role === "staff") await loadStaff();
+    else if (ME.role === "professional") await loadPro();
+    else await loadCustomer();
+  } catch (err) { toast(err.message, true); }
+}
+
 /* ================= ratings ================= */
 function starsRow(bookingId, prefix) {
   return `<div class="row" style="gap:4px;margin-top:6px">` +
@@ -473,6 +505,7 @@ async function loadCustomer() {
     if (error) throw new Error(error.message);
     $("dbStatus").textContent = "متصل بقاعدة البيانات الحية ✓";
     const myReviews = await myReviewMap();
+    const threadCache = {};
     const box = $("custOrders");
     if (!reqs || !reqs.length) { box.innerHTML = `<div class="card empty">لا توجد طلبات بعد.</div>`; return; }
 
@@ -557,6 +590,7 @@ async function loadCustomer() {
             <button class="small danger" style="margin-top:6px;width:100%" data-dispute="${bk.id}">في مشكلة — افتح نزاع</button>`;
         }
         html += await photoStrip(bk.id);
+        html += (threadCache[bk.id] !== undefined ? threadCache[bk.id] : (threadCache[bk.id] = await threadPanel(bk.id)));
         if (["completed","closed"].includes(r.current_state)) {
           if (myReviews[bk.id]) {
             html += `<div class="divider"></div><div class="muted">تقييمك: ${"★".repeat(myReviews[bk.id])} (${myReviews[bk.id]}/5)</div>`;
@@ -574,7 +608,7 @@ async function loadCustomer() {
       parts.push(html);
     }
     box.innerHTML = parts.join("");
-    box.onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else onCustomerAction(e); };
+    box.onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onCustomerAction(e); };
   } catch (e) { $("dbStatus").textContent = "خطأ في الاتصال"; toast(e.message, true); }
 }
 
@@ -622,6 +656,8 @@ async function loadStaff() {
     const { data: techs } = await db.from("professional_profiles")
       .select("user_id,display_name,verification_status").eq("verification_status", "verified");
     $("staffDbStatus").textContent = "متصل ✓";
+    const bthreads = {};
+    for (const b of (bookings || [])) bthreads[b.booking_id] = await threadPanel(b.booking_id);
     $("staffBookings").innerHTML = (bookings || []).length ? bookings.map(b => `
       <div class="card">
         <div class="between">
@@ -631,6 +667,7 @@ async function loadStaff() {
         <div class="muted">${esc(b.governorate)} — ${esc(b.district)} · العميل ${esc(b.customer_name || "")}</div>
         <div class="kv"><span>الصنايعي الحالي</span><b>${esc(b.professional_name || "")}</b></div>
         <div class="kv"><span>رسوم المعاينة</span><b>${egp(b.inspection_fee_egp)} ${b.inspection_fee_paid ? "(مدفوعة — بتتنقل مع الحجز)" : "(لسه متدفعتش)"}</b></div>
+        ${bthreads[b.booking_id] || ""}
         ${b.reassignable ? `
           <label>الصنايعي الجديد</label>
           <select id="newpro-${b.booking_id}">
@@ -676,7 +713,7 @@ async function loadStaff() {
       </div>`;
     }).join("");
     box.onclick = onStaffAction;
-    $("staffBookings").onclick = onStaffAction;
+    $("staffBookings").onclick = (e) => { if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onStaffAction(e); };
   } catch (e) { $("staffDbStatus").textContent = "خطأ"; toast(e.message, true); }
 }
 async function onStaffAction(e) {
@@ -739,6 +776,8 @@ async function loadPro() {
 
     const jobs = await rpc("rpc_pro_my_jobs");
     const proReviews = await myReviewMap();
+    const threadMap = {};
+    for (const j of (jobs || [])) threadMap[j.booking_id] = await threadPanel(j.booking_id);
     const photoMap = {};
     for (const j of (jobs || [])) photoMap[j.booking_id] = await photoStrip(j.booking_id);
     $("proJobsList").innerHTML = (jobs || []).length ? jobs.map(j => {
@@ -769,6 +808,7 @@ async function loadPro() {
         ${j.quote_id ? `<div class="kv"><span>عرض السعر (v${j.quote_version})</span><b class="money">${egp(j.quote_total_egp)}</b></div>
                         <div class="kv"><span>عمولة المنصة</span><b>${egp(j.quote_commission_egp)}</b></div>
                         <div class="kv"><span>صافي مستحقك</span><b class="money">${egp(j.quote_net_egp)}</b></div>` : ""}
+        ${threadMap[j.booking_id] || ""}
         ${["completed","closed"].includes(j.current_state) ? (proReviews[j.booking_id]
             ? `<div class="muted" style="margin-top:6px">تقييمك للعميل: ${"★".repeat(proReviews[j.booking_id])} (${proReviews[j.booking_id]}/5)</div>`
             : `<div class="divider"></div><h3>قيّم العميل</h3>` + starsRow(j.booking_id, "prev")) : ""}
@@ -777,7 +817,7 @@ async function loadPro() {
     }).join("") : `<div class="card empty">لا شغل بعد.</div>`;
 
     $("proBoard").onclick = onProAction;
-    $("proJobsList").onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else onProAction(e); };
+    $("proJobsList").onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onProAction(e); };
     $("proJobsList").onchange = onPhotoPicked;
   } catch (e) { $("proDbStatus").textContent = "خطأ"; toast(e.message, true); }
 }
