@@ -219,7 +219,7 @@
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.1.6 · 2026-12-16";
+const APP_VERSION = "v0.1.7 · 2026-12-16";
 const DEMO = { customer: { email: "demo.customer@sanay3y.test", pass: "Sanay3yDemo!2026" },
                pro:      { email: "demo.pro@sanay3y.test",      pass: "Sanay3yDemo!2026" },
                staff:    { email: "demo.staff@sanay3y.test",    pass: "Sanay3yDemo!2026" } };
@@ -366,6 +366,30 @@ function showAuth() {
   $("whoami").textContent = "تطبيق واحد — عميل أو صنايعي";
 }
 
+/* ================= ratings ================= */
+function starsRow(bookingId, prefix) {
+  return `<div class="row" style="gap:4px;margin-top:6px">` +
+    [1,2,3,4,5].map(n => `<button class="small" data-rate="${bookingId}:${n}" data-prefix="${prefix}" style="min-width:38px">${n} ★</button>`).join("") +
+    `</div><input id="${prefix}-${bookingId}" placeholder="تعليق (اختياري)" style="margin-top:6px" />`;
+}
+async function myReviewMap() {
+  const { data } = await db.from("reviews").select("booking_id,rating,ratee_id").eq("rater_id", ME.id);
+  const m = {};
+  (data || []).forEach(r => { m[r.booking_id] = r.rating; });
+  return m;
+}
+async function onRateClick(e) {
+  const t = e.target.closest("button[data-rate]"); if (!t) return;
+  const [bid, val] = t.dataset.rate.split(":");
+  const prefix = t.dataset.prefix || "rcomment";
+  const f = document.getElementById(prefix + "-" + bid);
+  try {
+    await rpc("rpc_submit_review", { p_booking_id: bid, p_rating: Number(val), p_comment: f ? f.value.trim() : null });
+    toast("تم تسجيل تقييمك ✓ " + val + " من 5");
+    if (ME.role === "professional") await loadPro(); else await loadCustomer();
+  } catch (err) { toast(err.message, true); }
+}
+
 /* ================= photos ================= */
 const MEDIA_BUCKET = "sanay3y-request-media";
 async function photoStrip(bookingId) {
@@ -432,6 +456,7 @@ async function loadCustomer() {
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     $("dbStatus").textContent = "متصل بقاعدة البيانات الحية ✓";
+    const myReviews = await myReviewMap();
     const box = $("custOrders");
     if (!reqs || !reqs.length) { box.innerHTML = `<div class="card empty">لا توجد طلبات بعد.</div>`; return; }
 
@@ -516,6 +541,13 @@ async function loadCustomer() {
             <button class="small danger" style="margin-top:6px;width:100%" data-dispute="${bk.id}">في مشكلة — افتح نزاع</button>`;
         }
         html += await photoStrip(bk.id);
+        if (["completed","closed"].includes(r.current_state)) {
+          if (myReviews[bk.id]) {
+            html += `<div class="divider"></div><div class="muted">تقييمك: ${"★".repeat(myReviews[bk.id])} (${myReviews[bk.id]}/5)</div>`;
+          } else {
+            html += `<div class="divider"></div><h3>قيّم الصنايعي</h3><div class="muted">تقييمك بيبني سمعة الفني وبيظهر في العروض الجاية.</div>` + starsRow(bk.id, "crev");
+          }
+        }
         const { data: pays } = await db.from("payments").select("amount_egp,method,status,created_at").eq("booking_id", bk.id);
         if (pays && pays.length) {
           html += `<div class="divider"></div><h3>مدفوعاتي</h3>` + pays.map(p =>
@@ -526,7 +558,7 @@ async function loadCustomer() {
       parts.push(html);
     }
     box.innerHTML = parts.join("");
-    box.onclick = onCustomerAction;
+    box.onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else onCustomerAction(e); };
   } catch (e) { $("dbStatus").textContent = "خطأ في الاتصال"; toast(e.message, true); }
 }
 
@@ -650,6 +682,7 @@ async function loadPro() {
       </div>`).join("") : `<div class="card empty">لا طلبات متاحة الآن.</div>`;
 
     const jobs = await rpc("rpc_pro_my_jobs");
+    const proReviews = await myReviewMap();
     const photoMap = {};
     for (const j of (jobs || [])) photoMap[j.booking_id] = await photoStrip(j.booking_id);
     $("proJobsList").innerHTML = (jobs || []).length ? jobs.map(j => {
@@ -680,12 +713,15 @@ async function loadPro() {
         ${j.quote_id ? `<div class="kv"><span>عرض السعر (v${j.quote_version})</span><b class="money">${egp(j.quote_total_egp)}</b></div>
                         <div class="kv"><span>عمولة المنصة</span><b>${egp(j.quote_commission_egp)}</b></div>
                         <div class="kv"><span>صافي مستحقك</span><b class="money">${egp(j.quote_net_egp)}</b></div>` : ""}
+        ${["completed","closed"].includes(j.current_state) ? (proReviews[j.booking_id]
+            ? `<div class="muted" style="margin-top:6px">تقييمك للعميل: ${"★".repeat(proReviews[j.booking_id])} (${proReviews[j.booking_id]}/5)</div>`
+            : `<div class="divider"></div><h3>قيّم العميل</h3>` + starsRow(j.booking_id, "prev")) : ""}
         ${actions}
       </div>`;
     }).join("") : `<div class="card empty">لا شغل بعد.</div>`;
 
     $("proBoard").onclick = onProAction;
-    $("proJobsList").onclick = onProAction;
+    $("proJobsList").onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else onProAction(e); };
     $("proJobsList").onchange = onPhotoPicked;
   } catch (e) { $("proDbStatus").textContent = "خطأ"; toast(e.message, true); }
 }
