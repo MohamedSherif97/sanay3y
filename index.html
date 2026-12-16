@@ -241,7 +241,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.2.1 · 2026-12-16";
+const APP_VERSION = "v0.2.2 · 2026-12-16";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -598,7 +598,7 @@ async function loadCustomer() {
             html += `<div class="divider"></div><h3>قيّم الصنايعي</h3><div class="muted">تقييمك بيبني سمعة الفني وبيظهر في العروض الجاية.</div>` + starsRow(bk.id, "crev");
           }
         }
-        const { data: pays } = await db.from("payments").select("amount_egp,method,status,created_at").eq("booking_id", bk.id);
+        const { data: pays } = await db.from("payments").select("amount_egp,method,status,created_at,purpose").eq("booking_id", bk.id);
         if (pays && pays.length) {
           html += `<div class="divider"></div><h3>مدفوعاتي</h3>` + pays.map(p =>
             `<div class="kv"><span>${p.purpose === "inspection" ? "رسوم معاينة" : "تنفيذ"} · ${p.method === "cash" ? "نقدي" : "إلكتروني"} · ${new Date(p.created_at).toLocaleDateString("ar-EG")}</span><b>${egp(p.amount_egp)}</b></div>`).join("");
