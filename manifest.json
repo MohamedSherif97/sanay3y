@@ -1,0 +1,20 @@
+{
+  "name": "صنايعي — SANAY3Y",
+  "short_name": "صنايعي",
+  "description": "صنايعي: منصة تجمع العميل بالصنايعي في القاهرة والإسكندرية — طلب، عرض سعر، معاينة، تنفيذ، ودفع موثق.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "/sanay3y/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#064E3B",
+  "background_color": "#F8FAFC",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
