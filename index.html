@@ -219,7 +219,7 @@
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.1.5 · 2026-12-16";
+const APP_VERSION = "v0.1.6 · 2026-12-16";
 const DEMO = { customer: { email: "demo.customer@sanay3y.test", pass: "Sanay3yDemo!2026" },
                pro:      { email: "demo.pro@sanay3y.test",      pass: "Sanay3yDemo!2026" },
                staff:    { email: "demo.staff@sanay3y.test",    pass: "Sanay3yDemo!2026" } };
@@ -512,7 +512,8 @@ async function loadCustomer() {
         }
         if (r.current_state === "customer_confirmation_pending") {
           html += `<div class="divider"></div><button class="primary" data-confirm="${bk.id}">أكد إن العمل خلص</button>
-            <button class="small danger" style="margin-top:8px;width:100%" data-dispute="${bk.id}">في مشكلة — افتح نزاع</button>`;
+            <input id="dreason-${bk.id}" placeholder="اكتب المشكلة باختصار قبل ما تفتح نزاع" style="margin-top:8px" />
+            <button class="small danger" style="margin-top:6px;width:100%" data-dispute="${bk.id}">في مشكلة — افتح نزاع</button>`;
         }
         html += await photoStrip(bk.id);
         const { data: pays } = await db.from("payments").select("amount_egp,method,status,created_at").eq("booking_id", bk.id);
@@ -552,8 +553,9 @@ async function onCustomerAction(e) {
         p_idempotency_key: "pay-" + t.dataset.pay.slice(0, 8) + "-" + Date.now() });
       toast("تم تسجيل الدفعة ✓ عمولة المنصة " + egp(res.commission_egp));
     } else if (t.dataset.dispute) {
-      const reason = prompt("اكتب المشكلة باختصار (هتروح للإدارة):");
-      if (!reason) return;
+      const f = document.getElementById("dreason-" + t.dataset.dispute);
+      const reason = f ? f.value.trim() : "";
+      if (reason.length < 5) { toast("اكتب المشكلة الأول", true); if (f) f.focus(); return; }
       await rpc("rpc_open_dispute", { p_booking_id: t.dataset.dispute, p_reason: reason });
       toast("تم فتح نزاع — الإدارة هتراجعه");
     } else if (t.dataset.confirm) {
@@ -594,7 +596,9 @@ async function loadStaff() {
         <div class="muted">شكوى العميل: ${esc(d.reason)}</div>
         ${d.outcome_note ? `<div class="muted">قرار الإدارة: ${esc(d.outcome_note)}</div>` : ""}
         ${d.refund ? `<div class="muted">نية الاسترداد: ${egp(d.refund.amount)} · ${esc(d.refund.status)}</div>` : ""}
-        ${open ? `<div class="row" style="margin-top:8px">
+        ${open ? `<label>سبب القرار (مطلوب وبيتسجل في الملف)</label>
+        <input id="note-${d.dispute_id}" placeholder="مثال: راجعنا صور التنفيذ والاتفاق، الشكوى غير مستحقة" />
+        <div class="row" style="margin-top:8px">
           <button class="ghost" style="flex:1" data-resolve="${d.dispute_id}" data-outcome="refund">استرداد كامل</button>
           <button class="small" data-resolve="${d.dispute_id}" data-outcome="closed">إغلاق بقرار</button>
         </div>` : ""}
@@ -605,8 +609,9 @@ async function loadStaff() {
 }
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t || !t.dataset.resolve) return;
-  const note = prompt(t.dataset.outcome === "refund" ? "سبب الاسترداد (هيتسجل في القرار):" : "سبب الإغلاق (هيتسجل في القرار):");
-  if (!note) return;
+  const field = document.getElementById("note-" + t.dataset.resolve);
+  const note = field ? field.value.trim() : "";
+  if (note.length < 5) { toast("اكتب سبب القرار الأول (٥ حروف على الأقل)", true); if (field) field.focus(); return; }
   try {
     const res = await rpc("rpc_resolve_dispute", { p_dispute_id: t.dataset.resolve, p_outcome: t.dataset.outcome, p_note: note });
     toast(res.outcome === "refund"
