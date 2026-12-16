@@ -228,6 +228,11 @@ window.addEventListener('beforeinstallprompt', function (e) {
       </div>
       <p class="muted" style="margin:6px 0 0">القرار بيتسجل هنا وبس. مفيش فلوس بتتحرك: الاسترداد بيتكتب كنية في الدفتر (refund intent) لحد ما بوابة الدفع الحقيقية تتنفذ.</p>
     </div>
+    <div class="card">
+      <h3 style="margin:0">الحجوزات النشطة وإعادة التعيين</h3>
+      <p class="muted" style="margin:6px 0 0">إعادة التعيين متاحة قبل ما الصنايعي يأكد وصوله بس. رسوم المعاينة بتتنقل مع الحجز للصنايعي الجديد، والقديم مالهوش حاجة لأنه مجاش. بعد الوصول، الحالة بتبقى نزاع في القائمة تحت.</p>
+    </div>
+    <div id="staffBookings"></div>
     <div id="staffQueue"></div>
   </section>
 </main>
@@ -236,7 +241,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.1.9 · 2026-12-16";
+const APP_VERSION = "v0.2.0 · 2026-12-16";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -613,7 +618,30 @@ async function onCustomerAction(e) {
 async function loadStaff() {
   try {
     const rows = await rpc("rpc_staff_dispute_queue");
+    const bookings = await rpc("rpc_staff_active_bookings");
+    const { data: techs } = await db.from("professional_profiles")
+      .select("user_id,display_name,verification_status").eq("verification_status", "verified");
     $("staffDbStatus").textContent = "متصل ✓";
+    $("staffBookings").innerHTML = (bookings || []).length ? bookings.map(b => `
+      <div class="card">
+        <div class="between">
+          <b>${esc(b.category)} · ${esc(b.request_code)}</b>
+          <span class="pill ${b.reassignable ? "" : "grey"}">${esc(STATES[b.current_state] || b.current_state)}</span>
+        </div>
+        <div class="muted">${esc(b.governorate)} — ${esc(b.district)} · العميل ${esc(b.customer_name || "")}</div>
+        <div class="kv"><span>الصنايعي الحالي</span><b>${esc(b.professional_name || "")}</b></div>
+        <div class="kv"><span>رسوم المعاينة</span><b>${egp(b.inspection_fee_egp)} ${b.inspection_fee_paid ? "(مدفوعة — بتتنقل مع الحجز)" : "(لسه متدفعتش)"}</b></div>
+        ${b.reassignable ? `
+          <label>الصنايعي الجديد</label>
+          <select id="newpro-${b.booking_id}">
+            ${(techs || []).filter(t => t.user_id !== b.professional_id)
+              .map(t => `<option value="${t.user_id}">${esc(t.display_name)}</option>`).join("")}
+          </select>
+          <label>سبب إعادة التعيين (مطلوب)</label>
+          <input id="rreason-${b.booking_id}" placeholder="مثال: الصنايعي اعتذر عن الحضور" />
+          <button class="ghost" style="margin-top:8px;width:100%" data-reassign="${b.booking_id}">إعادة تعيين الصنايعي</button>`
+          : `<div class="muted" style="margin-top:6px">مش متاح إعادة تعيين: ${b.arrived ? "الصنايعي أكد وصوله والرسوم استحقت" : "الحالة الحالية مش من ضمن حالات ما قبل الوصول"}</div>`}
+      </div>`).join("") : `<div class="card empty">لا حجوزات نشطة.</div>`;
     const box = $("staffQueue");
     if (!rows || !rows.length) {
       box.innerHTML = `<div class="card empty">لا نزاعات مفتوحة أو مغلقة بعد.</div>`;
@@ -648,10 +676,27 @@ async function loadStaff() {
       </div>`;
     }).join("");
     box.onclick = onStaffAction;
+    $("staffBookings").onclick = onStaffAction;
   } catch (e) { $("staffDbStatus").textContent = "خطأ"; toast(e.message, true); }
 }
 async function onStaffAction(e) {
-  const t = e.target.closest("button"); if (!t || !t.dataset.resolve) return;
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.reassign) {
+    const sel = document.getElementById("newpro-" + t.dataset.reassign);
+    const f = document.getElementById("rreason-" + t.dataset.reassign);
+    const reason = f ? f.value.trim() : "";
+    if (!sel || !sel.value) { toast("اختار الصنايعي الجديد", true); return; }
+    if (reason.length < 5) { toast("اكتب سبب إعادة التعيين (٥ حروف على الأقل)", true); if (f) f.focus(); return; }
+    try {
+      const res = await rpc("rpc_staff_reassign", { p_booking_id: t.dataset.reassign,
+        p_new_professional_id: sel.value, p_reason: reason });
+      toast("تم التحويل لـ " + res.new_professional_name + " ✓ كود وصول جديد: " + res.arrival_otp
+            + (res.fee_moved_egp > 0 ? " — رسوم المعاينة " + egp(res.fee_moved_egp) + " اتنقلت مع الحجز" : ""));
+      await loadStaff();
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
+  if (!t.dataset.resolve) return;
   const field = document.getElementById("note-" + t.dataset.resolve);
   const note = field ? field.value.trim() : "";
   if (note.length < 5) { toast("اكتب سبب القرار الأول (٥ حروف على الأقل)", true); if (field) field.focus(); return; }
