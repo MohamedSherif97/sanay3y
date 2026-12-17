@@ -248,7 +248,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.3.0 · 2026-12-17";
+const APP_VERSION = "v0.3.1 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -800,6 +800,7 @@ async function loadStaff() {
         <input id="vnote-${pp.user_id}" placeholder="ملاحظة (مطلوبة عند الرفض)" />
         <div class="row" style="margin-top:8px">
           <button class="ghost" style="flex:1" data-verify="${pp.user_id}">توثيق الصنايعي</button>
+          <button class="small" data-resubmit="${pp.user_id}">محتاج يبعت تاني</button>
           <button class="small danger" data-reject="${pp.user_id}">رفض</button>
         </div>
       </div>`).join("") : `<div class="card empty">مفيش صنايعية مستنيين التوثيق.</div>`;
@@ -843,16 +844,18 @@ async function loadStaff() {
 }
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t) return;
-  if (t.dataset.verify || t.dataset.reject) {
-    const uid = t.dataset.verify || t.dataset.reject;
+  if (t.dataset.verify || t.dataset.reject || t.dataset.resubmit) {
+    const uid = t.dataset.verify || t.dataset.reject || t.dataset.resubmit;
     const f = document.getElementById("vnote-" + uid);
     const note = f ? f.value.trim() : "";
-    if (t.dataset.reject && note.length < 5) { toast("اكتب سبب الرفض الأول (٥ حروف على الأقل)", true); if (f) f.focus(); return; }
+    const needsNote = !t.dataset.verify;
+    if (needsNote && note.length < 5) { toast("اكتب سبب القرار الأول (٥ حروف على الأقل)", true); if (f) f.focus(); return; }
+    const status = t.dataset.verify ? "verified" : (t.dataset.reject ? "rejected" : "resubmission_required");
     try {
-      const res = await rpc("rpc_staff_set_verification", {
-        p_user_id: uid, p_status: t.dataset.verify ? "verified" : "rejected", p_note: note || null
-      });
-      toast(t.dataset.verify ? "تم توثيق " + res.display_name + " ✓ — يقدر يقدّم عروض من دلوقتي" : "تم رفض " + res.display_name);
+      const res = await rpc("rpc_staff_set_verification", { p_user_id: uid, p_status: status, p_note: note || null });
+      toast(t.dataset.verify ? "تم توثيق " + res.display_name + " ✓ — يقدر يقدّم عروض من دلوقتي"
+        : t.dataset.reject ? "تم رفض " + res.display_name
+        : "تم إبلاغ " + res.display_name + " إنه يبعت بياناته تاني");
       await loadStaff();
     } catch (err) { toast(err.message, true); }
     return;
