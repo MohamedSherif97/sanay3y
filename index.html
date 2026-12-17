@@ -248,7 +248,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.2.9 · 2026-12-17";
+const APP_VERSION = "v0.3.0 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -362,8 +362,12 @@ $("loginBtn").onclick = async () => {
 };
 $("signupBtn").onclick = async () => {
   const role = $("suRole").value;
+  const email = $("suEmail").value.trim();
+  const pass = $("suPass").value;
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("اكتب بريد إلكتروني صحيح الأول.", true); $("suEmail").focus(); return; }
+  if (!pass || pass.length < 6) { toast("كلمة المرور لازم ٦ حروف أو أرقام على الأقل.", true); $("suPass").focus(); return; }
   try {
-    const { data, error } = await db.auth.signUp({ email: $("suEmail").value.trim(), password: $("suPass").value });
+    const { data, error } = await db.auth.signUp({ email, password: pass });
     if (error) throw new Error(error.message);
     if (!data.session) {
       toast("تم إنشاء الحساب. افتح بريدك لتأكيد الحساب ثم سجّل الدخول.", false);
@@ -373,7 +377,18 @@ $("signupBtn").onclick = async () => {
       p_role: role, p_governorate: $("suGov").value, p_district: $("suDistrict").value });
     toast("تم إنشاء الحساب ✓");
     await boot();
-  } catch (e) { toast(e.message, true); }
+  } catch (e) {
+    // the auth user may exist already while registration failed: remove it so the
+    // person is not locked out of their own email, then show the reason
+    try {
+      const sess = (await db.auth.getSession()).data.session;
+      if (sess) {
+        const { error: abErr } = await db.rpc("rpc_abandon_signup");
+        if (!abErr) { await db.auth.signOut(); toast(humanErr(e.message) + " — اتشال الحساب المعلّق، جرّب تاني.", true); return; }
+      }
+    } catch (_) {}
+    toast(e.message, true);
+  }
 };
 $("logoutBtn").onclick = async () => { stopRefresh(); await db.auth.signOut(); location.reload(); };
 
