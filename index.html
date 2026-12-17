@@ -241,7 +241,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.2.2 · 2026-12-16";
+const APP_VERSION = "v0.2.3 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -497,17 +497,65 @@ $("submitReqBtn").onclick = async () => {
   } catch (e) { toast(e.message, true); }
 };
 
+async function threadHtmlMap(bkIds) {
+  const m = {};
+  await Promise.all((bkIds || []).map(async id => { try { m[id] = await threadPanel(id); } catch (e) { m[id] = ""; } }));
+  return m;
+}
+async function photoHtmlMap(bkIds) {
+  const m = {};
+  if (!bkIds || !bkIds.length) return m;
+  try {
+    const { data } = await db.from("job_photos").select("booking_id,phase,storage_path").in("booking_id", bkIds);
+    if (!data || !data.length) return m;
+    let signed = {};
+    try {
+      const { data: s } = await db.storage.from(MEDIA_BUCKET).createSignedUrls(data.map(p => p.storage_path), 3600);
+      (s || []).forEach(x => { if (x && x.signedUrl) signed[x.path] = x.signedUrl; });
+    } catch (e) {}
+    const byBk = {};
+    data.forEach(p => { (byBk[p.booking_id] = byBk[p.booking_id] || []).push(p); });
+    Object.keys(byBk).forEach(bid => {
+      const items = byBk[bid].map(p => signed[p.storage_path]
+        ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="${esc(p.phase)}" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" /></a>` : "").filter(Boolean);
+      m[bid] = items.length ? `<div class="muted" style="margin-top:6px">صور العمل (${items.length})</div><div class="row" style="gap:6px">${items.join("")}</div>` : "";
+    });
+  } catch (e) {}
+  return m;
+}
+
 async function loadCustomer() {
+  const box = $("custOrders");
+  box.innerHTML = `<div class="card empty">بيتم تحميل طلباتك…</div>`;
   try {
     const { data: reqs, error } = await db.from("service_requests")
       .select("id,request_code,category,governorate,district,full_address,urgency,payment_method,problem_description,current_state,created_at")
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     $("dbStatus").textContent = "متصل بقاعدة البيانات الحية ✓";
-    const myReviews = await myReviewMap();
-    const threadCache = {};
-    const box = $("custOrders");
     if (!reqs || !reqs.length) { box.innerHTML = `<div class="card empty">لا توجد طلبات بعد.</div>`; return; }
+    const reqIds = reqs.map(r => r.id);
+
+    // one round-trip per table instead of one per request
+    const [bkRes, ofRes, myReviews] = await Promise.all([
+      db.from("bookings").select("id,request_id,arrival_otp,pii_unlocked,professional_id,offer_id,created_at").in("request_id", reqIds).order("created_at", { ascending: false }),
+      db.from("offers").select("id,request_id,inspection_fee_egp,notes,status,professional_profiles(display_name,rating_avg)").in("request_id", reqIds),
+      myReviewMap()
+    ]);
+    const bkByReq = {}; (bkRes.data || []).forEach(b => { if (!bkByReq[b.request_id]) bkByReq[b.request_id] = b; });
+    const offerById = {}; (ofRes.data || []).forEach(o => { offerById[o.id] = o; });
+    const pendingByReq = {};
+    (ofRes.data || []).forEach(o => { if (o.status === "pending") (pendingByReq[o.request_id] = pendingByReq[o.request_id] || []).push(o); });
+    const bkIds = Object.values(bkByReq).map(b => b.id);
+
+    const [payRes, qRes, photoHtml, threadMap] = await Promise.all([
+      bkIds.length ? db.from("payments").select("booking_id,amount_egp,method,status,created_at,purpose").in("booking_id", bkIds) : Promise.resolve({ data: [] }),
+      bkIds.length ? db.from("quotes").select("id,booking_id,version_num,labor_egp,materials_egp,inspection_deduction_egp,commission_rate,commission_egp,grand_total_egp,status,approved_at").in("booking_id", bkIds).order("version_num", { ascending: false }) : Promise.resolve({ data: [] }),
+      photoHtmlMap(bkIds),
+      threadHtmlMap(bkIds)
+    ]);
+    const paysByBk = {}; (payRes.data || []).forEach(p => { (paysByBk[p.booking_id] = paysByBk[p.booking_id] || []).push(p); });
+    const quoteByBk = {}; (qRes.data || []).forEach(q => { if (!quoteByBk[q.booking_id]) quoteByBk[q.booking_id] = q; });
 
     const parts = [];
     for (const r of reqs) {
@@ -517,16 +565,13 @@ async function loadCustomer() {
         <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${r.payment_method === "cash" ? "نقدي" : "إلكتروني"}</div>
         <div style="margin-top:6px">${esc(r.problem_description)}</div>`;
 
-      const { data: bookings } = await db.from("bookings").select("id,arrival_otp,pii_unlocked,professional_id,offer_id,created_at").eq("request_id", r.id).order("created_at", { ascending: false }).limit(1);
-      const bk = bookings && bookings[0];
+      const bk = bkByReq[r.id];
 
       if (r.current_state === "offers_available") {
-        const { data: offers } = await db.from("offers")
-          .select("id,inspection_fee_egp,notes,status,professional_profiles(display_name,rating_avg)")
-          .eq("request_id", r.id).eq("status", "pending");
-        html += `<div class="divider"></div><h3>العروض (${offers ? offers.length : 0})</h3>`;
-        if (!offers || !offers.length) html += `<div class="muted">لا عروض لسه — الصنايعية بيشوفوا الطلب الآن.</div>`;
-        (offers || []).forEach(o => {
+        const offers = pendingByReq[r.id] || [];
+        html += `<div class="divider"></div><h3>العروض (${offers.length})</h3>`;
+        if (!offers.length) html += `<div class="muted">لا عروض لسه — الصنايعية بيشوفوا الطلب الآن.</div>`;
+        offers.forEach(o => {
           const pro = o.professional_profiles || {};
           html += `<div class="card" style="background:var(--bg)">
             <div class="between"><b>${esc(pro.display_name || "صنايعي")}</b><span class="muted">★ ${esc(pro.rating_avg || "—")}</span></div>
@@ -540,12 +585,9 @@ async function loadCustomer() {
       if (bk) {
         // inspection fee: its own captured payment, so the technician is paid for the trip
         let feeDue = null;
-        if (bk && bk.offer_id) {
-          const { data: of } = await db.from("offers").select("inspection_fee_egp").eq("id", bk.offer_id).maybeSingle();
-          feeDue = of ? Number(of.inspection_fee_egp) : null;
-        }
-        const { data: feePaidRows } = await db.from("payments").select("id,purpose").eq("booking_id", bk.id).eq("purpose", "inspection");
-        const feePaid = !!(feePaidRows && feePaidRows.length);
+        if (bk.offer_id && offerById[bk.offer_id]) feeDue = Number(offerById[bk.offer_id].inspection_fee_egp);
+        const myPays = paysByBk[bk.id] || [];
+        const feePaid = myPays.some(p => p.purpose === "inspection");
         if (feeDue && !feePaid && !["completed","cancelled","closed","refunded"].includes(r.current_state)) {
           html += `<div class="divider"></div><h3>رسوم المعاينة</h3>
             <div class="kv"><span>مستحقة للصنايعي عن زيارة الموقع</span><b class="money">${egp(feeDue)}</b></div>
@@ -561,8 +603,7 @@ async function loadCustomer() {
         if (["inspection_scheduled","inspection_confirmed"].includes(r.current_state)) {
           html += `<div class="divider"></div><div class="muted">كود الوصول — قوله للصنايعي لما يوصل</div><div class="otp">${esc(bk.arrival_otp)}</div>`;
         }
-        const { data: quotes } = await db.from("quotes").select("id,version_num,labor_egp,materials_egp,inspection_deduction_egp,commission_rate,commission_egp,grand_total_egp,status,approved_at").eq("booking_id", bk.id).order("version_num", { ascending: false }).limit(1);
-        const q = quotes && quotes[0];
+        const q = quoteByBk[bk.id];
         if (q) {
           html += `<div class="divider"></div><h3>عرض السعر (نسخة ${q.version_num})</h3>
             <div class="kv"><span>مصنعية</span><b>${egp(q.labor_egp)}</b></div>
@@ -589,8 +630,8 @@ async function loadCustomer() {
             <input id="dreason-${bk.id}" placeholder="اكتب المشكلة باختصار قبل ما تفتح نزاع" style="margin-top:8px" />
             <button class="small danger" style="margin-top:6px;width:100%" data-dispute="${bk.id}">في مشكلة — افتح نزاع</button>`;
         }
-        html += await photoStrip(bk.id);
-        html += (threadCache[bk.id] !== undefined ? threadCache[bk.id] : (threadCache[bk.id] = await threadPanel(bk.id)));
+        html += photoHtml[bk.id] || "";
+        html += threadMap[bk.id] || "";
         if (["completed","closed"].includes(r.current_state)) {
           if (myReviews[bk.id]) {
             html += `<div class="divider"></div><div class="muted">تقييمك: ${"★".repeat(myReviews[bk.id])} (${myReviews[bk.id]}/5)</div>`;
@@ -598,9 +639,8 @@ async function loadCustomer() {
             html += `<div class="divider"></div><h3>قيّم الصنايعي</h3><div class="muted">تقييمك بيبني سمعة الفني وبيظهر في العروض الجاية.</div>` + starsRow(bk.id, "crev");
           }
         }
-        const { data: pays } = await db.from("payments").select("amount_egp,method,status,created_at,purpose").eq("booking_id", bk.id);
-        if (pays && pays.length) {
-          html += `<div class="divider"></div><h3>مدفوعاتي</h3>` + pays.map(p =>
+        if (myPays.length) {
+          html += `<div class="divider"></div><h3>مدفوعاتي</h3>` + myPays.map(p =>
             `<div class="kv"><span>${p.purpose === "inspection" ? "رسوم معاينة" : "تنفيذ"} · ${p.method === "cash" ? "نقدي" : "إلكتروني"} · ${new Date(p.created_at).toLocaleDateString("ar-EG")}</span><b>${egp(p.amount_egp)}</b></div>`).join("");
         }
       }
