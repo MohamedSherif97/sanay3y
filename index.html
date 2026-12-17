@@ -241,7 +241,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.2.3 · 2026-12-17";
+const APP_VERSION = "v0.2.4 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -788,18 +788,24 @@ async function onStaffAction(e) {
 
 /* ================= professional ================= */
 async function loadPro() {
+  $("proJobsList").innerHTML = `<div class="card empty">بيتم تحميل شغلك…</div>`;
+  $("proBoard").innerHTML = `<div class="card empty">بيتم تحميل الطلبات المتاحة…</div>`;
   try {
-    const earn = await rpc("rpc_pro_earnings");
+    // one round-trip each, fired together instead of one after another
+    const [earn, ppRes, board, jobs] = await Promise.all([
+      rpc("rpc_pro_earnings"),
+      db.from("professional_profiles").select("display_name,verification_status,is_available").eq("user_id", ME.id).maybeSingle(),
+      rpc("get_masked_requests_for_pro"),
+      rpc("rpc_pro_my_jobs")
+    ]);
+    const pp = ppRes && ppRes.data;
     $("proPayable").textContent = egp(earn.payable_egp);
     $("proCash").textContent = egp(earn.cash_commission_balance_egp) + " / " + egp(earn.cash_credit_limit_egp);
     $("proJobs").textContent = earn.jobs_count;
     $("proDbStatus").textContent = "متصل ✓";
-
-    const { data: pp } = await db.from("professional_profiles").select("display_name,verification_status,is_available").eq("user_id", ME.id).maybeSingle();
     $("proName").textContent = (pp ? pp.display_name : ME.full_name) + (pp ? " · " + (pp.verification_status === "verified" ? "موثق" : "قيد التوثيق") : "");
 
-    const board = await rpc("get_masked_requests_for_pro");
-    const mine = new Set(((await rpc("rpc_pro_my_jobs")) || []).map(j => j.request_id));
+    const mine = new Set((jobs || []).map(j => j.request_id));
     const open = (board || []).filter(r => ["matching","offers_available"].includes(r.current_state) && !mine.has(r.id));
     $("proBoard").innerHTML = open.length ? open.map(r => `
       <div class="card">
@@ -814,12 +820,8 @@ async function loadPro() {
         </div>
       </div>`).join("") : `<div class="card empty">لا طلبات متاحة الآن.</div>`;
 
-    const jobs = await rpc("rpc_pro_my_jobs");
-    const proReviews = await myReviewMap();
-    const threadMap = {};
-    for (const j of (jobs || [])) threadMap[j.booking_id] = await threadPanel(j.booking_id);
-    const photoMap = {};
-    for (const j of (jobs || [])) photoMap[j.booking_id] = await photoStrip(j.booking_id);
+    const bkIds = (jobs || []).map(j => j.booking_id);
+    const [threadMap, photoMap, proReviews] = await Promise.all([threadHtmlMap(bkIds), photoHtmlMap(bkIds), myReviewMap()]);
     $("proJobsList").innerHTML = (jobs || []).length ? jobs.map(j => {
       const photos = photoMap[j.booking_id] || "";
       let actions = "";
