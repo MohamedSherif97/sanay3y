@@ -248,7 +248,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.2.6 · 2026-12-17";
+const APP_VERSION = "v0.2.7 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -655,10 +655,8 @@ async function loadCustomer() {
       }
       if (CANCELABLE.includes(r.current_state)) {
         html += `<div class="divider"></div>
-          <details><summary class="muted" style="cursor:pointer">محتاج تلغي الطلب؟</summary>
-            <input id="creason-${r.id}" placeholder="سبب الإلغاء (اختياري)" style="margin-top:8px" />
-            <button class="small danger" style="margin-top:6px;width:100%" data-cancel="${r.id}">إلغاء الطلب</button>
-          </details>`;
+          <input id="creason-${r.id}" class="hidden" placeholder="سبب الإلغاء (اختياري)" style="margin-bottom:6px" />
+          <button class="small danger" style="width:100%" data-cancel="${r.id}">إلغاء الطلب</button>`;
       } else if (r.current_state === "cancelled") {
         html += `<div class="divider"></div><div class="muted">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
       }
@@ -696,6 +694,8 @@ async function onCustomerAction(e) {
       if (t.dataset.armed !== "1") {
         t.dataset.armed = "1";
         t.textContent = "متأكد؟ اضغط تاني للإلغاء";
+        const cf0 = document.getElementById("creason-" + t.dataset.cancel);
+        if (cf0) { cf0.classList.remove("hidden"); cf0.focus(); }
         toast("اضغط الزرار تاني لو فعلاً عايز تلغي الطلب");
         return;
       }
