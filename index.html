@@ -248,7 +248,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.2.5 · 2026-12-17";
+const APP_VERSION = "v0.2.6 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -262,6 +262,7 @@ const STATES = {
   work_completed_by_professional:"الصنايعي أنهى العمل", customer_confirmation_pending:"بانتظار تأكيدك",
   completed:"مكتمل", dispute_open:"نزاع مفتوح", cancelled:"ملغي", refunded:"مسترد", closed:"مغلق"
 };
+const CANCELABLE = ["draft","submitted","matching","offers_available","professional_selected","booking_pending","inspection_scheduled","inspection_confirmed","inspection_completed","quotation_submitted","payment_pending","work_scheduled"];
 const VERIF = { incomplete:"ناقص البيانات", under_review:"قيد التوثيق", verified:"موثق", rejected:"مرفوض", resubmission_required:"محتاج يبعت تاني" };
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, storageKey: "sanay3y-auth" } });
 let ME = null;
@@ -537,7 +538,7 @@ async function loadCustomer() {
   box.innerHTML = `<div class="card empty">بيتم تحميل طلباتك…</div>`;
   try {
     const { data: reqs, error } = await db.from("service_requests")
-      .select("id,request_code,category,governorate,district,full_address,urgency,payment_method,problem_description,current_state,created_at")
+      .select("id,request_code,category,governorate,district,full_address,urgency,payment_method,problem_description,current_state,created_at,cancel_reason")
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     $("dbStatus").textContent = "متصل بقاعدة البيانات الحية ✓";
@@ -652,6 +653,15 @@ async function loadCustomer() {
             `<div class="kv"><span>${p.purpose === "inspection" ? "رسوم معاينة" : "تنفيذ"} · ${p.method === "cash" ? "نقدي" : "إلكتروني"} · ${new Date(p.created_at).toLocaleDateString("ar-EG")}</span><b>${egp(p.amount_egp)}</b></div>`).join("");
         }
       }
+      if (CANCELABLE.includes(r.current_state)) {
+        html += `<div class="divider"></div>
+          <details><summary class="muted" style="cursor:pointer">محتاج تلغي الطلب؟</summary>
+            <input id="creason-${r.id}" placeholder="سبب الإلغاء (اختياري)" style="margin-top:8px" />
+            <button class="small danger" style="margin-top:6px;width:100%" data-cancel="${r.id}">إلغاء الطلب</button>
+          </details>`;
+      } else if (r.current_state === "cancelled") {
+        html += `<div class="divider"></div><div class="muted">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
+      }
       html += `</div>`;
       parts.push(html);
     }
@@ -682,6 +692,17 @@ async function onCustomerAction(e) {
       const res = await rpc("rpc_record_payment", { p_booking_id: t.dataset.pay, p_method: t.dataset.method,
         p_idempotency_key: "pay-" + t.dataset.pay.slice(0, 8) + "-" + Date.now() });
       toast("تم تسجيل الدفعة ✓ عمولة المنصة " + egp(res.commission_egp));
+    } else if (t.dataset.cancel) {
+      if (t.dataset.armed !== "1") {
+        t.dataset.armed = "1";
+        t.textContent = "متأكد؟ اضغط تاني للإلغاء";
+        toast("اضغط الزرار تاني لو فعلاً عايز تلغي الطلب");
+        return;
+      }
+      const cf = document.getElementById("creason-" + t.dataset.cancel);
+      const reason = cf ? cf.value.trim() : "";
+      const res = await rpc("rpc_cancel_request", { p_request_id: t.dataset.cancel, p_reason: reason || null });
+      toast("تم إلغاء الطلب " + res.request_code + " ✓");
     } else if (t.dataset.dispute) {
       const f = document.getElementById("dreason-" + t.dataset.dispute);
       const reason = f ? f.value.trim() : "";
