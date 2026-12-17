@@ -47,7 +47,9 @@ begin
 
     select count(*) into v_paid
       from public.payments p join public.bookings b on b.id = p.booking_id
-     where b.request_id = p_request_id and p.status = 'executed';
+     where b.request_id = p_request_id and p.status = 'paid';
+    -- payments carry status 'paid' in this schema; the ledger is the other
+    -- authoritative record of money having moved on this request
     if v_paid > 0 then
         raise exception 'مينفعش تلغي الطلب بعد ما اتدفع فيه. افتح نزاع من نفس الطلب والإدارة هتراجعه.'
           using errcode = '22023';
