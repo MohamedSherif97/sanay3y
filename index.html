@@ -213,6 +213,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
       </div>
     </div>
 
+    <div id="proProfile"></div>
+
     <h2>طلبات متاحة للعرض</h2>
     <div id="proBoard"></div>
 
@@ -233,6 +235,11 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <p class="muted" style="margin:6px 0 0">إعادة التعيين متاحة قبل ما الصنايعي يأكد وصوله بس. رسوم المعاينة بتتنقل مع الحجز للصنايعي الجديد، والقديم مالهوش حاجة لأنه مجاش. بعد الوصول، الحالة بتبقى نزاع في القائمة تحت.</p>
     </div>
     <div id="staffBookings"></div>
+    <div class="card">
+      <h3 style="margin:0">توثيق الصنايعية</h3>
+      <p class="muted" style="margin:6px 0 0">الصنايعي الجديد بيتسجل «قيد التوثيق» وميقدرش يقدّم عروض قبل ما يتوثّق من هنا.</p>
+    </div>
+    <div id="staffPros"></div>
     <div id="staffQueue"></div>
   </section>
 </main>
@@ -241,7 +248,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.2.4 · 2026-12-17";
+const APP_VERSION = "v0.2.5 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -255,6 +262,7 @@ const STATES = {
   work_completed_by_professional:"الصنايعي أنهى العمل", customer_confirmation_pending:"بانتظار تأكيدك",
   completed:"مكتمل", dispute_open:"نزاع مفتوح", cancelled:"ملغي", refunded:"مسترد", closed:"مغلق"
 };
+const VERIF = { incomplete:"ناقص البيانات", under_review:"قيد التوثيق", verified:"موثق", rejected:"مرفوض", resubmission_required:"محتاج يبعت تاني" };
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, storageKey: "sanay3y-auth" } });
 let ME = null;
 let REFRESH = null;
@@ -695,6 +703,7 @@ async function loadStaff() {
     const bookings = await rpc("rpc_staff_active_bookings");
     const { data: techs } = await db.from("professional_profiles")
       .select("user_id,display_name,verification_status").eq("verification_status", "verified");
+    const pros = await rpc("rpc_staff_pro_queue");
     $("staffDbStatus").textContent = "متصل ✓";
     const bthreads = {};
     for (const b of (bookings || [])) bthreads[b.booking_id] = await threadPanel(b.booking_id);
@@ -719,6 +728,20 @@ async function loadStaff() {
           <button class="ghost" style="margin-top:8px;width:100%" data-reassign="${b.booking_id}">إعادة تعيين الصنايعي</button>`
           : `<div class="muted" style="margin-top:6px">مش متاح إعادة تعيين: ${b.arrived ? "الصنايعي أكد وصوله والرسوم استحقت" : "الحالة الحالية مش من ضمن حالات ما قبل الوصول"}</div>`}
       </div>`).join("") : `<div class="card empty">لا حجوزات نشطة.</div>`;
+    $("staffPros").innerHTML = (pros || []).length ? pros.map(pp => `
+      <div class="card">
+        <div class="between"><b>${esc(pp.display_name)}</b><span class="pill warn">${esc(VERIF[pp.verification_status] || pp.verification_status)}</span></div>
+        <div class="muted">${esc(pp.phone || "")} · ${esc(pp.governorate || "")} — ${esc(pp.district || "")}</div>
+        <div class="kv"><span>رسوم المعاينة الافتراضية</span><b>${egp(pp.inspection_fee_default)}</b></div>
+        <div class="kv"><span>نطاق الشغل</span><b>${esc(pp.max_radius_km)} كم</b></div>
+        <div class="kv"><span>حجوزات سابقة</span><b>${esc(pp.jobs_count)}</b></div>
+        <input id="vnote-${pp.user_id}" placeholder="ملاحظة (مطلوبة عند الرفض)" />
+        <div class="row" style="margin-top:8px">
+          <button class="ghost" style="flex:1" data-verify="${pp.user_id}">توثيق الصنايعي</button>
+          <button class="small danger" data-reject="${pp.user_id}">رفض</button>
+        </div>
+      </div>`).join("") : `<div class="card empty">مفيش صنايعية مستنيين التوثيق.</div>`;
+    $("staffPros").onclick = onStaffAction;
     const box = $("staffQueue");
     if (!rows || !rows.length) {
       box.innerHTML = `<div class="card empty">لا نزاعات مفتوحة أو مغلقة بعد.</div>`;
@@ -758,6 +781,20 @@ async function loadStaff() {
 }
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.verify || t.dataset.reject) {
+    const uid = t.dataset.verify || t.dataset.reject;
+    const f = document.getElementById("vnote-" + uid);
+    const note = f ? f.value.trim() : "";
+    if (t.dataset.reject && note.length < 5) { toast("اكتب سبب الرفض الأول (٥ حروف على الأقل)", true); if (f) f.focus(); return; }
+    try {
+      const res = await rpc("rpc_staff_set_verification", {
+        p_user_id: uid, p_status: t.dataset.verify ? "verified" : "rejected", p_note: note || null
+      });
+      toast(t.dataset.verify ? "تم توثيق " + res.display_name + " ✓ — يقدر يقدّم عروض من دلوقتي" : "تم رفض " + res.display_name);
+      await loadStaff();
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
   if (t.dataset.reassign) {
     const sel = document.getElementById("newpro-" + t.dataset.reassign);
     const f = document.getElementById("rreason-" + t.dataset.reassign);
@@ -787,6 +824,36 @@ async function onStaffAction(e) {
 }
 
 /* ================= professional ================= */
+function proProfileCard(pp, verified) {
+  const gov = ME.governorate || "القاهرة";
+  const dist = ME.district || (ZONES[gov] || [])[0] || "";
+  const govOpts = Object.keys(ZONES).map(g => `<option ${g === gov ? "selected" : ""}>${g}</option>`).join("");
+  const distOpts = (ZONES[gov] || []).map(d => `<option ${d === dist ? "selected" : ""}>${d}</option>`).join("");
+  return `<div class="card">
+    <div class="between">
+      <h3 style="margin:0">ملفي</h3>
+      <span class="pill ${verified ? "" : "warn"}">${esc(VERIF[pp.verification_status] || pp.verification_status)}</span>
+    </div>
+    <div class="muted" style="margin:6px 0">${verified
+      ? "البيانات دي هي اللي بتظهر للعميل، وهي اللي بتحدد الطلبات اللي توصلك."
+      : "حسابك لسه تحت المراجعة. ظبّط بياناتك من هنا، وتقديم العروض بيفتح بعد ما الإدارة توثّقك."}</div>
+    <label>الاسم اللي يظهر للعملاء</label>
+    <input id="pfName" value="${esc(pp.display_name)}" />
+    <div class="row">
+      <select id="pfGov" style="flex:1">${govOpts}</select>
+      <select id="pfDist" style="flex:1">${distOpts}</select>
+    </div>
+    <div class="row">
+      <div style="flex:1"><label>نطاق الشغل (كم)</label><input id="pfRadius" type="number" min="1" max="60" value="${esc(pp.max_radius_km)}" /></div>
+      <div style="flex:1"><label>رسوم المعاينة الافتراضية</label><input id="pfFee" type="number" min="0" max="1000" value="${esc(Number(pp.inspection_fee_default))}" /></div>
+    </div>
+    <label class="row" style="align-items:center;gap:8px;margin-top:8px">
+      <input type="checkbox" id="pfAvail" ${pp.is_available ? "checked" : ""} style="width:auto" />
+      <span>متاح لاستقبال طلبات جديدة</span>
+    </label>
+    <button class="primary" style="margin-top:10px" data-saveprof="1">حفظ بياناتي</button>
+  </div>`;
+}
 async function loadPro() {
   $("proJobsList").innerHTML = `<div class="card empty">بيتم تحميل شغلك…</div>`;
   $("proBoard").innerHTML = `<div class="card empty">بيتم تحميل الطلبات المتاحة…</div>`;
@@ -794,7 +861,7 @@ async function loadPro() {
     // one round-trip each, fired together instead of one after another
     const [earn, ppRes, board, jobs] = await Promise.all([
       rpc("rpc_pro_earnings"),
-      db.from("professional_profiles").select("display_name,verification_status,is_available").eq("user_id", ME.id).maybeSingle(),
+      db.from("professional_profiles").select("display_name,verification_status,is_available,max_radius_km,inspection_fee_default").eq("user_id", ME.id).maybeSingle(),
       rpc("get_masked_requests_for_pro"),
       rpc("rpc_pro_my_jobs")
     ]);
@@ -804,6 +871,13 @@ async function loadPro() {
     $("proJobs").textContent = earn.jobs_count;
     $("proDbStatus").textContent = "متصل ✓";
     $("proName").textContent = (pp ? pp.display_name : ME.full_name) + (pp ? " · " + (pp.verification_status === "verified" ? "موثق" : "قيد التوثيق") : "");
+    const verified = !!(pp && pp.verification_status === "verified");
+    $("proProfile").innerHTML = pp ? proProfileCard(pp, verified)
+      : `<div class="card empty">لسه مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.</div>`;
+    if ($("pfGov")) {
+      $("pfGov").onchange = () => fillDistricts($("pfGov"), $("pfDist"));
+      $("proProfile").onclick = onProAction;
+    }
 
     const mine = new Set((jobs || []).map(j => j.request_id));
     const open = (board || []).filter(r => ["matching","offers_available"].includes(r.current_state) && !mine.has(r.id));
@@ -813,11 +887,11 @@ async function loadPro() {
         <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${esc(r.request_code)}</div>
         <div style="margin:6px 0">${esc(r.problem_description)}</div>
         <div class="muted">${esc(r.masked_address)}</div>
-        <div class="row" style="margin-top:8px">
-          <input type="number" min="0" value="100" style="width:100px" id="fee-${r.id}" />
+        ${verified ? `<div class="row" style="margin-top:8px">
+          <input type="number" min="0" value="${pp ? Number(pp.inspection_fee_default) : 100}" style="width:100px" id="fee-${r.id}" />
           <button class="ghost" data-offer="${r.id}">قدّم عرض</button>
           <button class="small danger" data-decline="${r.id}">رفض</button>
-        </div>
+        </div>` : `<div class="muted" style="margin-top:8px">تقديم العروض يفتح بعد ما الإدارة توثّق حسابك.</div>`}
       </div>`).join("") : `<div class="card empty">لا طلبات متاحة الآن.</div>`;
 
     const bkIds = (jobs || []).map(j => j.booking_id);
@@ -867,6 +941,22 @@ async function loadPro() {
 async function onProAction(e) {
   const t = e.target.closest("button"); if (!t) return;
   try {
+    if (t.dataset.saveprof) {
+      const name = ($("pfName") ? $("pfName").value : "").trim();
+      if (name.length < 3) { toast("اكتب اسمك (٣ حروف على الأقل)", true); return; }
+      const res = await rpc("rpc_update_pro_profile", {
+        p_display_name: name,
+        p_max_radius_km: Number($("pfRadius").value || 0),
+        p_inspection_fee_default: Number($("pfFee").value || 0),
+        p_is_available: $("pfAvail").checked,
+        p_governorate: $("pfGov").value,
+        p_district: $("pfDist").value
+      });
+      ME.governorate = $("pfGov").value; ME.district = $("pfDist").value;
+      toast("تم حفظ بياناتك ✓");
+      await loadPro();
+      return;
+    }
     if (t.dataset.decline) {
       await rpc("rpc_decline_request", { p_request_id: t.dataset.decline, p_reason: "غير مناسب لي" });
       toast("تم رفض الطلب — مش هيظهرلك تاني");
