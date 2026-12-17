@@ -255,7 +255,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.3.3 · 2026-12-17";
+const APP_VERSION = "v0.3.4 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -306,12 +306,21 @@ const ERR_HINTS = [
   ["profiles_pkey", "الإيميل ده متسجل قبل كده — جرّب تسجيل الدخول."],
   ["INVALID_EGYPTIAN_MOBILE", "رقم الموبايل لازم يكون مصري صحيح (٠١ و١١ رقم)."],
   ["REQUEST_NOT_OPEN_FOR_OFFERS", "الطلب ده مش متاح للعروض خلاص."],
-  ["CANNOT", "العملية دي مش متاحة في الحالة الحالية — كلّم الإدارة."]
+  ["CANNOT", "العملية دي مش متاحة في الحالة الحالية — كلّم الإدارة."],
+  ["invalid login credentials", "البريد الإلكتروني أو كلمة المرور غلط — راجعهم وجرّب تاني."],
+  ["email not confirmed", "لازم تأكد بريدك من الرسالة اللي وصلتك الأول، وبعدها سجّل الدخول."],
+  ["rate limit", "محاولات كتير في وقت قصير — استنى دقيقة وجرّب تاني."],
+  ["too many requests", "محاولات كتير في وقت قصير — استنى دقيقة وجرّب تاني."],
+  ["password should be at least", "كلمة المرور لازم ٦ حروف أو أرقام على الأقل."],
+  ["invalid email", "اكتب بريد إلكتروني صحيح."],
+  ["user not found", "مفيش حساب بالبريد ده — اعمل حساب جديد."],
+  ["network", "النت فصل — راجع الاتصال وجرّب تاني."]
 ];
 function humanErr(msg) {
   const m = String(msg || "");
   if (ERR_AR[m]) return ERR_AR[m];
-  for (const [needle, ar] of ERR_HINTS) if (m.includes(needle)) return ar;
+  const low = m.toLowerCase();
+  for (const [needle, ar] of ERR_HINTS) if (low.includes(needle.toLowerCase())) return ar;
   return m;
 }
 function toast(msg, isErr) {
@@ -370,8 +379,12 @@ async function signIn(email, pass) {
   await boot();
 }
 $("loginBtn").onclick = async () => {
-  try { await signIn($("loginEmail").value.trim(), $("loginPass").value); }
-  catch (e) { toast(e.message, true); }
+  const email = $("loginEmail").value.trim();
+  const pass = $("loginPass").value;
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("اكتب بريد إلكتروني صحيح الأول.", true); $("loginEmail").focus(); return; }
+  if (!pass) { toast("اكتب كلمة المرور الأول.", true); $("loginPass").focus(); return; }
+  try { await signIn(email, pass); }
+  catch (e) { toast(humanErr(e.message), true); }
 };
 $("signupBtn").onclick = async () => {
   const role = $("suRole").value;
