@@ -248,7 +248,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.2.7 · 2026-12-17";
+const APP_VERSION = "v0.2.8 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -282,7 +282,19 @@ function stopRefresh() { if (REFRESH) { clearInterval(REFRESH); REFRESH = null; 
 /* ================= helpers ================= */
 const $ = (id) => document.getElementById(id);
 const egp = (n) => (n == null ? "—" : Number(n).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + " ج.م");
+const ERR_AR = {
+  NAME_REQUIRED: "اكتب اسمك (٣ حروف على الأقل).",
+  RADIUS_OUT_OF_RANGE: "نطاق الشغل لازم يكون بين ١ و ٦٠ كم.",
+  INSPECTION_FEE_OUT_OF_RANGE: "رسوم المعاينة لازم تكون بين ٠ و ١٠٠٠ ج.م.",
+  PRO_PROFILE_MISSING: "مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.",
+  PROFESSIONAL_ONLY: "الحساب ده مش حساب صنايعي.",
+  STAFF_ONLY: "الخطوة دي للإدارة بس.",
+  PROFESSIONAL_NOT_VERIFIED: "حسابك لسه قيد التوثيق — العروض بتفتح بعد التوثيق.",
+  NOTE_REQUIRED: "اكتب سبب الرفض الأول (٥ حروف على الأقل).",
+  PRO_PROFILE_NOT_FOUND: "الصنايعي ده مش موجود."
+};
 function toast(msg, isErr) {
+  if (isErr && ERR_AR[msg]) msg = ERR_AR[msg];
   const t = $("toast"); t.textContent = msg; t.className = isErr ? "err" : ""; t.style.display = "block";
   clearTimeout(window.__tt); window.__tt = setTimeout(() => (t.style.display = "none"), 4200);
 }
