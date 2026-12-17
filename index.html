@@ -87,6 +87,13 @@ window.addEventListener('beforeinstallprompt', function (e) {
   .hidden{display:none!important}
   .empty{text-align:center;color:var(--muted);font-size:13px;padding:18px}
   .ver{font-size:10px;color:var(--muted);font-weight:600}
+  .ver,.iconbtn{white-space:nowrap}
+  @media (max-width:520px){
+    .bar{flex-wrap:wrap;row-gap:8px}
+    .bar .spacer{flex-basis:100%;height:0}
+    .iconbtn{padding:7px 9px}
+    #installBtn{font-size:11.5px}
+  }
   .status{font-size:11px;font-weight:700;color:var(--mint)}
   .status.off{color:var(--danger)}
   .tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:12px;border:1px solid var(--line)}
@@ -248,7 +255,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.3.1 · 2026-12-17";
+const APP_VERSION = "v0.3.2 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
