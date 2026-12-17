@@ -255,7 +255,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.3.2 · 2026-12-17";
+const APP_VERSION = "v0.3.3 · 2026-12-17";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -339,10 +339,16 @@ $("themeBtn").onclick = () => {
 $("ver").textContent = APP_VERSION;
 $("installBtn").onclick = async () => {
   if (!window.__installPrompt) { toast("التثبيت مش متاح دلوقتي — افتح القايمة في كروم واختار تثبيت التطبيق", true); return; }
-  window.__installPrompt.prompt();
-  const choice = await window.__installPrompt.userChoice;
-  window.__installPrompt = null;
-  if (choice && choice.outcome === "accepted") toast("تم تثبيت صنايعي على جهازك ✓");
+  try {
+    window.__installPrompt.prompt();
+    const choice = await window.__installPrompt.userChoice;
+    window.__installPrompt = null;
+    if (choice && choice.outcome === "accepted") toast("تم تثبيت صنايعي على جهازك ✓");
+    else toast("معلش، التثبيت ماتمّش — تقدر تثبّت من قايمة كروم ← «تثبيت التطبيق»");
+  } catch (err) {
+    window.__installPrompt = null;
+    toast("التثبيت مش متاح دلوقتي — افتح القايمة في كروم واختار تثبيت التطبيق", true);
+  }
 };
 if (window.matchMedia("(display-mode: standalone)").matches) {
   document.documentElement.dataset.standalone = "1";
