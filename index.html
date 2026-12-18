@@ -77,7 +77,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
   .cat span{font-size:11px;color:var(--muted)}
   .kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
   .kv b{font-weight:700}
-  .money{color:var(--deep);font-weight:800}
+  .filebtn{position:relative;display:inline-block;overflow:hidden;border:1px solid var(--deep);background:#fff;color:var(--deep);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;text-align:center}
+  .filebtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+  .money{color:var(--deep);font-weight:800;unicode-bidi:isolate}
   .otp{font-family:monospace;font-size:26px;letter-spacing:8px;font-weight:800;color:var(--deep);text-align:center;padding:8px;background:var(--soft);border-radius:10px}
   .muted{color:var(--muted);font-size:12px}
   .divider{height:1px;background:var(--line);margin:10px 0}
@@ -227,9 +229,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
       </div>
       <div class="divider"></div>
       <div class="row">
-        <div style="flex:1;min-width:120px"><div class="muted">مستحقاتي (صافي)</div><div class="money" id="proPayable">0 ج.م</div></div>
-        <div style="flex:1;min-width:120px"><div class="muted">عمولات كاش مستحقة</div><div class="money" id="proCash">0 ج.م</div></div>
-        <div style="flex:1;min-width:120px"><div class="muted">عدد الأعمال</div><div class="money" id="proJobs">0</div></div>
+        <div style="flex:1;min-width:120px"><div class="muted">مستحقاتي (صافي)</div><div class="money" id="proPayable">٠ ج.م</div></div>
+        <div style="flex:1;min-width:120px"><div class="muted">عمولات كاش مستحقة</div><div class="money" id="proCash">٠ ج.م</div><div class="muted" id="proCashLimit" style="font-size:10px">الحد: —</div></div>
+        <div style="flex:1;min-width:120px"><div class="muted">عدد الأعمال</div><div class="money" id="proJobs">٠</div></div>
       </div>
     </div>
 
@@ -274,7 +276,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.6.6 · 2026-12-18";
+const APP_VERSION = "v0.6.7 · ١٨ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -654,8 +656,8 @@ fillDistricts($("cGov"), $("cDistrict"));
 $("cGov").onchange = () => { fillDistricts($("cGov"), $("cDistrict")); loadCustomer(); };
 $("cDistrict").onchange = () => loadCustomer();
 
-$("catGrid").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.n)}"><b>${esc(c.n)}</b><span>معاينة ${c.fee} ج.م</span></button>`).join("");
-$("reqCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)} (معاينة ${c.fee} ج.م)</option>`).join("");
+$("catGrid").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.n)}"><b>${esc(c.n)}</b><span>معاينة ${arNum(c.fee)} ج.م</span></button>`).join("");
+$("reqCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)} (معاينة ${arNum(c.fee)} ج.م)</option>`).join("");
 $("catGrid").onclick = (e) => {
   const b = e.target.closest(".cat"); if (!b) return;
   $("reqCat").value = b.dataset.cat;
@@ -1135,7 +1137,7 @@ async function loadProVerification() {
           ${signed[p.storage_path] ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="شغل" style="width:82px;height:82px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"/></a>` : `<div class="muted">صورة</div>`}
           <button class="small danger" style="position:absolute;top:2px;left:2px;padding:2px 6px" data-delphoto="${p.id}" data-path="${esc(p.storage_path)}">×</button>
         </div>`).join("") || `<span class="muted">مفيش صور لسه</span>`}</div>
-      ${photos.length < 3 ? `<label style="margin-top:8px">صورة رقم ${arNum(photos.length + 1)} من ٣</label><input type="file" accept="image/*" id="kycPhoto" />` : `<div class="muted" style="margin-top:6px">تمت الخطوة ١ ✓</div>`}
+      ${photos.length < 3 ? `<label style="margin-top:8px">صورة رقم ${arNum(photos.length + 1)} من ٣</label><label class="filebtn">اختار صورة<input type="file" accept="image/*" id="kycPhoto" /></label>` : `<div class="muted" style="margin-top:6px">تمت الخطوة ١ ✓</div>`}
 
       <div class="divider"></div>
       <h3>${stepMark(refs.length >= 2)} الخطوة ٢ — ضيف رقمين لعملاء قدام (${arNum(refs.length)}/٢)</h3>
@@ -1274,8 +1276,9 @@ async function loadPro() {
     ]);
     const pp = ppRes && ppRes.data;
     $("proPayable").textContent = egp(earn.payable_egp);
-    $("proCash").textContent = egp(earn.cash_commission_balance_egp) + " / " + egp(earn.cash_credit_limit_egp);
-    $("proJobs").textContent = earn.jobs_count;
+    $("proCash").textContent = egp(earn.cash_commission_balance_egp);
+    $("proCashLimit").textContent = "الحد: " + egp(earn.cash_credit_limit_egp);
+    $("proJobs").textContent = arNum(earn.jobs_count);
     $("proDbStatus").textContent = "متصل ✓";
     $("proName").textContent = (pp ? pp.display_name : ME.full_name) + (pp ? " · " + (pp.verification_status === "verified" ? "موثق" : "قيد التوثيق") : "");
     const verified = !!(pp && pp.verification_status === "verified");
@@ -1339,10 +1342,10 @@ async function loadPro() {
         ${photos}
         <div class="row" style="margin-top:8px;gap:6px">
           <select id="ph-${j.booking_id}" style="width:auto"><option value="before">صورة قبل</option><option value="after">صورة بعد</option></select>
-          <input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="before" id="pf-${j.booking_id}" style="width:auto;max-width:190px;font-size:11px" />
+          <label class="filebtn" style="max-width:190px">اختار صورة<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="before" id="pf-${j.booking_id}" /></label>
         </div>
         <div class="kv"><span>رسوم المعاينة (${egp(j.inspection_fee_egp)})</span><b style="color:${j.inspection_fee_paid ? "var(--mint)" : "var(--warn)"}">${j.inspection_fee_paid ? "مدفوعة ومضمونة ✓" : "لسه متحصّلتش"}</b></div>
-        ${j.quote_id ? `<div class="kv"><span>عرض السعر (v${j.quote_version})</span><b class="money">${egp(j.quote_total_egp)}</b></div>
+        ${j.quote_id ? `<div class="kv"><span>عرض السعر (نسخة ${arNum(j.quote_version)})</span><b class="money">${egp(j.quote_total_egp)}</b></div>
                         <div class="kv"><span>عمولة المنصة</span><b>${egp(j.quote_commission_egp)}</b></div>
                         <div class="kv"><span>صافي مستحقك</span><b class="money">${egp(j.quote_net_egp)}</b></div>` : ""}
         ${proMoney(j)}
