@@ -209,6 +209,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
     </div>
     <h2>طلباتي</h2>
     <div id="custOrders"></div>
+    <div class="card" style="margin-top:14px">
+      <div class="muted">سجلت بالغلط كعميل ومحتاج تشتغل صنايعي؟ تقدر تحوّل حسابك قبل ما تعمل أي طلب.</div>
+      <button class="ghost" id="becomeProBtn" style="margin-top:8px">أنا صنايعي مش عميل — حوّل حسابي</button>
+    </div>
   </section>
 
   <!-- ============ PROFESSIONAL ============ -->
@@ -229,8 +233,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
       </div>
     </div>
 
-    <div id="proProfile"></div>
     <div id="proVerification"></div>
+    <div id="proProfile"></div>
     <div id="proDues"></div>
 
     <h2>طلبات متاحة للعرض</h2>
@@ -270,7 +274,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.6.3 · 2026-12-18";
+const APP_VERSION = "v0.6.4 · 2026-12-18";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -658,6 +662,30 @@ $("catGrid").onclick = (e) => {
   $("newReqForm").classList.remove("hidden");
   $("reqDesc").focus();
 };
+let becomeProArmed = false;
+$("becomeProBtn").onclick = async () => {
+  const btn = $("becomeProBtn");
+  if (!becomeProArmed) {
+    becomeProArmed = true;
+    btn.textContent = "متأكد؟ اضغط تاني للتحويل";
+    setTimeout(() => { becomeProArmed = false; if (btn) btn.textContent = "أنا صنايعي مش عميل — حوّل حسابي"; }, 8000);
+    return;
+  }
+  becomeProArmed = false;
+  btn.disabled = true; btn.textContent = "بيتم التحويل…";
+  const { data, error } = await db.rpc("rpc_become_professional");
+  if (error) {
+    btn.disabled = false; btn.textContent = "أنا صنايعي مش عميل — حوّل حسابي";
+    const m = (error.message || "");
+    if (m.includes("HAS_BOOKINGS")) toast("عندك طلبات مسجلة على حساب العميل، مش ممكن التحويل. كلّم الدعم.", true);
+    else if (m.includes("ALREADY_PROFESSIONAL")) toast("حسابك صنايعي بالفعل.", true);
+    else toast("مش عارف أحوّل الحساب دلوقتي: " + m, true);
+    return;
+  }
+  toast("تم التحويل لحساب صنايعي. كمّل بياناتك وارفع شغلك.");
+  await boot();
+};
+
 $("submitReqBtn").onclick = async () => {
   try {
     await rpc("rpc_submit_request", {
@@ -1080,32 +1108,51 @@ async function loadProVerification() {
   const missing = [];
   if (photos.length < 3) missing.push((3 - photos.length) + " صور شغل");
   if (refs.length < 2) missing.push((2 - refs.length) + " مرجع");
+  const doneSteps = Math.min(photos.length, 3) + Math.min(refs.length, 2);
+  const pct = Math.round(doneSteps / 5 * 100);
+  const stepMark = (ok) => ok ? "✓" : "";
   box.innerHTML = `
-    <div class="card">
+    <div class="card" style="border:1px solid ${status === "verified" ? "var(--line)" : "var(--mint)"}">
       <div class="between">
-        <h2 style="margin:0">التوثيق</h2>
+        <h2 style="margin:0">${status === "verified" ? "توثيقك" : "١. كمّل توثيقك"}</h2>
         <span class="pill ${status === "verified" ? "" : "warn"}">${esc(VERIF_LABEL[status] || status)}</span>
       </div>
-      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات: ٣ صور لشغل عملته، ورقمين لعملاء قدام. الإدارة بتراجع وترد.</p>
+      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات لازم ٣ صور شغل و٢ مرجع. الخطوات تحت بالترتيب، وكل خطوة بتتحفظ لوحدها.</p>
+      <div class="row between" style="margin-top:10px">
+        <span style="font-size:12px">صور شغل: <b>${photos.length} من ٣</b></span>
+        <span style="font-size:12px">مرجعين: <b>${refs.length} من ٢</b></span>
+      </div>
+      <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px">
+        <div style="height:100%;width:${pct}%;background:var(--mint);transition:width .2s"></div>
+      </div>
+      <div class="muted" style="font-size:11px;margin-top:4px">${doneSteps} من ٥ خطوات البيانات${status === "verified" ? " · مكتمل ✓" : ""}</div>
+
       <div class="divider"></div>
-      <h3>صور شغل (${photos.length}/3)</h3>
+      <h3>${stepMark(photos.length >= 3)} الخطوة ١ — ارفع ٣ صور شغل (${photos.length}/٣)</h3>
+      <p class="muted" style="margin:2px 0 6px">صوّر الشغل اللي عملته بنفسك: قبل وبعد، أو الحاجة اللي صلّحتها. صورة واحدة كل مرة.</p>
       <div class="row" style="gap:8px">${photos.map(p => `
         <div style="position:relative">
           ${signed[p.storage_path] ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="شغل" style="width:82px;height:82px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"/></a>` : `<div class="muted">صورة</div>`}
           <button class="small danger" style="position:absolute;top:2px;left:2px;padding:2px 6px" data-delphoto="${p.id}" data-path="${esc(p.storage_path)}">×</button>
         </div>`).join("") || `<span class="muted">مفيش صور لسه</span>`}</div>
-      ${photos.length < 3 ? `<label>ضيف صورة شغل</label><input type="file" accept="image/*" id="kycPhoto" />` : ""}
+      ${photos.length < 3 ? `<label style="margin-top:8px">صورة رقم ${photos.length + 1} من ٣</label><input type="file" accept="image/*" id="kycPhoto" />` : `<div class="muted" style="margin-top:6px">تمت الخطوة ١ ✓</div>`}
+
       <div class="divider"></div>
-      <h3>أرقام مرجعين (${refs.length}/2)</h3>
+      <h3>${stepMark(refs.length >= 2)} الخطوة ٢ — ضيف رقمين لعملاء قدام (${refs.length}/٢)</h3>
+      <p class="muted" style="margin:2px 0 6px">عملاء اشتغلتلهم قبل كده، والإدارة ممكن تتصل بيهم تتأكد.</p>
       ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
       ${refs.length < 2 ? `
-        <label>اسم المرجع</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
+        <label style="margin-top:8px">اسم المرجع رقم ${refs.length + 1} من ٢</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
         <label>رقم الموبايل</label><input id="refPhone" dir="ltr" placeholder="01xxxxxxxxx" />
-        <button class="small" style="margin-top:8px" id="addRefBtn">إضافة المرجع</button>` : ""}
+        <button class="small" style="margin-top:8px" id="addRefBtn">إضافة المرجع</button>` : `<div class="muted" style="margin-top:6px">تمت الخطوة ٢ ✓</div>`}
+
       <div class="divider"></div>
+      <h3>${stepMark(status === "verified")} الخطوة ٣ — ابعت للتوثيق</h3>
+      <p class="muted" style="margin:2px 0 8px">الإدارة بتراجع الصور والمرجعين وترد عليك. لحد ما توصل موافقة، مفيش طلبات توصلك.</p>
       <button class="primary" id="submitVerifBtn" ${canSubmit ? "" : "disabled"}>إرسال للتوثيق</button>
       ${missing.length ? `<div class="muted" style="margin-top:6px">لسه ناقص: ${missing.join(" و ")}.</div>` : ""}
       ${status === "verified" ? `<div class="muted" style="margin-top:6px">حسابك موثق ✓ — بياناتك محفوظة عند الإدارة.</div>` : ""}
+      ${status === "under_review" && canSubmit ? `<div class="muted" style="margin-top:6px">بياناتك اتبعتت ✓ — مستنيين مراجعة الإدارة.</div>` : ""}
     </div>`;
   const sb = $("submitVerifBtn");
   if (sb) sb.onclick = async () => {
