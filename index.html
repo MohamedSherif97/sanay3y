@@ -130,6 +130,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <button class="ghost" id="pushBtn">فعّل الإشعارات</button>
     </div>
   </section>
+  <div id="pushMini" class="hidden" style="text-align:center;margin:0 0 10px">
+    <span class="muted" style="font-size:11px">الإشعارات شغالة ✓ · <a href="#" id="pushOff" style="color:var(--deep);text-decoration:none">إيقاف</a></span>
+  </div>
   <!-- ============ AUTH ============ -->
   <section id="authScreen">
     <div class="card">
@@ -264,7 +267,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.4.0 · 2026-12-18";
+const APP_VERSION = "v0.4.1 · 2026-12-18";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -439,39 +442,50 @@ function urlB64ToUint8Array(b64) {
 function pushSupported() {
   return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
 }
-async function refreshPushCard() {
-  const card = $("pushCard");
-  if (!ME || !pushSupported()) { card.classList.add("hidden"); return; }
-  card.classList.remove("hidden");
-  const btn = $("pushBtn"), st = $("pushState");
-  let sub = null;
-  try { const reg = await navigator.serviceWorker.ready; sub = await reg.pushManager.getSubscription(); } catch (e) {}
-  if (Notification.permission === "denied") {
-    st.textContent = "الإشعارات مقفولة من إعدادات المتصفح — افتح إعدادات الموقع وفعّلها.";
-    btn.textContent = "مقفولة"; btn.dataset.mode = "blocked"; return;
-  }
-  if (sub) { st.textContent = "الإشعارات شغالة ✓ — هيوصلك تنبيه بالطلبات والعروض."; btn.textContent = "إيقاف"; btn.dataset.mode = "off"; }
-  else { st.textContent = "مش مفعّلة — فعّلها عشان تعرف بالطلب أو العرض أول ما يجي."; btn.textContent = "فعّل الإشعارات"; btn.dataset.mode = "on"; }
+async function currentPushSub() {
+  try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; }
 }
+function showPush(on) {
+  $("pushCard").classList.toggle("hidden", !on);
+  $("pushMini").classList.toggle("hidden", on);
+}
+async function refreshPushCard() {
+  if (!ME || !pushSupported()) { $("pushCard").classList.add("hidden"); $("pushMini").classList.add("hidden"); return; }
+  const btn = $("pushBtn"), st = $("pushState");
+  if (Notification.permission === "denied") {
+    showPush(true);
+    st.textContent = "الإشعارات مقفولة من إعدادات المتصفح — افتح إعدادات الموقع وفعّلها عشان تعرف بالطلب أول ما يجي.";
+    btn.textContent = "إعادة التفعيل"; btn.dataset.mode = "blocked"; return;
+  }
+  const sub = await currentPushSub();
+  if (sub) { showPush(false); return; }
+  showPush(true);
+  st.textContent = "مش مفعّلة — فعّلها عشان تعرف بالطلب أو العرض أول ما يجي.";
+  btn.textContent = "فعّل الإشعارات"; btn.dataset.mode = "on";
+}
+async function pushOff() {
+  const sub = await currentPushSub();
+  if (!sub) { toast("الإشعارات مش مفعّلة أصلاً."); await refreshPushCard(); return; }
+  const ep = sub.endpoint;
+  await sub.unsubscribe();
+  try { await rpc("rpc_delete_push_subscription", { p_endpoint: ep }); } catch (e) {}
+  toast("الإشعارات اتوقفت.");
+  await refreshPushCard();
+}
+$("pushOff").onclick = async (e) => { e.preventDefault(); try { await pushOff(); } catch (err) { toast(humanErr(err.message || String(err)), true); } };
 $("pushBtn").onclick = async () => {
   const btn = $("pushBtn"), mode = btn.dataset.mode;
-  if (mode === "blocked") { toast("الإشعارات مقفولة من إعدادات المتصفح للموقع ده.", true); return; }
+  if (mode === "blocked") { toast("الإشعارات مقفولة من إعدادات المتصفح للموقع ده — افتح إعدادات الموقع وفعّلها.", true); return; }
   btn.disabled = true;
   try {
-    if (mode === "off") {
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.getSubscription();
-      if (sub) { const ep = sub.endpoint; await sub.unsubscribe(); await rpc("rpc_delete_push_subscription", { p_endpoint: ep }); }
-      toast("الإشعارات اتوقفت.");
-    } else {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") { toast("لازم تسمح بالإشعارات من المتصفح الأول.", true); await refreshPushCard(); btn.disabled = false; return; }
-      const reg = await navigator.serviceWorker.ready;
-      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
-      const j = sub.toJSON();
-      await rpc("rpc_save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
-      toast("الإشعارات اتفعّلت ✓");
-    }
+    if (mode === "off") { await pushOff(); return; }
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { toast("لازم تسمح بالإشعارات من المتصفح الأول.", true); await refreshPushCard(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    await rpc("rpc_save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
+    toast("الإشعارات اتفعّلت ✓");
     await refreshPushCard();
   } catch (e) {
     toast(humanErr(e.message || String(e)), true);
@@ -515,6 +529,7 @@ function showAuth() {
   $("logoutBtn").classList.add("hidden");
   $("whoami").textContent = "تطبيق واحد — عميل أو صنايعي";
   $("pushCard").classList.add("hidden");
+  $("pushMini").classList.add("hidden");
 }
 
 /* ================= messages ================= */

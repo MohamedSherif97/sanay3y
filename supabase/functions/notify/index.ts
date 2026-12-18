@@ -66,6 +66,16 @@ Deno.serve(async (req) => {
   try { const b = await req.json(); kind = b.kind; payload = b.payload ?? {} }
   catch { return json({ error: 'BAD_JSON' }, 400) }
 
+  if (kind === 'test') {
+    const userId = payload.user_id
+    if (!userId) return json({ error: 'USER_REQUIRED' }, 400)
+    const subs = await subsFor([userId])
+    const title = payload.title ?? 'إشعار تجريبي من صنايعي'
+    const body = payload.body ?? 'لو شفت الرسالة دي، الإشعارات شغالة على موبايلك ✓'
+    const res = await send(subs, title, body, APP_URL, 'test', payload)
+    return json({ kind, subscriptions: subs.length, results: res })
+  }
+
   if (kind === 'new_request') {
     const { data: r } = await db.from('service_requests')
       .select('id,request_code,category,governorate,district,urgency,current_state')
