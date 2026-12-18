@@ -230,6 +230,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
     </div>
 
     <div id="proProfile"></div>
+    <div id="proVerification"></div>
 
     <h2>طلبات متاحة للعرض</h2>
     <div id="proBoard"></div>
@@ -255,6 +256,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <h3 style="margin:0">توثيق الصنايعية</h3>
       <p class="muted" style="margin:6px 0 0">الصنايعي الجديد بيتسجل «قيد التوثيق» وميقدرش يقدّم عروض قبل ما يتوثّق من هنا.</p>
     </div>
+    <div id="verifDetail"></div>
     <div id="staffPros"></div>
     <div id="staffQueue"></div>
   </section>
@@ -267,7 +269,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.4.2 · 2026-12-18";
+const APP_VERSION = "v0.5.0 · 2026-12-18";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -590,6 +592,8 @@ async function onRateClick(e) {
 
 /* ================= photos ================= */
 const MEDIA_BUCKET = "sanay3y-request-media";
+const KYC_BUCKET = "sanay3y-kyc-private";
+const VERIF_LABEL = { under_review: "قيد التوثيق", verified: "موثق", rejected: "مرفوض", resubmission_required: "محتاج يبعت تاني" };
 async function photoStrip(bookingId) {
   try {
     const { data } = await db.from("job_photos").select("phase,storage_path").eq("booking_id", bookingId);
@@ -899,6 +903,9 @@ async function loadStaff() {
         <div class="kv"><span>حجوزات سابقة</span><b>${esc(pp.jobs_count)}</b></div>
         <input id="vnote-${pp.user_id}" placeholder="ملاحظة (مطلوبة عند الرفض)" />
         <div class="row" style="margin-top:8px">
+          <button class="small" data-detail="${pp.user_id}">الأوراق والبيانات</button>
+        </div>
+        <div class="row" style="margin-top:8px">
           <button class="ghost" style="flex:1" data-verify="${pp.user_id}">توثيق الصنايعي</button>
           <button class="small" data-resubmit="${pp.user_id}">محتاج يبعت تاني</button>
           <button class="small danger" data-reject="${pp.user_id}">رفض</button>
@@ -944,6 +951,7 @@ async function loadStaff() {
 }
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.detail) { await showVerificationDetail(t.dataset.detail); return; }
   if (t.dataset.verify || t.dataset.reject || t.dataset.resubmit) {
     const uid = t.dataset.verify || t.dataset.reject || t.dataset.resubmit;
     const f = document.getElementById("vnote-" + uid);
@@ -1019,6 +1027,110 @@ function proProfileCard(pp, verified) {
     <button class="primary" style="margin-top:10px" data-saveprof="1">حفظ بياناتي</button>
   </div>`;
 }
+async function loadProVerification() {
+  const box = $("proVerification");
+  let v = {};
+  try { v = await rpc("rpc_my_verification"); }
+  catch (e) { box.innerHTML = `<div class="card"><div class="muted">${esc(humanErr(e.message))}</div></div>`; return; }
+  const photos = v.photos || [], refs = v.references || [];
+  const status = v.status || "under_review";
+  const canSubmit = photos.length >= 3 && refs.length >= 2 && status !== "verified";
+  const signed = {};
+  if (photos.length) {
+    const { data } = await db.storage.from(KYC_BUCKET).createSignedUrls(photos.map(p => p.storage_path), 600);
+    (data || []).forEach(s => { if (s.signedUrl) signed[s.path] = s.signedUrl; });
+  }
+  const missing = [];
+  if (photos.length < 3) missing.push((3 - photos.length) + " صور شغل");
+  if (refs.length < 2) missing.push((2 - refs.length) + " مرجع");
+  box.innerHTML = `
+    <div class="card">
+      <div class="between">
+        <h2 style="margin:0">التوثيق</h2>
+        <span class="pill ${status === "verified" ? "" : "warn"}">${esc(VERIF_LABEL[status] || status)}</span>
+      </div>
+      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات: ٣ صور لشغل عملته، ورقمين لعملاء قدام. الإدارة بتراجع وترد.</p>
+      <div class="divider"></div>
+      <h3>صور شغل (${photos.length}/3)</h3>
+      <div class="row" style="gap:8px">${photos.map(p => `
+        <div style="position:relative">
+          ${signed[p.storage_path] ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="شغل" style="width:82px;height:82px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"/></a>` : `<div class="muted">صورة</div>`}
+          <button class="small danger" style="position:absolute;top:2px;left:2px;padding:2px 6px" data-delphoto="${p.id}" data-path="${esc(p.storage_path)}">×</button>
+        </div>`).join("") || `<span class="muted">مفيش صور لسه</span>`}</div>
+      ${photos.length < 3 ? `<label>ضيف صورة شغل</label><input type="file" accept="image/*" id="kycPhoto" />` : ""}
+      <div class="divider"></div>
+      <h3>أرقام مرجعين (${refs.length}/2)</h3>
+      ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
+      ${refs.length < 2 ? `
+        <label>اسم المرجع</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
+        <label>رقم الموبايل</label><input id="refPhone" dir="ltr" placeholder="01xxxxxxxxx" />
+        <button class="small" style="margin-top:8px" id="addRefBtn">إضافة المرجع</button>` : ""}
+      <div class="divider"></div>
+      <button class="primary" id="submitVerifBtn" ${canSubmit ? "" : "disabled"}>إرسال للتوثيق</button>
+      ${missing.length ? `<div class="muted" style="margin-top:6px">لسه ناقص: ${missing.join(" و ")}.</div>` : ""}
+      ${status === "verified" ? `<div class="muted" style="margin-top:6px">حسابك موثق ✓ — بياناتك محفوظة عند الإدارة.</div>` : ""}
+    </div>`;
+  const sb = $("submitVerifBtn");
+  if (sb) sb.onclick = async () => {
+    try { await rpc("rpc_submit_verification"); toast("تم إرسال بياناتك للتوثيق ✓ — الإدارة هتراجعها."); await loadProVerification(); }
+    catch (e) { toast(humanErr(e.message), true); }
+  };
+  const fi = $("kycPhoto");
+  if (fi) fi.onchange = async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; if (!f) return;
+    if (f.size > 6 * 1024 * 1024) { toast("الصورة كبيرة — خليها أقل من ٦ ميجا.", true); return; }
+    try {
+      const path = `pro/${ME.id}/work-${Date.now()}.jpg`;
+      const { error } = await db.storage.from(KYC_BUCKET).upload(path, f, { contentType: f.type || "image/jpeg" });
+      if (error) throw error;
+      await rpc("rpc_add_pro_work_photo", { p_storage_path: path, p_caption: null });
+      toast("الصورة اتضافت ✓"); await loadProVerification();
+    } catch (err) { toast(humanErr(err.message || String(err)), true); }
+  };
+  const ar = $("addRefBtn");
+  if (ar) ar.onclick = async () => {
+    try { await rpc("rpc_add_pro_reference", { p_full_name: $("refName").value.trim(), p_phone: $("refPhone").value.trim() });
+      toast("المرجع اتضاف ✓"); await loadProVerification(); }
+    catch (err) { toast(humanErr(err.message), true); }
+  };
+  box.onclick = async (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    try {
+      if (b.dataset.delphoto) { await rpc("rpc_delete_pro_work_photo", { p_id: b.dataset.delphoto }); await db.storage.from(KYC_BUCKET).remove([b.dataset.path]); toast("الصورة اتشالت."); await loadProVerification(); }
+      if (b.dataset.delref) { await rpc("rpc_delete_pro_reference", { p_id: b.dataset.delref }); toast("المرجع اتشال."); await loadProVerification(); }
+    } catch (err) { toast(humanErr(err.message), true); }
+  };
+}
+
+async function showVerificationDetail(uid) {
+  const box = $("verifDetail");
+  box.innerHTML = `<div class="card"><div class="muted">بيتم التحميل…</div></div>`;
+  try {
+    const d = await rpc("rpc_staff_verification_detail", { p_user_id: uid });
+    const photos = d.photos || [], refs = d.references || [];
+    const signed = {};
+    if (photos.length) {
+      const { data } = await db.storage.from(KYC_BUCKET).createSignedUrls(photos.map(p => p.storage_path), 600);
+      (data || []).forEach(s => { if (s.signedUrl) signed[s.path] = s.signedUrl; });
+    }
+    box.innerHTML = `<div class="card">
+      <div class="between"><b>${esc(d.display_name || d.full_name)}</b><span class="pill warn">${esc(VERIF_LABEL[d.verification_status] || d.verification_status)}</span></div>
+      <div class="muted">${esc(d.full_name)} · ${esc(d.phone || "")} · ${esc(d.governorate || "")} — ${esc(d.district || "")}</div>
+      <div class="kv"><span>رسوم المعاينة</span><b>${egp(d.inspection_fee_default)}</b></div>
+      <div class="kv"><span>نطاق الشغل</span><b>${esc(d.max_radius_km)} كم</b></div>
+      <div class="divider"></div>
+      <h3>صور الشغل (${photos.length}/3)</h3>
+      <div class="row" style="gap:8px">${photos.map(p => signed[p.storage_path]
+        ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="شغل" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"/></a>`
+        : `<span class="muted">صورة مش متاحة</span>`).join("") || `<span class="muted">مفيش صور</span>`}</div>
+      <h3 style="margin-top:10px">المرجعين (${refs.length}/2)</h3>
+      ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)}</span><b dir="ltr">${esc(r.phone)}</b></div>`).join("") || `<div class="muted">مفيش مرجعين</div>`}
+      <button class="small" style="margin-top:8px" id="closeVerif">قفل التفاصيل</button>
+    </div>`;
+    $("closeVerif").onclick = () => { box.innerHTML = ""; };
+  } catch (e) { box.innerHTML = `<div class="card"><div class="muted">${esc(humanErr(e.message))}</div></div>`; }
+}
+
 async function loadPro() {
   $("proJobsList").innerHTML = `<div class="card empty">بيتم تحميل شغلك…</div>`;
   $("proBoard").innerHTML = `<div class="card empty">بيتم تحميل الطلبات المتاحة…</div>`;
@@ -1100,6 +1212,7 @@ async function loadPro() {
     $("proBoard").onclick = onProAction;
     $("proJobsList").onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onProAction(e); };
     $("proJobsList").onchange = onPhotoPicked;
+    await loadProVerification();
   } catch (e) { $("proDbStatus").textContent = "خطأ"; toast(e.message, true); }
 }
 
