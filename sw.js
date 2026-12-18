@@ -1,6 +1,6 @@
 /* SANAY3Y service worker — scope /sanay3y/ only.
    Never move this file to the origin root: the origin is shared with another app. */
-const BUILD = 'v0.3.4-2026-12-17';
+const BUILD = 'v0.4.0-2026-12-18';
 const CACHE = 'sanay3y-' + BUILD;
 const SHELL = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 const SHELL_TIMEOUT = 4000;
@@ -62,4 +62,29 @@ self.addEventListener('fetch', (event) => {
 /* let the page ask which build the worker is running, so a stale shell is visible */
 self.addEventListener('message', (event) => {
   if (event.data === 'build') event.source && event.source.postMessage({ build: BUILD });
+});
+
+/* ================= web push ================= */
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'صنايعي', body: event.data ? event.data.text() : '' }; }
+  const title = d.title || 'صنايعي';
+  const body = d.body || '';
+  const url = d.url || './';
+  event.waitUntil(self.registration.showNotification(title, {
+    body, icon: './icon-192.png', badge: './icon-192.png', dir: 'rtl', lang: 'ar',
+    tag: d.tag || 'sanay3y', renotify: true, data: { url },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || './';
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) {
+      if (c.url.includes('/sanay3y/') && 'focus' in c) { try { await c.focus(); c.postMessage({ open: url }); return; } catch (e) {} }
+    }
+    await self.clients.openWindow(url);
+  })());
 });

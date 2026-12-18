@@ -121,6 +121,15 @@ window.addEventListener('beforeinstallprompt', function (e) {
 <div id="toast"></div>
 
 <main class="wrap">
+  <section id="pushCard" class="card hidden">
+    <div class="between">
+      <div>
+        <h2 style="margin:0 0 2px">الإشعارات</h2>
+        <div class="muted" id="pushState">…</div>
+      </div>
+      <button class="ghost" id="pushBtn">فعّل الإشعارات</button>
+    </div>
+  </section>
   <!-- ============ AUTH ============ -->
   <section id="authScreen">
     <div class="card">
@@ -255,7 +264,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.3.4 · 2026-12-17";
+const APP_VERSION = "v0.4.0 · 2026-12-18";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -419,6 +428,55 @@ $("signupBtn").onclick = async () => {
 $("logoutBtn").onclick = async () => { stopRefresh(); await db.auth.signOut(); location.reload(); };
 
 /* ================= boot ================= */
+const VAPID_PUBLIC_KEY = "BG6cxBRr6guUawIfY-kuqc2dOapl0P58MWWjUtHVsEFCtfIxHLuKyoaXlu17cLHiiPQmAFGYbuLyI-I1uis8Krw";
+function urlB64ToUint8Array(b64) {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function pushSupported() {
+  return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+}
+async function refreshPushCard() {
+  const card = $("pushCard");
+  if (!ME || !pushSupported()) { card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  const btn = $("pushBtn"), st = $("pushState");
+  let sub = null;
+  try { const reg = await navigator.serviceWorker.ready; sub = await reg.pushManager.getSubscription(); } catch (e) {}
+  if (Notification.permission === "denied") {
+    st.textContent = "الإشعارات مقفولة من إعدادات المتصفح — افتح إعدادات الموقع وفعّلها.";
+    btn.textContent = "مقفولة"; btn.dataset.mode = "blocked"; return;
+  }
+  if (sub) { st.textContent = "الإشعارات شغالة ✓ — هيوصلك تنبيه بالطلبات والعروض."; btn.textContent = "إيقاف"; btn.dataset.mode = "off"; }
+  else { st.textContent = "مش مفعّلة — فعّلها عشان تعرف بالطلب أو العرض أول ما يجي."; btn.textContent = "فعّل الإشعارات"; btn.dataset.mode = "on"; }
+}
+$("pushBtn").onclick = async () => {
+  const btn = $("pushBtn"), mode = btn.dataset.mode;
+  if (mode === "blocked") { toast("الإشعارات مقفولة من إعدادات المتصفح للموقع ده.", true); return; }
+  btn.disabled = true;
+  try {
+    if (mode === "off") {
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) { const ep = sub.endpoint; await sub.unsubscribe(); await rpc("rpc_delete_push_subscription", { p_endpoint: ep }); }
+      toast("الإشعارات اتوقفت.");
+    } else {
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { toast("لازم تسمح بالإشعارات من المتصفح الأول.", true); await refreshPushCard(); btn.disabled = false; return; }
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
+      const j = sub.toJSON();
+      await rpc("rpc_save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
+      toast("الإشعارات اتفعّلت ✓");
+    }
+    await refreshPushCard();
+  } catch (e) {
+    toast(humanErr(e.message || String(e)), true);
+  } finally { btn.disabled = false; }
+};
 async function boot() {
   const { data: { session } } = await db.auth.getSession();
   if (!session) { showAuth(); return; }
@@ -447,7 +505,7 @@ async function boot() {
     $("proScreen").classList.add("hidden");
     $("customerScreen").classList.remove("hidden");
     await loadCustomer();
-  }
+  }  await refreshPushCard();
 }
 function showAuth() {
   $("authScreen").classList.remove("hidden");
@@ -456,6 +514,7 @@ function showAuth() {
   $("staffScreen").classList.add("hidden");
   $("logoutBtn").classList.add("hidden");
   $("whoami").textContent = "تطبيق واحد — عميل أو صنايعي";
+  $("pushCard").classList.add("hidden");
 }
 
 /* ================= messages ================= */
