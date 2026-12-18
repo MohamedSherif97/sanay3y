@@ -282,7 +282,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.7.1 · ١٩ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.7.2 · ١٩ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -1250,7 +1250,11 @@ async function loadProInvite() {
       </div>
       <p class="muted" style="margin:6px 0 0">ابعت كودك لصنايعي تعرفه</p>
       <p class="muted" style="margin:2px 0 0">اللي يسجّل بكودك بياخد أولوية في التوثيق</p>
-      ${d.invited_verified >= 1 ? `<div style="margin-top:8px"><span class="pill" style="background:var(--soft);color:var(--deep)">فني موثوق ✓</span></div>` : ""}
+      ${d.invited_verified >= 1
+        ? (window.__PRO_VERIFIED
+            ? `<div style="margin-top:8px"><span class="pill" style="background:var(--soft);color:var(--deep)">فني موثوق ✓</span></div>`
+            : `<div class="muted" style="margin-top:8px;font-size:11px">شارة «فني موثوق» هتتفعّل لما حسابك يتوثّق.</div>`)
+        : ""}
       <div class="kv"><span>إنت جبت</span><b>${count}</b></div>
       <div class="kv"><span>منهم اتوثّق</span><b>${arNum(d.invited_verified)}</b></div>
       <div class="row" style="margin-top:8px">
@@ -1258,7 +1262,7 @@ async function loadProInvite() {
         <button class="ghost" id="copyCodeBtn">انسخ الكود</button>
       </div>
     </div>`;
-  if (d.invited_verified >= 1 && !/فني موثوق/.test($("proName").textContent)) {
+  if (d.invited_verified >= 1 && window.__PRO_VERIFIED && !/فني موثوق/.test($("proName").textContent)) {
     $("proName").textContent += " · فني موثوق";
   }
   $("shareCodeBtn").onclick = () => window.open(wa, "_blank");
@@ -1362,6 +1366,7 @@ async function loadPro() {
     $("proDbStatus").textContent = "متصل ✓";
     $("proName").textContent = (pp ? pp.display_name : ME.full_name) + (pp ? " · " + (pp.verification_status === "verified" ? "موثق" : "قيد التوثيق") : "");
     const verified = !!(pp && pp.verification_status === "verified");
+    window.__PRO_VERIFIED = verified;
     $("proProfile").innerHTML = pp ? proProfileCard(pp, verified)
       : `<div class="card empty">لسه مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.</div>`;
     if ($("pfGov")) {
