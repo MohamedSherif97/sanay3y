@@ -231,6 +231,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
     <div id="proProfile"></div>
     <div id="proVerification"></div>
+    <div id="proDues"></div>
 
     <h2>طلبات متاحة للعرض</h2>
     <div id="proBoard"></div>
@@ -269,7 +270,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.5.0 · 2026-12-18";
+const APP_VERSION = "v0.6.0 · 2026-12-18";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -703,7 +704,7 @@ async function loadCustomer() {
     const bkIds = Object.values(bkByReq).map(b => b.id);
 
     const [payRes, qRes, photoHtml, threadMap] = await Promise.all([
-      bkIds.length ? db.from("payments").select("booking_id,amount_egp,method,status,created_at,purpose").in("booking_id", bkIds) : Promise.resolve({ data: [] }),
+      bkIds.length ? db.from("payments").select("booking_id,amount_egp,method,status,created_at,purpose,psp_ref,pro_confirmed_at").in("booking_id", bkIds) : Promise.resolve({ data: [] }),
       bkIds.length ? db.from("quotes").select("id,booking_id,version_num,labor_egp,materials_egp,inspection_deduction_egp,commission_rate,commission_egp,grand_total_egp,status,approved_at").in("booking_id", bkIds).order("version_num", { ascending: false }) : Promise.resolve({ data: [] }),
       photoHtmlMap(bkIds),
       threadHtmlMap(bkIds)
@@ -773,11 +774,16 @@ async function loadCustomer() {
         }
         if (r.current_state === "payment_pending" && q) {
           html += `<div class="divider"></div><h3>الدفع</h3>
-            <p class="muted">دفع تجريبي بالكامل — مفيش بوابة دفع ولا فلوس بتتحرك. القيد المالي بيتسجل في الدفتر بنفس طريقة الدفع الحقيقي.</p>
+            <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
             <div class="row">
-              <button class="ghost" style="flex:1" data-pay="${bk.id}" data-method="card">دفع إلكتروني تجريبي</button>
-              <button class="small" data-pay="${bk.id}" data-method="cash">دفع نقدي</button>
+              <button class="small" data-pay="${bk.id}" data-method="cash">دفعت كاش</button>
+              <input id="wref-${bk.id}" placeholder="رقم عملية التحويل" dir="ltr" style="width:170px" />
+              <button class="small" data-pay="${bk.id}" data-method="ewallet">حوّلت محفظة</button>
             </div>`;
+        }
+        const execPays = myPays.filter(p => p.purpose === "execution");
+        if (execPays.length) {
+          html += `<div class="divider"></div><h3>الإيصال</h3>` + execPays.map(payLine).join("");
         }
         if (r.current_state === "customer_confirmation_pending") {
           html += `<div class="divider"></div><button class="primary" data-confirm="${bk.id}">أكد إن العمل خلص</button>
@@ -832,9 +838,20 @@ async function onCustomerAction(e) {
         p_idempotency_key: "insp-" + t.dataset.inspect.slice(0, 8) + "-" + Date.now() });
       toast("تم تسجيل رسوم المعاينة ✓ " + egp(res.amount_egp));
     } else if (t.dataset.pay) {
+      let ref = null;
+      if (t.dataset.method === "ewallet") {
+        const rf = document.getElementById("wref-" + t.dataset.pay);
+        ref = rf ? rf.value.trim() : "";
+        if (ref.length < 4) { toast("اكتب رقم عملية التحويل الأول.", true); if (rf) rf.focus(); return; }
+      }
       const res = await rpc("rpc_record_payment", { p_booking_id: t.dataset.pay, p_method: t.dataset.method,
         p_idempotency_key: "pay-" + t.dataset.pay.slice(0, 8) + "-" + Date.now() });
-      toast("تم تسجيل الدفعة ✓ عمولة المنصة " + egp(res.commission_egp));
+      if (ref) {
+        await rpc("rpc_set_payment_reference", { p_payment_id: res.payment_id, p_ref: ref });
+        toast("تم تسجيل الدفعة ✓ ورقم العملية اتحفظ");
+      } else {
+        toast("تم تسجيل الدفعة ✓ عمولة المنصة " + egp(res.commission_egp));
+      }
     } else if (t.dataset.cancel) {
       if (t.dataset.armed !== "1") {
         t.dataset.armed = "1";
@@ -1102,6 +1119,43 @@ async function loadProVerification() {
   };
 }
 
+async function loadProDues() {
+  const box = $("proDues");
+  let d = {};
+  try { d = await rpc("rpc_pro_dues"); } catch (e) { box.innerHTML = ""; return; }
+  const owed = Number(d.commission_owed_egp || 0), limit = Number(d.commission_limit_egp || 0);
+  const provLabel = { vodafone_cash: "فودافون كاش", instapay: "إنستاباي", other: "محفظة تانية" };
+  box.innerHTML = `
+    <div class="card">
+      <h2 style="margin:0 0 6px">حسابي</h2>
+      <div class="kv"><span>مستحقاتك عند المنصة</span><b class="money">${egp(d.payable_egp || 0)}</b></div>
+      <div class="kv"><span>عليك للمنصة (عمولات كاش)</span><b style="color:${owed > 0 ? "var(--warn)" : "inherit"}">${egp(owed)}</b></div>
+      <div class="kv"><span>حد العمولات المسموح</span><b>${egp(limit)}</b></div>
+      <p class="muted" style="margin:8px 0 0">${owed > 0
+        ? "السداد: تحويل على محفظة المنصة أو خصم من مستحقاتك — الإدارة بتسجله وتأكده."
+        : "مفيش عليك حاجة دلوقتي."}</p>
+      <div class="divider"></div>
+      <h3>محفظتك (عشان العميل يحوّل عليها)</h3>
+      <div class="row">
+        <select id="walletProv" style="width:auto">
+          <option value="vodafone_cash"${d.wallet_provider === "vodafone_cash" ? " selected" : ""}>فودافون كاش</option>
+          <option value="instapay"${d.wallet_provider === "instapay" ? " selected" : ""}>إنستاباي</option>
+          <option value="other"${d.wallet_provider === "other" ? " selected" : ""}>محفظة تانية</option>
+        </select>
+        <input id="walletNum" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(d.wallet_number || "")}" style="width:150px" />
+        <button class="small" id="saveWallet">حفظ</button>
+      </div>
+      ${d.wallet_number ? `<div class="muted" style="margin-top:6px">العميل بيشوف: ${esc(provLabel[d.wallet_provider] || "")} — <b dir="ltr">${esc(d.wallet_number)}</b></div>` : `<div class="muted" style="margin-top:6px">لسه مفيش رقم محفظة محفوظ.</div>`}
+    </div>`;
+  $("saveWallet").onclick = async () => {
+    try {
+      await rpc("rpc_update_pro_wallet", { p_number: $("walletNum").value.trim(), p_provider: $("walletProv").value });
+      toast("رقم المحفظة اتحفظ ✓");
+      await loadProDues();
+    } catch (e) { toast(humanErr(e.message), true); }
+  };
+}
+
 async function showVerificationDetail(uid) {
   const box = $("verifDetail");
   box.innerHTML = `<div class="card"><div class="muted">بيتم التحميل…</div></div>`;
@@ -1129,6 +1183,15 @@ async function showVerificationDetail(uid) {
     </div>`;
     $("closeVerif").onclick = () => { box.innerHTML = ""; };
   } catch (e) { box.innerHTML = `<div class="card"><div class="muted">${esc(humanErr(e.message))}</div></div>`; }
+}
+
+const METHOD_LABEL = { card: "بطاقة (تجريبي)", cash: "كاش", ewallet: "محفظة إلكترونية", fawry_ref: "فوري" };
+const PURPOSE_LABEL = { inspection: "رسوم معاينة", execution: "قيمة التنفيذ" };
+function payLine(p) {
+  const who = p.pro_confirmed_at ? `<b style="color:var(--mint)">الصنايعي أكد الاستلام ✓</b>` : `<b style="color:var(--warn)">الصنايعي لسه ما أكدش</b>`;
+  return `<div class="kv"><span>${esc(PURPOSE_LABEL[p.purpose] || p.purpose)} · ${esc(METHOD_LABEL[p.method] || p.method)}</span><b class="money">${egp(p.amount_egp)}</b></div>
+    ${p.psp_ref ? `<div class="kv"><span>رقم العملية</span><b dir="ltr">${esc(p.psp_ref)}</b></div>` : ""}
+    <div class="kv"><span>التأكيد</span>${who}</div>`;
 }
 
 async function loadPro() {
@@ -1173,6 +1236,20 @@ async function loadPro() {
 
     const bkIds = (jobs || []).map(j => j.booking_id);
     const [threadMap, photoMap, proReviews] = await Promise.all([threadHtmlMap(bkIds), photoHtmlMap(bkIds), myReviewMap()]);
+    const payMap = {};
+    await Promise.all((jobs || []).map(async j => {
+      try { const r = await rpc("rpc_booking_payments", { p_booking_id: j.booking_id }); payMap[j.booking_id] = r.payments || []; } catch (e) { payMap[j.booking_id] = []; }
+    }));
+    const proMoney = (j) => {
+      const pays = (payMap[j.booking_id] || []).filter(p => ["cash", "ewallet"].includes(p.method));
+      if (!pays.length) return "";
+      return `<div class="divider"></div><h3>الفلوس</h3>` + pays.map(p => `
+        <div class="kv"><span>${esc(PURPOSE_LABEL[p.purpose] || p.purpose)} · ${esc(METHOD_LABEL[p.method] || p.method)}</span><b class="money">${egp(p.amount_egp)}</b></div>
+        ${p.psp_ref ? `<div class="kv"><span>رقم العملية</span><b dir="ltr">${esc(p.psp_ref)}</b></div>` : ""}
+        ${p.pro_confirmed_at
+          ? `<div class="muted">أكدت إنك استلمت الفلوس ✓</div>`
+          : `<button class="ghost" style="margin-top:6px" data-confirmpay="${p.id}">أكد إنك استلمت الفلوس</button>`}`).join("");
+    };
     $("proJobsList").innerHTML = (jobs || []).length ? jobs.map(j => {
       const photos = photoMap[j.booking_id] || "";
       let actions = "";
@@ -1201,6 +1278,7 @@ async function loadPro() {
         ${j.quote_id ? `<div class="kv"><span>عرض السعر (v${j.quote_version})</span><b class="money">${egp(j.quote_total_egp)}</b></div>
                         <div class="kv"><span>عمولة المنصة</span><b>${egp(j.quote_commission_egp)}</b></div>
                         <div class="kv"><span>صافي مستحقك</span><b class="money">${egp(j.quote_net_egp)}</b></div>` : ""}
+        ${proMoney(j)}
         ${threadMap[j.booking_id] || ""}
         ${["completed","closed"].includes(j.current_state) ? (proReviews[j.booking_id]
             ? `<div class="muted" style="margin-top:6px">تقييمك للعميل: ${"★".repeat(proReviews[j.booking_id])} (${proReviews[j.booking_id]}/5)</div>`
@@ -1213,11 +1291,20 @@ async function loadPro() {
     $("proJobsList").onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onProAction(e); };
     $("proJobsList").onchange = onPhotoPicked;
     await loadProVerification();
+    await loadProDues();
   } catch (e) { $("proDbStatus").textContent = "خطأ"; toast(e.message, true); }
 }
 
 async function onProAction(e) {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.confirmpay) {
+    try {
+      const r = await rpc("rpc_pro_confirm_payment", { p_payment_id: t.dataset.confirmpay });
+      toast("تم تأكيد استلام " + egp(r.amount_egp) + " ✓");
+      await loadPro();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
   try {
     if (t.dataset.saveprof) {
       const name = ($("pfName") ? $("pfName").value : "").trim();
