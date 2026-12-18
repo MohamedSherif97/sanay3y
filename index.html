@@ -79,7 +79,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
   .kv b{font-weight:700}
   .filebtn{position:relative;display:inline-block;overflow:hidden;border:1px solid var(--deep);background:#fff;color:var(--deep);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;text-align:center}
   .filebtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
-  .money{color:var(--deep);font-weight:800;unicode-bidi:isolate}
+  .money{color:var(--deep);font-weight:800;white-space:nowrap;direction:rtl;unicode-bidi:isolate}
   .otp{font-family:monospace;font-size:26px;letter-spacing:8px;font-weight:800;color:var(--deep);text-align:center;padding:8px;background:var(--soft);border-radius:10px}
   .muted{color:var(--muted);font-size:12px}
   .divider{height:1px;background:var(--line);margin:10px 0}
@@ -282,7 +282,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.7.3 · ١٩ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.7.4 · ١٩ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -315,7 +315,18 @@ function stopRefresh() { if (REFRESH) { clearInterval(REFRESH); REFRESH = null; 
 
 /* ================= helpers ================= */
 const $ = (id) => document.getElementById(id);
-const egp = (n) => (n == null ? "—" : Number(n).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + " ج.م");
+const egp = (n) => (n == null ? "—" : Number(n).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + "\u00A0ج.م");
+const LEDGER_LABEL = {
+  customer_clearing: "دفتر تسوية العملاء",
+  platform_commission_revenue: "دفتر عمولة المنصة",
+  provider_payable: "دفتر مستحقات الصنايعية"
+};
+const REFUND_LABEL = {
+  pending_psp: "مستنية بوابة الدفع",
+  pending: "قيد التنفيذ",
+  executed: "اتنفذت",
+  cancelled: "اتلغت"
+};
 const ERR_AR = {
   NAME_REQUIRED: "اكتب اسمك (٣ حروف على الأقل).",
   RADIUS_OUT_OF_RANGE: "نطاق الشغل لازم يكون بين ١ و ٦٠ كم.",
@@ -1030,7 +1041,7 @@ async function loadStaff() {
     }
     box.innerHTML = rows.map(d => {
       const pays = (d.payments || []).map(p => `${p.purpose === "inspection" ? "معاينة" : "تنفيذ"} ${egp(p.amount)}`).join(" · ") || "—";
-      const led = (d.ledger || []).map(l => `${l.account} ${l.direction === "debit" ? "مدين" : "دائن"} ${egp(l.amount)}`).join(" · ") || "—";
+      const led = (d.ledger || []).map(l => `${LEDGER_LABEL[l.account] || "دفتر"} ${l.direction === "debit" ? "مدين" : "دائن"} ${egp(l.amount)}`).join(" · ") || "—";
       const open = d.status === "open";
       return `<div class="card">
         <div class="between">
@@ -1047,7 +1058,7 @@ async function loadStaff() {
         <div class="divider"></div>
         <div class="muted">شكوى العميل: ${esc(d.reason)}</div>
         ${d.outcome_note ? `<div class="muted">قرار الإدارة: ${esc(d.outcome_note)}</div>` : ""}
-        ${d.refund ? `<div class="muted">نية الاسترداد: ${egp(d.refund.amount)} · ${esc(d.refund.status)}</div>` : ""}
+        ${d.refund ? `<div class="muted">نية الاسترداد: ${egp(d.refund.amount)} · ${esc(REFUND_LABEL[d.refund.status] || "قيد التنفيذ")}</div>` : ""}
         ${open ? `<label>سبب القرار (مطلوب وبيتسجل في الملف)</label>
         <input id="note-${d.dispute_id}" placeholder="مثال: راجعنا صور التنفيذ والاتفاق، الشكوى غير مستحقة" />
         <div class="row" style="margin-top:8px">
