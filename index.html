@@ -270,7 +270,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.6.0 · 2026-12-18";
+const APP_VERSION = "v0.6.1 · 2026-12-18";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -329,6 +329,14 @@ const ERR_HINTS = [
   ["password should be at least", "كلمة المرور لازم ٦ حروف أو أرقام على الأقل."],
   ["invalid email", "اكتب بريد إلكتروني صحيح."],
   ["user not found", "مفيش حساب بالبريد ده — اعمل حساب جديد."],
+  ["PAYMENT_ALREADY_CONFIRMED", "الدفعة دي متأكد إنها اتستلمت قبل كده."],
+  ["PAYMENT_REFERENCE_USED", "رقم العملية ده متسجل قبل كده على دفعة تانية — راجع رقم التحويل."],
+  ["REFERENCE_REQUIRED", "اكتب رقم عملية التحويل الأول."],
+  ["NOT_A_WALLET_PAYMENT", "الدفعة دي مش تحويل محفظة."],
+  ["NOT_A_CASH_PAYMENT", "الدفعة دي مش كاش ولا محفظة."],
+  ["NOT_YOUR_BOOKING", "الحجز ده مش بتاعك."],
+  ["PAYMENT_NOT_FOUND", "الدفعة دي مش موجودة."],
+  ["INVALID_WALLET_PROVIDER", "اختار نوع المحفظة من القايمة."],
   ["network", "النت فصل — راجع الاتصال وجرّب تاني."]
 ];
 function humanErr(msg) {
