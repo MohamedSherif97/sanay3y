@@ -1,6 +1,6 @@
 /* SANAY3Y service worker — scope /sanay3y/ only.
    Never move this file to the origin root: the origin is shared with another app. */
-const BUILD = 'v0.6.2-2026-12-18';
+const BUILD = 'v0.6.3-2026-12-18';
 const CACHE = 'sanay3y-' + BUILD;
 const SHELL = ['./index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-512-maskable.png'];
 const SHELL_TIMEOUT = 4000;
