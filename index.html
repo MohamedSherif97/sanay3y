@@ -270,7 +270,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.6.1 · 2026-12-18";
+const APP_VERSION = "v0.6.2 · 2026-12-18";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -411,8 +411,12 @@ $("loginBtn").onclick = async () => {
 };
 $("signupBtn").onclick = async () => {
   const role = $("suRole").value;
+  const name = $("suName").value.trim();
+  const phone = $("suPhone").value.trim();
   const email = $("suEmail").value.trim();
   const pass = $("suPass").value;
+  if (name.length < 3) { toast("اكتب اسمك بالكامل (٣ حروف على الأقل).", true); $("suName").focus(); return; }
+  if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (٠١ و١١ رقم).", true); $("suPhone").focus(); return; }
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("اكتب بريد إلكتروني صحيح الأول.", true); $("suEmail").focus(); return; }
   if (!pass || pass.length < 6) { toast("كلمة المرور لازم ٦ حروف أو أرقام على الأقل.", true); $("suPass").focus(); return; }
   try {
@@ -422,7 +426,7 @@ $("signupBtn").onclick = async () => {
       toast("تم إنشاء الحساب. افتح بريدك لتأكيد الحساب ثم سجّل الدخول.", false);
       return;
     }
-    await rpc("rpc_register", { p_full_name: $("suName").value.trim(), p_phone: $("suPhone").value.trim(),
+    await rpc("rpc_register", { p_full_name: name, p_phone: phone,
       p_role: role, p_governorate: $("suGov").value, p_district: $("suDistrict").value });
     toast("تم إنشاء الحساب ✓");
     await boot();
