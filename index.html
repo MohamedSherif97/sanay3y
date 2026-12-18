@@ -166,6 +166,11 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <select id="suGov"><option value="">اختار المحافظة</option><option>القاهرة</option><option>الإسكندرية</option></select>
         <label>المنطقة</label>
         <select id="suDistrict"><option value="">اختار المنطقة</option></select>
+        <div id="suRefWrap" class="hidden">
+          <label>مين جابك؟ (اختياري)</label>
+          <input id="suRef" placeholder="كود الفني أو اللينك اللي وصلك منه" />
+          <div class="muted" id="suRefNote" style="font-size:11px"></div>
+        </div>
         <label>البريد الإلكتروني</label>
         <input id="suEmail" type="email" dir="ltr" autocomplete="email" />
         <label>كلمة المرور</label>
@@ -236,6 +241,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
     </div>
 
     <div id="proVerification"></div>
+    <div id="proInvite"></div>
     <div id="proProfile"></div>
     <div id="proDues"></div>
 
@@ -276,7 +282,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.6.7 · ١٨ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.7.0 · ١٩ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -408,6 +414,40 @@ function fillSuDistricts() {
 $("suGov").onchange = fillSuDistricts;
 fillSuDistricts();
 
+function inviteCodeFrom(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return "";
+  const m = raw.match(/[?&]ref=([A-Za-z0-9]{4,12})/) || raw.match(/([A-Za-z0-9]{6})\s*$/);
+  return (m ? m[1] : raw.replace(/[^A-Za-z0-9]/g, "")).toUpperCase();
+}
+function toggleRefField() {
+  const isPro = $("suRole").value === "professional";
+  $("suRefWrap").classList.toggle("hidden", !isPro);
+  if (!isPro) { $("suRefNote").textContent = ""; }
+}
+$("suRole").onchange = toggleRefField;
+toggleRefField();
+let refCheckTimer = null;
+async function checkInviteCode() {
+  const code = inviteCodeFrom($("suRef").value);
+  const note = $("suRefNote");
+  if (!code) { note.textContent = ""; return; }
+  try {
+    const r = await rpc("rpc_check_invite_code", { p_code: code });
+    note.textContent = r && r.valid ? `الكود بتاع ${r.name} ✓` : "الكود مش موجود — راجع الحروف أو سيبه فاضي.";
+    note.style.color = r && r.valid ? "var(--deep)" : "var(--warn)";
+  } catch (e) { note.textContent = ""; }
+}
+$("suRef").oninput = () => { clearTimeout(refCheckTimer); refCheckTimer = setTimeout(checkInviteCode, 500); };
+(function prefillRef() {
+  const m = location.search.match(/[?&]ref=([A-Za-z0-9]{4,12})/);
+  if (!m) return;
+  $("suRole").value = "professional";
+  toggleRefField();
+  $("suRef").value = m[1].toUpperCase();
+  checkInviteCode();
+})();
+
 async function signIn(email, pass) {
   const { error } = await db.auth.signInWithPassword({ email, password: pass });
   if (error) throw new Error(error.message);
@@ -440,8 +480,10 @@ $("signupBtn").onclick = async () => {
       toast("تم إنشاء الحساب. افتح بريدك لتأكيد الحساب ثم سجّل الدخول.", false);
       return;
     }
+    const refCode = role === "professional" ? inviteCodeFrom($("suRef").value) : "";
     await rpc("rpc_register", { p_full_name: name, p_phone: phone,
-      p_role: role, p_governorate: $("suGov").value, p_district: $("suDistrict").value });
+      p_role: role, p_governorate: $("suGov").value, p_district: $("suDistrict").value,
+      p_invite_code: refCode || null });
     toast("تم إنشاء الحساب ✓");
     await boot();
   } catch (e) {
@@ -1188,6 +1230,37 @@ async function loadProVerification() {
   };
 }
 
+async function loadProInvite() {
+  const box = $("proInvite");
+  if (!box) return;
+  let d = null;
+  try { d = await rpc("rpc_my_invite"); } catch (e) { box.innerHTML = ""; return; }
+  if (!d || !d.code) { box.innerHTML = ""; return; }
+  const link = location.origin + location.pathname + "?ref=" + encodeURIComponent(d.code);
+  const count = d.invited === 1 ? "فني واحد" : arNum(d.invited) + " فنيين";
+  const msg = `أنا شغال صنايعي على منصة صنايعي. سجّل من اللينك ده وأنا أوصيك عندهم: ${link}`;
+  const wa = "https://wa.me/?text=" + encodeURIComponent(msg);
+  box.innerHTML = `
+    <div class="card">
+      <div class="between">
+        <h2 style="margin:0">كود الدعوة</h2>
+        <span class="pill" style="letter-spacing:2px;font-size:15px">${esc(d.code)}</span>
+      </div>
+      <p class="muted" style="margin:6px 0 0">ابعت كودك لصنايعي تعرفه. اللي يسجّل بكودك بياخد أولوية في التوثيق، وإنت بتاخد شارة «فني موثوق» لما يتوثّق.</p>
+      <div class="kv"><span>إنت جبت</span><b>${count}</b></div>
+      <div class="kv"><span>منهم اتوثّق</span><b>${arNum(d.invited_verified)}</b></div>
+      <div class="row" style="margin-top:8px">
+        <button class="primary" id="shareCodeBtn">شارك الكود على واتساب</button>
+        <button class="ghost" id="copyCodeBtn">انسخ الكود</button>
+      </div>
+    </div>`;
+  $("shareCodeBtn").onclick = () => window.open(wa, "_blank");
+  $("copyCodeBtn").onclick = async () => {
+    try { await navigator.clipboard.writeText(d.code); toast("الكود اتنسخ ✓"); }
+    catch (e) { toast("الكود بتاعك: " + d.code); }
+  };
+}
+
 async function loadProDues() {
   const box = $("proDues");
   let d = {};
@@ -1361,6 +1434,7 @@ async function loadPro() {
     $("proJobsList").onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onProAction(e); };
     $("proJobsList").onchange = onPhotoPicked;
     await loadProVerification();
+    await loadProInvite();
     await loadProDues();
   } catch (e) { $("proDbStatus").textContent = "خطأ"; toast(e.message, true); }
 }
