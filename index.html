@@ -274,7 +274,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.6.5 · 2026-12-18";
+const APP_VERSION = "v0.6.6 · 2026-12-18";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
@@ -356,6 +356,7 @@ function toast(msg, isErr) {
   clearTimeout(window.__tt); window.__tt = setTimeout(() => (t.style.display = "none"), 4200);
 }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function arNum(n){ return String(n).replace(/[0-9]/g, d => "٠١٢٣٤٥٦٧٨٩"[d]); }
 async function rpc(name, args) {
   const { data, error } = await db.rpc(name, args || {});
   if (error) throw new Error(error.message || String(error));
@@ -1105,8 +1106,8 @@ async function loadProVerification() {
     (data || []).forEach(s => { if (s.signedUrl) signed[s.path] = s.signedUrl; });
   }
   const missing = [];
-  if (photos.length < 3) missing.push((3 - photos.length) + " صور شغل");
-  if (refs.length < 2) missing.push((2 - refs.length) + " مرجع");
+  if (photos.length < 3) missing.push(arNum(3 - photos.length) + " صور شغل");
+  if (refs.length < 2) missing.push(arNum(2 - refs.length) + " مرجع");
   const doneSteps = Math.min(photos.length, 3) + Math.min(refs.length, 2);
   const pct = Math.round(doneSteps / 5 * 100);
   const stepMark = (ok) => ok ? "✓" : "";
@@ -1118,30 +1119,30 @@ async function loadProVerification() {
       </div>
       <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات لازم ٣ صور شغل و٢ مرجع. الخطوات تحت بالترتيب، وكل خطوة بتتحفظ لوحدها.</p>
       <div class="row between" style="margin-top:10px">
-        <span style="font-size:12px">صور شغل: <b>${photos.length} من ٣</b></span>
-        <span style="font-size:12px">مرجعين: <b>${refs.length} من ٢</b></span>
+        <span style="font-size:12px">صور شغل: <b>${arNum(photos.length)} من ٣</b></span>
+        <span style="font-size:12px">مرجعين: <b>${arNum(refs.length)} من ٢</b></span>
       </div>
       <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px">
         <div style="height:100%;width:${pct}%;background:var(--mint);transition:width .2s"></div>
       </div>
-      <div class="muted" style="font-size:11px;margin-top:4px">${doneSteps} من ٥ خطوات البيانات${status === "verified" ? " · مكتمل ✓" : ""}</div>
+      <div class="muted" style="font-size:11px;margin-top:4px">${arNum(doneSteps)} من ٥ خطوات البيانات${status === "verified" ? " · مكتمل ✓" : ""}</div>
 
       <div class="divider"></div>
-      <h3>${stepMark(photos.length >= 3)} الخطوة ١ — ارفع ٣ صور شغل (${photos.length}/٣)</h3>
+      <h3>${stepMark(photos.length >= 3)} الخطوة ١ — ارفع ٣ صور شغل (${arNum(photos.length)}/٣)</h3>
       <p class="muted" style="margin:2px 0 6px">صوّر الشغل اللي عملته بنفسك: قبل وبعد، أو الحاجة اللي صلّحتها. صورة واحدة كل مرة.</p>
       <div class="row" style="gap:8px">${photos.map(p => `
         <div style="position:relative">
           ${signed[p.storage_path] ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="شغل" style="width:82px;height:82px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"/></a>` : `<div class="muted">صورة</div>`}
           <button class="small danger" style="position:absolute;top:2px;left:2px;padding:2px 6px" data-delphoto="${p.id}" data-path="${esc(p.storage_path)}">×</button>
         </div>`).join("") || `<span class="muted">مفيش صور لسه</span>`}</div>
-      ${photos.length < 3 ? `<label style="margin-top:8px">صورة رقم ${photos.length + 1} من ٣</label><input type="file" accept="image/*" id="kycPhoto" />` : `<div class="muted" style="margin-top:6px">تمت الخطوة ١ ✓</div>`}
+      ${photos.length < 3 ? `<label style="margin-top:8px">صورة رقم ${arNum(photos.length + 1)} من ٣</label><input type="file" accept="image/*" id="kycPhoto" />` : `<div class="muted" style="margin-top:6px">تمت الخطوة ١ ✓</div>`}
 
       <div class="divider"></div>
-      <h3>${stepMark(refs.length >= 2)} الخطوة ٢ — ضيف رقمين لعملاء قدام (${refs.length}/٢)</h3>
+      <h3>${stepMark(refs.length >= 2)} الخطوة ٢ — ضيف رقمين لعملاء قدام (${arNum(refs.length)}/٢)</h3>
       <p class="muted" style="margin:2px 0 6px">عملاء اشتغلتلهم قبل كده، والإدارة ممكن تتصل بيهم تتأكد.</p>
       ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
       ${refs.length < 2 ? `
-        <label style="margin-top:8px">اسم المرجع رقم ${refs.length + 1} من ٢</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
+        <label style="margin-top:8px">اسم المرجع رقم ${arNum(refs.length + 1)} من ٢</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
         <label>رقم الموبايل</label><input id="refPhone" dir="ltr" placeholder="01xxxxxxxxx" />
         <button class="small" style="margin-top:8px" id="addRefBtn">إضافة المرجع</button>` : `<div class="muted" style="margin-top:6px">تمت الخطوة ٢ ✓</div>`}
 
