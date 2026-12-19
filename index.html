@@ -202,7 +202,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <label>الاستعجال</label>
         <select id="reqUrgency"><option value="عادي">عادي (خلال 24 ساعة)</option><option value="عاجل">عاجل (نفس اليوم)</option><option value="طوارئ">طوارئ (خلال ساعتين)</option></select>
         <label>طريقة الدفع</label>
-        <select id="reqPay"><option value="card">إلكتروني (بطاقة / محفظة)</option><option value="cash">نقدي عند الإتمام</option></select>
+        <select id="reqPay"><option value="cash">نقدي عند الإتمام</option><option value="card">إلكتروني (بطاقة / محفظة) — قريب</option></select>
+        <p class="muted" style="font-size:11px;margin-top:4px">الدفع الإلكتروني لسه مش مفعّل — الطلب بيتم كاش للفني دلوقتي.</p>
         <label>العنوان التفصيلي</label>
         <input id="reqAddr" placeholder="شارع، رقم العمارة، الدور، الشقة" />
         <label>وصف المشكلة</label>
@@ -216,6 +217,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
     <div class="card" style="margin-top:14px">
       <div class="muted">سجلت بالغلط كعميل ومحتاج تشتغل صنايعي؟ تقدر تحوّل حسابك قبل ما تعمل أي طلب.</div>
       <button class="ghost" id="becomeProBtn" style="margin-top:8px">أنا صنايعي مش عميل — حوّل حسابي</button>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="muted" style="font-size:12px">محتاج مساعدة أو فيه مشكلة في طلب؟</div>
+      <a class="ghost" href="https://wa.me/201211464380" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:10px 14px;border:1px solid var(--mint);border-radius:11px;color:var(--deep);font-weight:700;font-size:13px;text-decoration:none">كلّمنا على واتساب</a>
     </div>
   </section>
 
@@ -247,6 +252,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
     <h2>شغلي</h2>
     <div id="proJobsList"></div>
+    <div class="card" style="text-align:center">
+      <div class="muted" style="font-size:12px">محتاج مساعدة أو فيه مشكلة في شغل؟</div>
+      <a class="ghost" href="https://wa.me/201211464380" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:10px 14px;border:1px solid var(--mint);border-radius:11px;color:var(--deep);font-weight:700;font-size:13px;text-decoration:none">كلّمنا على واتساب</a>
+    </div>
   </section>
   <!-- ============ STAFF ============ -->
   <section id="staffScreen" class="hidden">
@@ -279,7 +288,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.7.8 · ١٩ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.7.9 · ١٩ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],

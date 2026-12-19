@@ -75,7 +75,7 @@ begin
     join public.profiles p on p.id = pp.user_id
    where pp.verification_status = 'verified'
      and p.governorate = p_gov and p.district = p_dist and p.is_active
-   order by pp.created_at asc nulls last
+   order by p.created_at asc nulls last
    limit 1;
   if v_first is null then return; end if;
 
