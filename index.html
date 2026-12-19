@@ -123,13 +123,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
 <div id="toast"></div>
 
 <main class="wrap">
-  <section id="pushCard" class="card hidden">
-    <div class="between">
-      <div>
-        <h2 style="margin:0 0 2px">الإشعارات</h2>
-        <div class="muted" id="pushState">…</div>
-      </div>
-      <button class="ghost" id="pushBtn">فعّل الإشعارات</button>
+  <section id="pushCard" class="card hidden" style="padding:10px 12px">
+    <div class="between" style="gap:10px;align-items:center">
+      <div class="muted" id="pushState" style="font-size:12px;line-height:1.5">…</div>
+      <button class="ghost" id="pushBtn" style="padding:5px 10px;font-size:12px;white-space:nowrap">فعّل الإشعارات</button>
     </div>
   </section>
   <!-- ============ AUTH ============ -->
@@ -282,9 +279,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.7.4 · ١٩ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.7.5 · ١٩ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
-const ZONES = { "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس"], "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران"] };
+const ZONES = {
+  "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
+  "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران","العجمي","المنتزه","سيدي بشر","كليوباترا","سبورتنج","محرم بك","العطارين","كرموز","الدخيلة","العصافرة","أبو قير","برج العرب"]
+};
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100} ];
 const STATES = {
   draft:"مسودة", submitted:"تم الإرسال", matching:"جاري الترشيح", offers_available:"عروض متاحة",
@@ -384,6 +384,14 @@ async function rpc(name, args) {
 }
 function fillDistricts(govSel, distSel) {
   distSel.innerHTML = (ZONES[govSel.value] || []).map(d => `<option>${d}</option>`).join("");
+}
+
+/* العميل يشوف نطاقه هو (اللي سجل بيه) بدل ما كل طلب يروح على القاهرة/مدينة نصر بالغلط */
+function applyMyScope() {
+  if (!ME || !ME.governorate || !ZONES[ME.governorate]) return;
+  $("cGov").value = ME.governorate;
+  fillDistricts($("cGov"), $("cDistrict"));
+  if (ME.district && (ZONES[ME.governorate] || []).includes(ME.district)) $("cDistrict").value = ME.district;
 }
 
 /* ================= theme ================= */
@@ -601,6 +609,7 @@ async function boot() {
   } else {
     $("proScreen").classList.add("hidden");
     $("customerScreen").classList.remove("hidden");
+    applyMyScope();
     await loadCustomer();
   }  await refreshPushCard();
 }
