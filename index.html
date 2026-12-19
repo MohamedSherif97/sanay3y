@@ -279,7 +279,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.7.7 · ١٩ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.7.8 · ١٩ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1191,7 +1191,7 @@ async function loadProVerification() {
       <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px">
         <div style="height:100%;width:${pct}%;background:var(--mint);transition:width .2s"></div>
       </div>
-      <div class="muted" style="font-size:11px;margin-top:4px">${arNum(doneSteps)} من ٥ خطوات البيانات${status === "verified" ? " · مكتمل ✓" : ""}</div>
+      <div class="muted" style="font-size:11px;margin-top:4px">${arNum(doneSteps)} من ٣ خطوات البيانات${status === "verified" ? " · مكتمل ✓" : ""}</div>
 
       <div class="divider"></div>
       <h3>${stepMark(photos.length >= 2)} الخطوة ١ — ارفع صورتين شغل (${arNum(photos.length)}/٢)</h3>
@@ -1222,7 +1222,7 @@ async function loadProVerification() {
     </div>`;
   const sb = $("submitVerifBtn");
   if (sb) sb.onclick = async () => {
-    try { await rpc("rpc_submit_verification"); toast("حسابك اتوثق ✓ — تقدر تستقبل طلبات دلوقتي."); await loadProVerification(); }
+    try { await rpc("rpc_submit_verification"); toast("حسابك اتوثق ✓ — تقدر تستقبل طلبات دلوقتي."); await loadProVerification(); await loadPro(); }
     catch (e) { toast(humanErr(e.message), true); }
   };
   const fi = $("kycPhoto");
@@ -1234,13 +1234,13 @@ async function loadProVerification() {
       const { error } = await db.storage.from(KYC_BUCKET).upload(path, f, { contentType: f.type || "image/jpeg" });
       if (error) throw error;
       await rpc("rpc_add_pro_work_photo", { p_storage_path: path, p_caption: null });
-      toast("الصورة اتضافت ✓"); await loadProVerification();
+      toast("الصورة اتضافت ✓"); await loadProVerification(); await loadPro();
     } catch (err) { toast(humanErr(err.message || String(err)), true); }
   };
   const ar = $("addRefBtn");
   if (ar) ar.onclick = async () => {
     try { await rpc("rpc_add_pro_reference", { p_full_name: $("refName").value.trim(), p_phone: $("refPhone").value.trim() });
-      toast("المرجع اتضاف ✓"); await loadProVerification(); }
+      toast("المرجع اتضاف ✓"); await loadProVerification(); await loadPro(); }
     catch (err) { toast(humanErr(err.message), true); }
   };
   box.onclick = async (ev) => {
