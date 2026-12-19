@@ -279,7 +279,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.7.6 · ١٩ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.7.7 · ١٩ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1140,7 +1140,7 @@ function proProfileCard(pp, verified) {
     </div>
     <div class="muted" style="margin:6px 0">${verified
       ? "البيانات دي هي اللي بتظهر للعميل، وهي اللي بتحدد الطلبات اللي توصلك."
-      : "حسابك لسه تحت المراجعة. ظبّط بياناتك من هنا، وتقديم العروض بيفتح بعد ما الإدارة توثّقك."}</div>
+      : "ظبّط بياناتك من هنا. أول ما ترفع صورتين شغل ومرجع واحد، التوثيق بيتم تلقائي وتقدر تقدم عروض."}</div>
     <label>الاسم اللي يظهر للعملاء</label>
     <input id="pfName" value="${esc(pp.display_name)}" />
     <div class="row">
@@ -1165,17 +1165,17 @@ async function loadProVerification() {
   catch (e) { box.innerHTML = `<div class="card"><div class="muted">${esc(humanErr(e.message))}</div></div>`; return; }
   const photos = v.photos || [], refs = v.references || [];
   const status = v.status || "under_review";
-  const canSubmit = photos.length >= 3 && refs.length >= 2 && status !== "verified";
+  const canSubmit = photos.length >= 2 && refs.length >= 1 && status !== "verified";
   const signed = {};
   if (photos.length) {
     const { data } = await db.storage.from(KYC_BUCKET).createSignedUrls(photos.map(p => p.storage_path), 600);
     (data || []).forEach(s => { if (s.signedUrl) signed[s.path] = s.signedUrl; });
   }
   const missing = [];
-  if (photos.length < 3) missing.push(arNum(3 - photos.length) + " صور شغل");
-  if (refs.length < 2) missing.push(arNum(2 - refs.length) + " مرجع");
-  const doneSteps = Math.min(photos.length, 3) + Math.min(refs.length, 2);
-  const pct = Math.round(doneSteps / 5 * 100);
+  if (photos.length < 2) missing.push(arNum(2 - photos.length) + " صورة شغل");
+  if (refs.length < 1) missing.push(arNum(1 - refs.length) + " مرجع");
+  const doneSteps = Math.min(photos.length, 2) + Math.min(refs.length, 1);
+  const pct = Math.round(doneSteps / 3 * 100);
   const stepMark = (ok) => ok ? "✓" : "";
   box.innerHTML = `
     <div class="card" style="border:1px solid ${status === "verified" ? "var(--line)" : "var(--mint)"}">
@@ -1183,10 +1183,10 @@ async function loadProVerification() {
         <h2 style="margin:0">${status === "verified" ? "توثيقك" : "١. كمّل توثيقك"}</h2>
         <span class="pill ${status === "verified" ? "" : "warn"}">${esc(VERIF_LABEL[status] || status)}</span>
       </div>
-      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات لازم ٣ صور شغل و٢ مرجع. الخطوات تحت بالترتيب، وكل خطوة بتتحفظ لوحدها.</p>
+      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات لازم صورتين شغل ومرجع واحد. أول ما يوصلوا، حسابك بيتوثق تلقائي وتقدر تستقبل طلبات.</p>
       <div class="row between" style="margin-top:10px">
-        <span style="font-size:12px">صور شغل: <b>${arNum(photos.length)} من ٣</b></span>
-        <span style="font-size:12px">مرجعين: <b>${arNum(refs.length)} من ٢</b></span>
+        <span style="font-size:12px">صور شغل: <b>${arNum(photos.length)} من ٢</b></span>
+        <span style="font-size:12px">مرجع: <b>${arNum(refs.length)} من ١</b></span>
       </div>
       <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px">
         <div style="height:100%;width:${pct}%;background:var(--mint);transition:width .2s"></div>
@@ -1194,35 +1194,35 @@ async function loadProVerification() {
       <div class="muted" style="font-size:11px;margin-top:4px">${arNum(doneSteps)} من ٥ خطوات البيانات${status === "verified" ? " · مكتمل ✓" : ""}</div>
 
       <div class="divider"></div>
-      <h3>${stepMark(photos.length >= 3)} الخطوة ١ — ارفع ٣ صور شغل (${arNum(photos.length)}/٣)</h3>
+      <h3>${stepMark(photos.length >= 2)} الخطوة ١ — ارفع صورتين شغل (${arNum(photos.length)}/٢)</h3>
       <p class="muted" style="margin:2px 0 6px">صوّر الشغل اللي عملته بنفسك: قبل وبعد، أو الحاجة اللي صلّحتها. صورة واحدة كل مرة.</p>
       <div class="row" style="gap:8px">${photos.map(p => `
         <div style="position:relative">
           ${signed[p.storage_path] ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="شغل" style="width:82px;height:82px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"/></a>` : `<div class="muted">صورة</div>`}
           <button class="small danger" style="position:absolute;top:2px;left:2px;padding:2px 6px" data-delphoto="${p.id}" data-path="${esc(p.storage_path)}">×</button>
         </div>`).join("") || `<span class="muted">مفيش صور لسه</span>`}</div>
-      ${photos.length < 3 ? `<label style="margin-top:8px">صورة رقم ${arNum(photos.length + 1)} من ٣</label><label class="filebtn">اختار صورة<input type="file" accept="image/*" id="kycPhoto" /></label>` : `<div class="muted" style="margin-top:6px">تمت الخطوة ١ ✓</div>`}
+      ${photos.length < 2 ? `<label style="margin-top:8px">صورة رقم ${arNum(photos.length + 1)} من ٢</label><label class="filebtn">اختار صورة<input type="file" accept="image/*" id="kycPhoto" /></label>` : `<div class="muted" style="margin-top:6px">تمت الخطوة ١ ✓</div>`}
 
       <div class="divider"></div>
-      <h3>${stepMark(refs.length >= 2)} الخطوة ٢ — ضيف رقمين لعملاء قدام (${arNum(refs.length)}/٢)</h3>
-      <p class="muted" style="margin:2px 0 6px">عملاء اشتغلتلهم قبل كده، والإدارة ممكن تتصل بيهم تتأكد.</p>
+      <h3>${stepMark(refs.length >= 2)} الخطوة ٢ — ضيف رقم عميل واحد قدامك (${arNum(refs.length)}/١)</h3>
+      <p class="muted" style="margin:2px 0 6px">عميل اشتغلتله قبل كده، وممكن نتصل بيه نتأكد.</p>
       ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
-      ${refs.length < 2 ? `
-        <label style="margin-top:8px">اسم المرجع رقم ${arNum(refs.length + 1)} من ٢</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
+      ${refs.length < 1 ? `
+        <label style="margin-top:8px">اسم المرجع رقم ${arNum(refs.length + 1)} من ١</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
         <label>رقم الموبايل</label><input id="refPhone" dir="ltr" placeholder="01xxxxxxxxx" />
         <button class="small" style="margin-top:8px" id="addRefBtn">إضافة المرجع</button>` : `<div class="muted" style="margin-top:6px">تمت الخطوة ٢ ✓</div>`}
 
       <div class="divider"></div>
-      <h3>${stepMark(status === "verified")} الخطوة ٣ — ابعت للتوثيق</h3>
-      <p class="muted" style="margin:2px 0 8px">الإدارة بتراجع الصور والمرجعين وترد عليك. لحد ما توصل موافقة، مفيش طلبات توصلك.</p>
-      <button class="primary" id="submitVerifBtn" ${canSubmit ? "" : "disabled"}>إرسال للتوثيق</button>
+      <h3>${stepMark(status === "verified")} الخطوة ٣ — التوثيق تلقائي</h3>
+      <p class="muted" style="margin:2px 0 8px">أول ما الصورتين والمرجع يكونوا موجودين، حسابك بيتوثق على طول من غير انتظار.</p>
+      <button class="primary" id="submitVerifBtn" ${canSubmit ? "" : "disabled"}>فعّل التوثيق دلوقتي</button>
       ${missing.length ? `<div class="muted" style="margin-top:6px">لسه ناقص: ${missing.join(" و ")}.</div>` : ""}
       ${status === "verified" ? `<div class="muted" style="margin-top:6px">حسابك موثق ✓ — بياناتك محفوظة عند الإدارة.</div>` : ""}
-      ${status === "under_review" && canSubmit ? `<div class="muted" style="margin-top:6px">بياناتك اتبعتت ✓ — مستنيين مراجعة الإدارة.</div>` : ""}
+      ${status === "under_review" && canSubmit ? `<div class="muted" style="margin-top:6px">بياناتك مكتملة ✓ — اضغط الزرار ويتوثق حسابك على طول.</div>` : ""}
     </div>`;
   const sb = $("submitVerifBtn");
   if (sb) sb.onclick = async () => {
-    try { await rpc("rpc_submit_verification"); toast("تم إرسال بياناتك للتوثيق ✓ — الإدارة هتراجعها."); await loadProVerification(); }
+    try { await rpc("rpc_submit_verification"); toast("حسابك اتوثق ✓ — تقدر تستقبل طلبات دلوقتي."); await loadProVerification(); }
     catch (e) { toast(humanErr(e.message), true); }
   };
   const fi = $("kycPhoto");
