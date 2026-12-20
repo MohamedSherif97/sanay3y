@@ -180,3 +180,6 @@ grant execute on function public.rpc_staff_settle_commission(uuid, numeric) to a
 revoke execute on function public.rpc_staff_settle_commission(uuid, numeric) from anon;
 
 commit;
+
+-- a settlement is not tied to a single booking, so the ledger must allow it
+alter table public.ledger_entries alter column booking_id drop not null;
