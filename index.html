@@ -296,7 +296,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.2 · ٢٠ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.3 · ٢٠ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1048,6 +1048,18 @@ async function loadStaff() {
         <div class="kv"><span>رسوم المعاينة الافتراضية</span><b>${egp(pp.inspection_fee_default)}</b></div>
         <div class="kv"><span>نطاق الشغل</span><b>${arNum(pp.max_radius_km)} كم</b></div>
         <div class="kv"><span>حجوزات سابقة</span><b>${pp.jobs_count ? arNum(pp.jobs_count) + " حجز" : "مفيش"}</b></div>
+        <div class="kv"><span>صور الشغل</span><b>${arNum(pp.photos_count || 0)} من ٢</b></div>
+        <div class="divider"></div>
+        <div class="muted" style="font-weight:700">مراجع التأكيد — كلّمه الأول</div>
+        ${(pp.references || []).length ? (pp.references || []).map(r => `
+          <div class="kv"><span>${esc(r.full_name)}</span><span><b dir="ltr">${esc(r.phone)}</b></span></div>
+          <div class="row" style="margin:4px 0 8px;gap:6px">
+            <a class="ghost" style="flex:1;text-align:center;text-decoration:none;padding:8px" target="_blank" rel="noopener"
+               href="https://wa.me/2${esc(r.phone)}?text=${encodeURIComponent("السلام عليكم، أنا من صنايعي. الفني " + (pp.display_name || "") + " حط رقمك كمرجع إنه اشتغل عندك. ممكن تأكدلنا إن ده صحيح؟")}">كلّمه واتساب</a>
+            ${r.confirmed ? `<span class="pill" style="align-self:center">متأكد ✓</span>`
+              : (r.rejected ? `<span class="pill warn" style="align-self:center">مرفوض</span>`
+              : `<button class="small" data-confirmref="${r.id}">أكدت المرجع</button>`)}
+          </div>`).join("") : `<div class="muted">لسه مضافش مراجع.</div>`}
         <input id="vnote-${pp.user_id}" placeholder="ملاحظة (مطلوبة عند الرفض)" />
         <div class="row" style="margin-top:8px">
           <button class="small" data-detail="${pp.user_id}">الأوراق والبيانات</button>
@@ -1115,6 +1127,16 @@ async function loadStaff() {
 }
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.confirmref) {
+    try {
+      const res = await rpc("rpc_staff_confirm_reference", { p_reference_id: t.dataset.confirmref, p_note: null });
+      toast(res.verification_status === "verified"
+        ? "المرجع اتأكد ✓ — " + res.reference_name + " اتوثق"
+        : "المرجع اتأكد ✓ — لسه ناقص صور الشغل");
+      await loadStaff();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
   if (t.dataset.detail) { await showVerificationDetail(t.dataset.detail); return; }
   if (t.dataset.settle) {
     try {
@@ -1224,7 +1246,7 @@ async function loadProVerification() {
         <h2 style="margin:0">${status === "verified" ? "توثيقك" : "١. كمّل توثيقك"}</h2>
         <span class="pill ${status === "verified" ? "" : "warn"}">${esc(VERIF_LABEL[status] || status)}</span>
       </div>
-      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات لازم صورتين شغل ومرجع واحد. أول ما يوصلوا، حسابك بيتوثق تلقائي وتقدر تستقبل طلبات.</p>
+      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات لازم صورتين شغل ومرجع واحد. إحنا بنكلّم المرجع ونتأكد منه، وبعدها حسابك بيتوثق على طول.</p>
       <div class="row between" style="margin-top:10px">
         <span style="font-size:12px">صور شغل: <b>${arNum(photos.length)} من ٢</b></span>
         <span style="font-size:12px">مرجع: <b>${arNum(refs.length)} من ١</b></span>
@@ -1247,23 +1269,26 @@ async function loadProVerification() {
       <div class="divider"></div>
       <h3>${stepMark(refs.length >= 2)} الخطوة ٢ — ضيف رقم عميل واحد قدامك (${arNum(refs.length)}/١)</h3>
       <p class="muted" style="margin:2px 0 6px">عميل اشتغلتله قبل كده، وممكن نتصل بيه نتأكد.</p>
-      ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
+      ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)} ${r.confirmed ? '<span class="pill" style="font-size:10px">متأكد ✓</span>' : (r.rejected ? '<span class="pill warn" style="font-size:10px">مرفوض</span>' : '<span class="pill warn" style="font-size:10px">بيتأكد</span>')}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>${r.rejected && r.rejected_reason ? `<div class="muted" style="font-size:11px">السبب: ${esc(r.rejected_reason)}</div>` : ""}`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
       ${refs.length < 1 ? `
         <label style="margin-top:8px">اسم المرجع رقم ${arNum(refs.length + 1)} من ١</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
         <label>رقم الموبايل</label><input id="refPhone" dir="ltr" placeholder="01xxxxxxxxx" />
         <button class="small" style="margin-top:8px" id="addRefBtn">إضافة المرجع</button>` : `<div class="muted" style="margin-top:6px">تمت الخطوة ٢ ✓</div>`}
 
       <div class="divider"></div>
-      <h3>${stepMark(status === "verified")} الخطوة ٣ — التوثيق تلقائي</h3>
-      <p class="muted" style="margin:2px 0 8px">أول ما الصورتين والمرجع يكونوا موجودين، حسابك بيتوثق على طول من غير انتظار.</p>
-      <button class="primary" id="submitVerifBtn" ${canSubmit ? "" : "disabled"}>فعّل التوثيق دلوقتي</button>
+      <h3>${stepMark(status === "verified")} الخطوة ٣ — بنكلّم مرجعك ونتأكد</h3>
+      <p class="muted" style="margin:2px 0 8px">رقم المرجع بيوصلنا، بنكلّمه أو نبعته رسالة، وأول ما يتأكد حسابك بيتوثق على طول — عادةً في نفس اليوم.</p>
+      <button class="primary" id="submitVerifBtn" ${canSubmit ? "" : "disabled"}>ابعت التوثيق للمراجعة</button>
       ${missing.length ? `<div class="muted" style="margin-top:6px">لسه ناقص: ${missing.join(" و ")}.</div>` : ""}
       ${status === "verified" ? `<div class="muted" style="margin-top:6px">حسابك موثق ✓ — بياناتك محفوظة عند الإدارة.</div>` : ""}
-      ${status === "under_review" && canSubmit ? `<div class="muted" style="margin-top:6px">بياناتك مكتملة ✓ — اضغط الزرار ويتوثق حسابك على طول.</div>` : ""}
+      ${status !== "verified" && canSubmit && !v.reference_confirmed ? `<div class="muted" style="margin-top:6px">بياناتك وصلت ✓ — مستنيين تأكيد المرجع.</div>` : ""}
     </div>`;
   const sb = $("submitVerifBtn");
   if (sb) sb.onclick = async () => {
-    try { await rpc("rpc_submit_verification"); toast("حسابك اتوثق ✓ — تقدر تستقبل طلبات دلوقتي."); await loadProVerification(); await loadPro(); }
+    try { const res = await rpc("rpc_submit_verification");
+      if (res && res.verification_status === "verified") { toast("حسابك اتوثق ✓ — تقدر تستقبل طلبات دلوقتي."); }
+      else { toast("استلمنا بياناتك ✓ — هنكلّم المرجع ونتأكد، وحسابك هيتوثق على طول."); }
+      await loadProVerification(); await loadPro(); }
     catch (e) { toast(humanErr(e.message), true); }
   };
   const fi = $("kycPhoto");
