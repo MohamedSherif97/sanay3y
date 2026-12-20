@@ -288,7 +288,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.7.9 · ١٩ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.8.0 · ٢٠ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -851,7 +851,7 @@ async function loadCustomer() {
         offers.forEach(o => {
           const pro = o.professional_profiles || {};
           html += `<div class="card" style="background:var(--bg)">
-            <div class="between"><b>${esc(pro.display_name || "صنايعي")}</b><span class="muted">★ ${esc(pro.rating_avg || "—")}</span></div>
+            <div class="between"><b>${esc(pro.display_name || "صنايعي")}</b><span class="muted">${Number(pro.rating_avg) > 0 ? "★ " + esc(pro.rating_avg) : "جديد"}</span></div>
             <div class="kv"><span>رسوم المعاينة</span><b>${egp(o.inspection_fee_egp)}</b></div>
             ${o.notes ? `<div class="muted">${esc(o.notes)}</div>` : ""}
             <button class="ghost" style="width:100%;margin-top:8px" data-accept="${o.id}">اقبل العرض واحجز</button>
