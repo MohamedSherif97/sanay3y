@@ -296,7 +296,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.3 · ٢٠ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.4 · ٢٠ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1055,7 +1055,7 @@ async function loadStaff() {
           <div class="kv"><span>${esc(r.full_name)}</span><span><b dir="ltr">${esc(r.phone)}</b></span></div>
           <div class="row" style="margin:4px 0 8px;gap:6px">
             <a class="ghost" style="flex:1;text-align:center;text-decoration:none;padding:8px" target="_blank" rel="noopener"
-               href="https://wa.me/2${esc(r.phone)}?text=${encodeURIComponent("السلام عليكم، أنا من صنايعي. الفني " + (pp.display_name || "") + " حط رقمك كمرجع إنه اشتغل عندك. ممكن تأكدلنا إن ده صحيح؟")}">كلّمه واتساب</a>
+               href="https://wa.me/2${esc(r.phone)}?text=${encodeURIComponent("السلام عليكم، أنا من صنايعي. صنايعي اسمه " + (pp.display_name || "") + " حط رقمك كمرجع إنه اشتغل عندك. ممكن تأكدلنا إن ده صحيح؟")}">كلّمه واتساب</a>
             ${r.confirmed ? `<span class="pill" style="align-self:center">متأكد ✓</span>`
               : (r.rejected ? `<span class="pill warn" style="align-self:center">مرفوض</span>`
               : `<button class="small" data-confirmref="${r.id}">أكدت المرجع</button>`)}
