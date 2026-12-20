@@ -288,7 +288,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.8.0 · ٢٠ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.8.1 · ٢٠ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -868,10 +868,9 @@ async function loadCustomer() {
         if (feeDue && !feePaid && !["completed","cancelled","closed","refunded"].includes(r.current_state)) {
           html += `<div class="divider"></div><h3>رسوم المعاينة</h3>
             <div class="kv"><span>مستحقة للصنايعي عن زيارة الموقع</span><b class="money">${egp(feeDue)}</b></div>
-            <p class="muted">بتتحول للصنايعي بالكامل، وبتتخصم من قيمة التنفيذ لو وافقت على العرض. دفع تجريبي.</p>
+            <p class="muted">بتتحول للصنايعي بالكامل، وبتتخصم من قيمة التنفيذ لو وافقت على العرض.</p>
             <div class="row">
-              <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="card">دفع إلكتروني تجريبي</button>
-              <button class="small" data-inspect="${bk.id}" data-method="cash">دفعت نقدي للصنايعي</button>
+              <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="cash">دفعت نقدي للصنايعي</button>
             </div>`;
         } else if (feePaid) {
           html += `<div class="divider"></div><div class="muted">رسوم المعاينة مدفوعة ✓ (${egp(feeDue)}) — مضمونة للصنايعي</div>`;
