@@ -296,7 +296,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.1 · ٢٠ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.2 · ٢٠ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1301,7 +1301,7 @@ async function loadProInvite() {
   if (!d || !d.code) { box.innerHTML = ""; return; }
   const link = location.origin + location.pathname + "?ref=" + encodeURIComponent(d.code);
   const count = d.invited === 1 ? "فني واحد" : arNum(d.invited) + " فنيين";
-  const msg = `أنا شغال صنايعي على منصة صنايعي. سجّل من اللينك ده وأنا أوصيك عندهم: ${link}`;
+  const msg = `أنا شغال صنايعي على منصة صنايعي. سجّل من اللينك ده وأنا أوصيك عندهم — وكل فني بييجي من كودي بيكسبني ٥٠ ج.م: ${link}`;
   const wa = "https://wa.me/?text=" + encodeURIComponent(msg);
   box.innerHTML = `
     <div class="card">
@@ -1311,6 +1311,7 @@ async function loadProInvite() {
       </div>
       <p class="muted" style="margin:6px 0 0">ابعت كودك لصنايعي تعرفه</p>
       <p class="muted" style="margin:2px 0 0">اللي يسجّل بكودك بياخد أولوية في التوثيق</p>
+      <p style="margin:8px 0 0;font-weight:700;color:var(--deep)">وإنت بتاخد ${arNum(d.reward_egp || 50)} ج.م عن كل فني جبته يخلّص أول شغل</p>
       ${d.invited_verified >= 1
         ? (window.__PRO_VERIFIED
             ? `<div style="margin-top:8px"><span class="pill" style="background:var(--soft);color:var(--deep)">فني موثوق ✓</span></div>`
@@ -1318,6 +1319,8 @@ async function loadProInvite() {
         : ""}
       <div class="kv"><span>إنت جبت</span><b>${count}</b></div>
       <div class="kv"><span>منهم اتوثّق</span><b>${d.invited_verified === 0 ? "ولا واحد" : (d.invited_verified === 1 ? "فني واحد" : arNum(d.invited_verified) + " فنيين")}</b></div>
+      <div class="kv"><span>مكافآت اتحسبتلك</span><b>${arNum(Number(d.earned_egp || 0))} ج.م${d.rewards_count ? " (" + arNum(d.rewards_count) + ")" : ""}</b></div>
+      ${Number(d.waiting_count || 0) > 0 ? `<div class="muted" style="margin-top:4px;font-size:11px">${arNum(d.waiting_count)} فني مستني أول شغل — أول ما يخلّص، ${arNum(d.reward_egp || 50)} ج.م تتحسبلك.</div>` : ""}
       <div class="row" style="margin-top:8px">
         <button class="primary" id="shareCodeBtn">شارك الكود على واتساب</button>
         <button class="ghost" id="copyCodeBtn">انسخ الكود</button>
