@@ -180,6 +180,11 @@ window.addEventListener('beforeinstallprompt', function (e) {
     <p class="muted" style="text-align:center">الدفع في هذه النسخة تجريبي بالكامل — لا توجد بوابة دفع ولا أموال حقيقية.</p>
   </section>
 
+  <!-- ============ REFERENCE CONFIRM (public, no login) ============ -->
+  <section id="refConfirmScreen" class="hidden">
+    <div class="card" id="refConfirmCard"><div class="muted">لحظة…</div></div>
+  </section>
+
   <!-- ============ CUSTOMER ============ -->
   <section id="customerScreen" class="hidden">
     <div class="card">
@@ -296,7 +301,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.4 · ٢٠ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.5 · ٢٠ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -600,6 +605,8 @@ $("pushBtn").onclick = async () => {
   } finally { btn.disabled = false; }
 };
 async function boot() {
+  const refToken = new URLSearchParams(location.search).get("ref_confirm");
+  if (refToken) { await showRefConfirm(refToken); return; }
   const { data: { session } } = await db.auth.getSession();
   if (!session) { showAuth(); return; }
   const { data: prof, error } = await db.from("profiles").select("id,full_name,role,phone,governorate,district").eq("id", session.user.id).maybeSingle();
@@ -630,8 +637,46 @@ async function boot() {
     await loadCustomer();
   }  await refreshPushCard();
 }
+/* ================= public reference confirmation ================= */
+async function showRefConfirm(token) {
+  ["authScreen", "customerScreen", "proScreen", "staffScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  $("refConfirmScreen").classList.remove("hidden");
+  ["pushCard", "pushMini", "logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  $("whoami").textContent = "تأكيد مرجع";
+  const card = $("refConfirmCard");
+  let d = null;
+  try { d = await rpc("rpc_reference_lookup", { p_token: token }); } catch (e) { d = null; }
+  if (!d || !d.valid) {
+    card.innerHTML = `<h2>اللينك مش شغال</h2><p class="muted">${d && d.reason === "EXPIRED" ? "اللينك ده انتهت صلاحيته — قول للفني يبعتلك واحد جديد." : "اللينك مش موجود أو اتغيّر."}</p>`;
+    return;
+  }
+  if (d.decided) {
+    card.innerHTML = `<h2>${d.accepted ? "شكرًا ✓" : "اتسجل ردك"}</h2><p class="muted">${d.accepted ? "إنت أكدت إن " + esc(d.professional_name) + " اشتغل عندك." : "سجلنا إنك مش عارف " + esc(d.professional_name) + "."}</p>`;
+    return;
+  }
+  card.innerHTML = `
+    <h2>تأكيد مرجع</h2>
+    <p><b>${esc(d.professional_name)}</b> بيقول إنه اشتغل عندك وإنك تقدر تشهد عليه.</p>
+    <p class="muted">لو ده صحيح، دوس «أيوة أعرفه» — ده بيساعده يتوثق على صنايعي ويستقبل شغل.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="refYes" style="flex:1">أيوة أعرفه</button>
+      <button class="ghost" id="refNo">لأ، مش عارفه</button>
+    </div>`;
+  const decide = async (accept) => {
+    try {
+      const res = await rpc("rpc_reference_decide", { p_token: token, p_accept: accept });
+      card.innerHTML = accept
+        ? `<h2>شكرًا ✓</h2><p class="muted">إنت أكدت إن ${esc((res && res.professional_name) || d.professional_name)} اشتغل عندك.</p>`
+        : `<h2>اتسجل ردك</h2><p class="muted">شكرًا — مش هنستخدم الرقم ده كمرجع.</p>`;
+    } catch (e) { toast(humanErr(e.message), true); }
+  };
+  $("refYes").onclick = () => decide(true);
+  $("refNo").onclick = () => decide(false);
+}
+
 function showAuth() {
   $("authScreen").classList.remove("hidden");
+  $("refConfirmScreen").classList.add("hidden");
   $("customerScreen").classList.add("hidden");
   $("proScreen").classList.add("hidden");
   $("staffScreen").classList.add("hidden");
@@ -1058,7 +1103,7 @@ async function loadStaff() {
                href="https://wa.me/2${esc(r.phone)}?text=${encodeURIComponent("السلام عليكم، أنا من صنايعي. صنايعي اسمه " + (pp.display_name || "") + " حط رقمك كمرجع إنه اشتغل عندك. ممكن تأكدلنا إن ده صحيح؟")}">كلّمه واتساب</a>
             ${r.confirmed ? `<span class="pill" style="align-self:center">متأكد ✓</span>`
               : (r.rejected ? `<span class="pill warn" style="align-self:center">مرفوض</span>`
-              : `<button class="small" data-confirmref="${r.id}">أكدت المرجع</button>`)}
+              : `<button class="small" data-confirmref="${r.id}">أكدته بنفسي</button>`)}
           </div>`).join("") : `<div class="muted">لسه مضافش مراجع.</div>`}
         <input id="vnote-${pp.user_id}" placeholder="ملاحظة (مطلوبة عند الرفض)" />
         <div class="row" style="margin-top:8px">
@@ -1221,6 +1266,12 @@ function proProfileCard(pp, verified) {
     <button class="primary" style="margin-top:10px" data-saveprof="1">حفظ بياناتي</button>
   </div>`;
 }
+function refConfirmLink(token) { return location.origin + location.pathname + "?ref_confirm=" + encodeURIComponent(token); }
+function waRefLink(r) {
+  const link = refConfirmLink(r.token);
+  const msg = `أهلاً ${r.full_name}، أنا ${(ME && ME.full_name) || ""}. سجلت في صنايعي وحطيت رقمك كمرجع إني اشتغلت عندك. لو سمحت دوس اللينك ده وأكد إنك تعرفني: ${link}`;
+  return "https://wa.me/2" + r.phone + "?text=" + encodeURIComponent(msg);
+}
 async function loadProVerification() {
   const box = $("proVerification");
   let v = {};
@@ -1269,19 +1320,19 @@ async function loadProVerification() {
       <div class="divider"></div>
       <h3>${stepMark(refs.length >= 2)} الخطوة ٢ — ضيف رقم عميل واحد قدامك (${arNum(refs.length)}/١)</h3>
       <p class="muted" style="margin:2px 0 6px">عميل اشتغلتله قبل كده، وممكن نتصل بيه نتأكد.</p>
-      ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)} ${r.confirmed ? '<span class="pill" style="font-size:10px">متأكد ✓</span>' : (r.rejected ? '<span class="pill warn" style="font-size:10px">مرفوض</span>' : '<span class="pill warn" style="font-size:10px">بيتأكد</span>')}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>${r.rejected && r.rejected_reason ? `<div class="muted" style="font-size:11px">السبب: ${esc(r.rejected_reason)}</div>` : ""}`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
+      ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)} ${r.confirmed ? '<span class="pill" style="font-size:10px">متأكد ✓</span>' : (r.rejected ? '<span class="pill warn" style="font-size:10px">مرفوض</span>' : '<span class="pill warn" style="font-size:10px">مستني تأكيده</span>')}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>${!r.confirmed && !r.rejected && r.token ? `<a class="ghost" style="display:block;text-align:center;text-decoration:none;padding:8px;margin:4px 0 8px" target="_blank" rel="noopener" href="${waRefLink(r)}">ابعت اللينك للمرجع على واتساب</a>` : ""}${r.rejected && r.rejected_reason ? `<div class="muted" style="font-size:11px">السبب: ${esc(r.rejected_reason)}</div>` : ""}`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
       ${refs.length < 1 ? `
         <label style="margin-top:8px">اسم المرجع رقم ${arNum(refs.length + 1)} من ١</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
         <label>رقم الموبايل</label><input id="refPhone" dir="ltr" placeholder="01xxxxxxxxx" />
         <button class="small" style="margin-top:8px" id="addRefBtn">إضافة المرجع</button>` : `<div class="muted" style="margin-top:6px">تمت الخطوة ٢ ✓</div>`}
 
       <div class="divider"></div>
-      <h3>${stepMark(status === "verified")} الخطوة ٣ — بنكلّم مرجعك ونتأكد</h3>
-      <p class="muted" style="margin:2px 0 8px">رقم المرجع بيوصلنا، بنكلّمه أو نبعته رسالة، وأول ما يتأكد حسابك بيتوثق على طول — عادةً في نفس اليوم.</p>
+      <h3>${stepMark(status === "verified")} الخطوة ٣ — المرجع يأكد بنفسه</h3>
+      <p class="muted" style="margin:2px 0 8px">ابعت اللينك للمرجع على واتساب. أول ما يدوس «أيوة أعرفه»، حسابك بيتوثق على طول — عادةً في دقايق.</p>
       <button class="primary" id="submitVerifBtn" ${canSubmit ? "" : "disabled"}>ابعت التوثيق للمراجعة</button>
       ${missing.length ? `<div class="muted" style="margin-top:6px">لسه ناقص: ${missing.join(" و ")}.</div>` : ""}
       ${status === "verified" ? `<div class="muted" style="margin-top:6px">حسابك موثق ✓ — بياناتك محفوظة عند الإدارة.</div>` : ""}
-      ${status !== "verified" && canSubmit && !v.reference_confirmed ? `<div class="muted" style="margin-top:6px">بياناتك وصلت ✓ — مستنيين تأكيد المرجع.</div>` : ""}
+      ${status !== "verified" && canSubmit && !v.reference_confirmed ? `<div class="muted" style="margin-top:6px">بياناتك وصلت ✓ — ابعت اللينك للمرجع، وأول ما يأكد حسابك بيتوثق.</div>` : ""}
     </div>`;
   const sb = $("submitVerifBtn");
   if (sb) sb.onclick = async () => {
