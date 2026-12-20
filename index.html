@@ -277,6 +277,11 @@ window.addEventListener('beforeinstallprompt', function (e) {
     </div>
     <div id="verifDetail"></div>
     <div id="staffPros"></div>
+    <div class="card">
+      <h3 style="margin:0">عمولات الكاش المستحقة على الصنايعية</h3>
+      <p class="muted" style="margin:6px 0 0">سقف العمولة ٥٠ ج.م. الفني اللي يوصل للسقف ميقدرش يقدّم عروض جديدة لحد ما تتسجل تسوية.</p>
+    </div>
+    <div id="staffCommissions"></div>
     <div id="staffQueue"></div>
   </section>
   <div id="pushMini" class="hidden" style="text-align:center;margin:26px 0 6px;opacity:.7">
@@ -288,7 +293,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.8.1 · ٢٠ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.0 · ٢٠ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1051,6 +1056,20 @@ async function loadStaff() {
         </div>
       </div>`).join("") : `<div class="card empty">مفيش صنايعية مستنيين التوثيق.</div>`;
     $("staffPros").onclick = onStaffAction;
+
+    try {
+      const dues = await rpc("rpc_staff_commission_dues");
+      $("staffCommissions").innerHTML = (dues || []).length ? dues.map(d => `
+        <div class="card">
+          <div class="between"><b>${esc(d.display_name)}</b><span class="pill warn">عليه ${egp(d.owed_egp)}</span></div>
+          <div class="muted">سقف العمولة ${egp(d.limit_egp)}${d.wallet_number ? " · محفظته: " + esc(d.wallet_provider === "instapay" ? "إنستاباي" : d.wallet_provider === "vodafone_cash" ? "فودافون كاش" : "محفظة") + " " + esc(d.wallet_number) : ""}</div>
+          <div class="row" style="margin-top:8px">
+            <button class="ghost" style="flex:1" data-settle="${d.user_id}">تم استلام ${egp(d.owed_egp)}</button>
+          </div>
+        </div>`).join("") : `<div class="card empty">مفيش عمولات مستحقة على حد.</div>`;
+      $("staffCommissions").onclick = onStaffAction;
+    } catch (e) { $("staffCommissions").innerHTML = ""; }
+
     const box = $("staffQueue");
     if (!rows || !rows.length) {
       box.innerHTML = `<div class="card empty">لا نزاعات مفتوحة أو مغلقة بعد.</div>`;
@@ -1091,6 +1110,14 @@ async function loadStaff() {
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.detail) { await showVerificationDetail(t.dataset.detail); return; }
+  if (t.dataset.settle) {
+    try {
+      const res = await rpc("rpc_staff_settle_commission", { p_pro: t.dataset.settle, p_amount: null });
+      toast("تم تسجيل تسوية " + egp(res.settled_egp) + " ✓ — باقي عليه " + egp(res.remaining_egp));
+      await loadStaff();
+    } catch (e) { toast(humanErr(e.message), true); }
+    return;
+  }
   if (t.dataset.verify || t.dataset.reject || t.dataset.resubmit) {
     const uid = t.dataset.verify || t.dataset.reject || t.dataset.resubmit;
     const f = document.getElementById("vnote-" + uid);
@@ -1404,17 +1431,20 @@ async function loadPro() {
 
     const mine = new Set((jobs || []).map(j => j.request_id));
     const open = (board || []).filter(r => ["matching","offers_available"].includes(r.current_state) && !mine.has(r.id));
+    const capLimit = Number(earn.cash_credit_limit_egp || 0), capOwed = Number(earn.cash_commission_balance_egp || 0);
+    const capped = capLimit > 0 && capOwed >= capLimit;
     $("proBoard").innerHTML = open.length ? open.map(r => `
       <div class="card">
         <div class="between"><b>${esc(r.category)}</b><span class="pill">${esc(STATES[r.current_state] || r.current_state)}</span></div>
         <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${esc(r.request_code)}</div>
         <div style="margin:6px 0">${esc(r.problem_description)}</div>
         <div class="muted">${esc(r.masked_address)}</div>
-        ${verified ? `<div class="row" style="margin-top:8px">
+        ${verified && capped ? `<div class="muted" style="margin-top:8px;color:var(--warn)">وصلت سقف عمولة الكاش (${egp(capOwed)} من ${egp(capLimit)}) — سدد للمنصة عشان تقدّم عروض تانية.</div>` : ""}
+        ${verified && !capped ? `<div class="row" style="margin-top:8px">
           <input type="number" min="0" value="${pp ? Number(pp.inspection_fee_default) : 100}" style="width:100px" id="fee-${r.id}" />
           <button class="ghost" data-offer="${r.id}">قدّم عرض</button>
           <button class="small danger" data-decline="${r.id}">رفض</button>
-        </div>` : `<div class="muted" style="margin-top:8px">تقديم العروض يفتح بعد ما الإدارة توثّق حسابك.</div>`}
+        </div>` : (verified ? "" : `<div class="muted" style="margin-top:8px">تقديم العروض يفتح بعد ما الإدارة توثّق حسابك.</div>`)}
       </div>`).join("") : `<div class="card empty">لا طلبات متاحة الآن.</div>`;
 
     const bkIds = (jobs || []).map(j => j.booking_id);
