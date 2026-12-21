@@ -250,6 +250,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <div class="cats" id="catGrid"></div>
       <div class="muted" id="catFeeNote" style="font-size:12px;margin-top:6px"></div>
       <div id="newReqForm" class="hidden">
+        <div class="between" style="margin-bottom:6px">
+          <span class="muted" id="reqStep" style="font-size:12px">خطوة ١ من ٤</span>
+          <span class="muted" style="font-size:12px">٤ خطوات وخلاص</span>
+        </div>
         <label>الخدمة</label>
         <select id="reqCat"></select>
         <label>الاستعجال</label>
@@ -269,7 +273,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
           <option value="٥ - ٧ م">٥ - ٧ م</option>
           <option value="في أقرب وقت" selected>في أقرب وقت</option>
         </select>
-        <label>وصف المشكلة</label>
+        <div class="between" style="margin-top:10px">
+          <label style="margin:0">وصف المشكلة</label>
+          <button type="button" class="small" id="reqMicBtn" style="display:none">🎤 اتكلم بدل ما تكتب</button>
+        </div>
         <textarea id="reqDesc" rows="3" placeholder="مثال: تسريب مياه أسفل حوض المطبخ ويحتاج معاينة"></textarea>
         <p class="muted">العنوان ورقم الموبايل مخفيين عن الصنايعي لحد ما تحجز — وبعدها يتفتحوا للفني المسؤول فقط.</p>
         <button class="primary" id="submitReqBtn">إرسال الطلب للصنايعية</button>
@@ -418,7 +425,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.37 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.39 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1180,11 +1187,59 @@ $("cDistrict").onchange = () => loadCustomer();
 
 $("catGrid").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.n)}"><b>${esc(c.n)}</b></button>`).join("");
 $("reqCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)}</option>`).join("");
+
+/* --- step counter (خطوة X من ٤) + mic for the problem description --- */
+(function () {
+  const STEP_OF = { reqCat: 1, reqUrgency: 2, reqPay: 2, reqAddr: 3, reqVisitDate: 3, reqVisitSlot: 3, reqDesc: 4 };
+  let done = new Set();
+  const paint = () => {
+    const el = $("reqStep");
+    if (el) el.textContent = "خطوة " + arNum(Math.min(4, done.size + 1)) + " من ٤";
+  };
+  window.__resetReqStep = () => { done = new Set(); paint(); };
+  const form = $("newReqForm");
+  if (form) {
+    const onEdit = (e) => {
+      const k = STEP_OF[e.target && e.target.id];
+      if (!k) return;
+      done.add(k);
+      paint();
+    };
+    form.addEventListener("input", onEdit);
+    form.addEventListener("change", onEdit);
+  }
+  paint();
+
+  const ta = $("reqDesc"), mic = $("reqMicBtn");
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (ta && mic && SR) {
+    mic.style.display = "";
+    let rec = null, on = false;
+    mic.onclick = () => {
+      if (on) { try { rec.stop(); } catch (e) {} return; }
+      rec = new SR();
+      rec.lang = "ar-EG";
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.onresult = (ev) => {
+        const txt = Array.from(ev.results).map(r => r[0].transcript).join(" ").trim();
+        if (txt) {
+          ta.value = (ta.value ? ta.value.trim() + " " : "") + txt;
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      };
+      rec.onerror = () => { toast("المايك مش شغال — اكتب عادي.", true); };
+      rec.onend = () => { on = false; mic.textContent = "🎤 اتكلم بدل ما تكتب"; };
+      try { rec.start(); on = true; mic.textContent = "⏹ وقّف التسجيل"; } catch (e) { on = false; }
+    };
+  }
+})();
 if ($("catFeeNote")) $("catFeeNote").textContent = "رسوم المعاينة بيحددها الفني في عرضه، وبتتخصم من تمن الشغل.";
 $("catGrid").onclick = (e) => {
   const b = e.target.closest(".cat"); if (!b) return;
   $("reqCat").value = b.dataset.cat;
   $("newReqForm").classList.remove("hidden");
+  if (window.__resetReqStep) window.__resetReqStep();
   $("reqDesc").focus();
 };
 let becomeProArmed = false;
@@ -1901,6 +1956,17 @@ async function onStaffAction(e) {
 }
 
 /* ================= professional ================= */
+function reqNo(id) {
+  try {
+    const m = JSON.parse(localStorage.getItem("sanay3y-req-no") || "{}");
+    if (!m[id]) {
+      const next = Math.max(0, ...Object.values(m).map(Number)) + 1;
+      m[id] = next;
+      localStorage.setItem("sanay3y-req-no", JSON.stringify(m));
+    }
+    return m[id];
+  } catch (e) { return 1; }
+}
 function proSetupNotice(pp, ver, notifOk) {
   const v = ver || {};
   const photos = (v.photos || []).length;
@@ -2288,6 +2354,11 @@ async function loadPro() {
     $("proProfile").innerHTML = pp ? proProfileCard(pp, verified)
       : `<div class="card empty">لسه مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.</div>`;
     const notifOk = await pushSubscribed();
+    let ver = {};
+    try { ver = await rpc("rpc_my_verification"); } catch (e) {}
+    const photosN = (ver.photos || []).length;
+    const refsN = (ver.references || []).filter(r => r.confirmed_at).length;
+    const canOffer = photosN >= 2 && refsN >= 1;
     if ($("proNotifWarn")) {
       $("proNotifWarn").innerHTML = notifOk ? "" : `<div class="card" style="border:1px solid var(--danger);padding:9px 12px">
         <div class="between"><b style="font-size:13px;color:var(--danger)">إشعاراتك مقفولة — مش هيوصلك أي طلب</b><button class="small" id="goNotif">فعّلها</button></div>
@@ -2304,8 +2375,6 @@ async function loadPro() {
         : "";
     }
     if ($("proSetup")) {
-      let ver = {};
-      try { ver = await rpc("rpc_my_verification"); } catch (e) {}
       $("proSetup").innerHTML = pp ? proSetupNotice(pp, ver, notifOk) : "";
       $("proSetup").querySelectorAll("[data-goto]").forEach(btn => {
         btn.onclick = async () => {
@@ -2327,16 +2396,25 @@ async function loadPro() {
     $("proBoard").innerHTML = open.length ? open.map(r => `
       <div class="card">
         <div class="between"><b>${esc(r.category)}</b><span class="pill">${esc(STATES[r.current_state] || r.current_state)}</span></div>
-        <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${esc(r.request_code)}</div>
+        <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · طلب رقم ${arNum(reqNo(r.id))}</div>
         ${visitLine(r)}
         <div style="margin:6px 0">${esc(r.problem_description)}</div>
         <div class="muted">${esc(r.masked_address)}</div>
         ${verified && capped ? `<div class="muted" style="margin-top:8px;color:var(--warn)">وصلت سقف عمولة الكاش (${egp(capOwed)} من ${egp(capLimit)}) — سدد عشان تقدّم عروض تانية.<br>حوّل على <b>فودافون كاش: <span dir="ltr">01061059815</span></b> أو إنستاباي/أورانج كاش على <span dir="ltr">01211464380</span>، والإدارة هتسجل التسوية وتفتحلك العروض تاني.</div>` : ""}
-        ${verified && !capped ? `<div class="row" style="margin-top:8px">
+        ${verified && !capped && canOffer ? `<div class="row" style="margin-top:8px">
           <input type="number" min="0" value="${pp ? Number(pp.inspection_fee_default) : 100}" style="width:100px" id="fee-${r.id}" />
           <button class="ghost" data-offer="${r.id}">قدّم عرض</button>
           <button class="small danger" data-decline="${r.id}">رفض</button>
-        </div>` : (verified ? "" : `<div class="muted" style="margin-top:8px">تقديم العروض يفتح بعد ما الإدارة توثّق حسابك.</div>`)}
+        </div>` : ""}
+        ${verified && !capped && !canOffer ? `<div style="margin-top:8px">
+          <div class="row">
+            <button class="small" disabled style="opacity:.5;filter:grayscale(1);cursor:not-allowed">قدّم عرض</button>
+            <button class="small" data-goto="proVerification">كمّل</button>
+            <button class="small danger" data-decline="${r.id}">رفض</button>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:5px">محتاج صورتين شغل ومرجع — بعد ما تخلصهم تقدر تقدّم عرض.</div>
+        </div>` : ""}
+        ${verified && capped ? "" : (verified ? "" : `<div class="muted" style="margin-top:8px">تقديم العروض يفتح بعد ما الإدارة توثّق حسابك.</div>`)}
       </div>`).join("") : `<div class="card empty">${pp && !pp.specialty ? "مفيش طلبات في محافظتك دلوقتي — حدّد تخصصك عشان يوصلك اللي يناسبك أول ما ينزل." : "مفيش طلبات في تخصصك دلوقتي — بنحدّث كل ٢٠ ثانية."}</div>`;
 
     const bkIds = (jobs || []).map(j => j.booking_id);
