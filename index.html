@@ -425,7 +425,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.41 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.42 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -2110,7 +2110,7 @@ async function loadProVerification() {
   box.innerHTML = `
     <div class="card" style="border:1px solid ${status === "verified" ? "var(--line)" : "var(--mint)"}">
       <div class="between">
-        <h2 style="margin:0">${status === "verified" ? "توثيقك" : "١. كمّل توثيقك"}</h2>
+        <h2 style="margin:0">${status === "verified" ? "توثيقك" : "كمّل توثيقك"}</h2>
         <span class="pill ${status === "verified" ? "" : "warn"}">${esc(VERIF_LABEL[status] || status)}</span>
       </div>
       <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات: صورتين شغل ورقمك متأكد. أول ما الإدارة تشوفهم، حسابك بيتوثق.</p>
@@ -2120,7 +2120,7 @@ async function loadProVerification() {
       <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px">
         <div style="height:100%;width:${pct}%;background:var(--mint);transition:width .2s"></div>
       </div>
-      <div class="muted" style="font-size:12px;margin-top:4px">${arNum(doneSteps)} من ٢ صورتين${status === "verified" ? " · مكتمل ✓" : ""}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px">${arNum(doneSteps)} من ٢ صورتين${doneSteps >= 2 ? " · مكتمل ✓" : ""}</div>
 
       <div class="divider"></div>
       <h3>${stepMark(photos.length >= 2)} الخطوة ١ — ارفع صورتين شغل (${arNum(photos.length)}/٢)</h3>
