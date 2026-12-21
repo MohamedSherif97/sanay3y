@@ -418,7 +418,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.36 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.37 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -2287,6 +2287,7 @@ async function loadPro() {
     window.__PRO_VERIFIED = verified;
     $("proProfile").innerHTML = pp ? proProfileCard(pp, verified)
       : `<div class="card empty">لسه مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.</div>`;
+    const notifOk = await pushSubscribed();
     if ($("proNotifWarn")) {
       $("proNotifWarn").innerHTML = notifOk ? "" : `<div class="card" style="border:1px solid var(--danger);padding:9px 12px">
         <div class="between"><b style="font-size:13px;color:var(--danger)">إشعاراتك مقفولة — مش هيوصلك أي طلب</b><button class="small" id="goNotif">فعّلها</button></div>
@@ -2305,7 +2306,6 @@ async function loadPro() {
     if ($("proSetup")) {
       let ver = {};
       try { ver = await rpc("rpc_my_verification"); } catch (e) {}
-      const notifOk = await pushSubscribed();
       $("proSetup").innerHTML = pp ? proSetupNotice(pp, ver, notifOk) : "";
       $("proSetup").querySelectorAll("[data-goto]").forEach(btn => {
         btn.onclick = async () => {
