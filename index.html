@@ -277,6 +277,19 @@ window.addEventListener('beforeinstallprompt', function (e) {
   </section>
   <!-- ============ STAFF ============ -->
   <section id="staffScreen" class="hidden">
+    <div class="card" id="monitorCard">
+      <div class="between">
+        <div><div class="muted">مراقبة الدخول</div><div class="brand" style="font-size:16px" id="monHead">…</div></div>
+        <button class="small" id="monRefresh">تحديث</button>
+      </div>
+      <div id="monTiles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"></div>
+      <div class="divider"></div>
+      <div class="between"><div class="muted">الدخول آخر ٧ أيام</div><div class="muted" id="monDaysNote"></div></div>
+      <div id="monBars" style="display:flex;gap:6px;align-items:flex-end;height:62px;margin-top:8px"></div>
+      <div class="divider"></div>
+      <div class="between"><h3 style="margin:0">سجل الدخول</h3><span class="muted" id="monLogNote"></span></div>
+      <div id="monLog"></div>
+    </div>
     <div id="staffAlerts"></div>
 
     <div class="card" id="staffCommCard">
@@ -322,7 +335,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.10 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.11 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -420,6 +433,40 @@ function toast(msg, isErr) {
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 function arNum(n){ return String(n).replace(/[0-9]/g, d => "٠١٢٣٤٥٦٧٨٩"[d]); }
 function toLatinDigits(v){ return String(v == null ? "" : v).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9.]/g, ""); }
+/* ================= visit log ================= */
+function visitorId() {
+  try {
+    let v = localStorage.getItem("sanay3y-vid");
+    if (!v) {
+      v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+            const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+          });
+      localStorage.setItem("sanay3y-vid", v);
+    }
+    return v;
+  } catch (e) { return null; }
+}
+function deviceLabel() {
+  const ua = navigator.userAgent || "";
+  const device = /iPad|Tablet/i.test(ua) ? "تابلت" : /Mobi|Android|iPhone/i.test(ua) ? "موبايل" : "كمبيوتر";
+  const os = /Android/i.test(ua) ? "Android" : /iPhone|iPad|iOS/i.test(ua) ? "iOS"
+    : /Windows/i.test(ua) ? "Windows" : /Mac OS X/i.test(ua) ? "Mac"
+    : /Linux/i.test(ua) ? "Linux" : "غير معروف";
+  const browser = /Edg\//i.test(ua) ? "Edge" : /OPR\//i.test(ua) ? "Opera" : /SamsungBrowser/i.test(ua) ? "Samsung"
+    : /Chrome\//i.test(ua) ? "Chrome" : /Firefox\//i.test(ua) ? "Firefox"
+    : /Safari\//i.test(ua) ? "Safari" : "غير معروف";
+  return { device, os, browser };
+}
+/* fire-and-forget: monitoring must never slow down or break the app */
+function logVisit(screen) {
+  try {
+    const v = visitorId(); if (!v) return;
+    const d = deviceLabel();
+    rpc("rpc_log_visit", { p_visitor: v, p_device: d.device, p_os: d.os, p_browser: d.browser, p_screen: screen || "app" }).catch(() => {});
+  } catch (e) { /* ignore */ }
+}
+
 async function rpc(name, args) {
   const { data, error } = await db.rpc(name, args || {});
   if (error) throw new Error(error.message || String(error));
@@ -643,7 +690,7 @@ async function boot() {
   const refToken = new URLSearchParams(location.search).get("ref_confirm");
   if (refToken) { await showRefConfirm(refToken); return; }
   const { data: { session } } = await db.auth.getSession();
-  if (!session) { showAuth(); return; }
+  if (!session) { showAuth(); logVisit("auth"); return; }
   const { data: prof, error } = await db.from("profiles").select("id,full_name,role,phone,governorate,district").eq("id", session.user.id).maybeSingle();
   if (error) { toast(error.message, true); return; }
   if (!prof) {
@@ -652,6 +699,7 @@ async function boot() {
     showAuth(); toast("الحساب مش مكتمل — سجّل من تبويب حساب جديد.", true); return;
   }
   ME = prof;
+  logVisit(prof.role);
   $("authScreen").classList.add("hidden");
   $("logoutBtn").classList.remove("hidden");
   $("whoami").textContent = prof.full_name + " · " + (prof.role === "professional" ? "صنايعي" : prof.role === "staff" ? "إدارة" : "عميل");
@@ -1094,8 +1142,86 @@ async function onCustomerAction(e) {
   } catch (err) { toast(err.message, true); }
 }
 
+/* ================= monitoring (staff) ================= */
+const MON_ROLE = { guest: "زائر", customer: "عميل", professional: "صنايعي", staff: "إدارة" };
+function timeAgo(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso), diff = Date.now() - d.getTime();
+  if (diff < 60000) return "دلوقتي";
+  const m = Math.floor(diff / 60000);
+  if (m < 60) return "من " + arNum(m) + " دقيقة";
+  const h = Math.floor(m / 60);
+  if (h < 24) return "من " + arNum(h) + " ساعة";
+  const days = Math.floor(h / 24);
+  if (days === 1) return "امبارح " + d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+  if (days < 7) return "من " + arNum(days) + " أيام";
+  return d.toLocaleDateString("ar-EG", { day: "2-digit", month: "2-digit" });
+}
+function monTile(n, label, sub) {
+  return `<div style="border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;background:var(--bg)">
+    <div class="money" style="font-size:19px">${n}</div>
+    <div class="muted" style="font-size:10px;line-height:1.3">${label}</div>
+    ${sub ? `<div class="muted" style="font-size:9px;opacity:.8">${sub}</div>` : ""}
+  </div>`;
+}
+function renderMonitor(d) {
+  const t = d.today || {}, tot = d.totals || {}, acc = d.accounts || {}, req = d.requests || {};
+  const any = Number(t.visitors || 0) > 0;
+  $("monHead").textContent = any
+    ? `أيوه، دخل ${arNum(t.visitors)} ${Number(t.visitors) === 1 ? "شخص" : "أشخاص"} النهاردة`
+    : "لسه محدش دخل النهاردة";
+  $("monHead").style.color = any ? "var(--deep)" : "var(--warn)";
+  $("monTiles").innerHTML = [
+    monTile(arNum(t.visitors || 0), "دخلوا النهاردة"),
+    monTile(arNum(t.visits || 0), "مرات الدخول", "النهاردة"),
+    monTile(arNum(acc.pros || 0), "فنيين مسجلين", Number(acc.pros_today || 0) ? "+" + arNum(acc.pros_today) + " النهاردة" : null),
+    monTile(arNum(acc.customers || 0), "عملاء مسجلين", Number(acc.customers_today || 0) ? "+" + arNum(acc.customers_today) + " النهاردة" : null),
+    monTile(arNum(req.total || 0), "طلبات", Number(req.today || 0) ? "+" + arNum(req.today) + " النهاردة" : null),
+    monTile(tot.last_visit_at ? timeAgo(tot.last_visit_at) : "—", "آخر دخول")
+  ].join("");
+
+  const days = (d.days || []).slice().reverse();   // newest first in RTL
+  const max = Math.max(1, ...days.map(x => Number(x.visitors || 0)));
+  $("monBars").innerHTML = days.map(x => {
+    const v = Number(x.visitors || 0);
+    const h = v ? Math.max(8, Math.round(44 * v / max)) : 3;
+    const isToday = x.day === new Date().toLocaleDateString("en-CA");
+    const label = isToday ? "النهاردة" : new Date(x.day + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "short" });
+    return `<div style="flex:1;text-align:center">
+      <div class="muted" style="font-size:9px;margin-bottom:2px">${v ? arNum(v) : ""}</div>
+      <div style="height:${h}px;background:${v ? "var(--mint)" : "var(--line)"};border-radius:4px"></div>
+      <div class="muted" style="font-size:9px;margin-top:3px">${label}</div>
+    </div>`;
+  }).join("");
+  $("monDaysNote").textContent = "الإجمالي: " + arNum(tot.visitors || 0) + " زائر · " + arNum(tot.visits || 0) + " دخول";
+
+  const rows = d.recent || [];
+  $("monLogNote").textContent = rows.length ? "آخر " + arNum(rows.length) : "";
+  $("monLog").innerHTML = rows.length ? rows.map(r => `
+    <div class="kv" style="border-bottom:1px solid var(--line);padding:7px 0;align-items:flex-start;gap:8px">
+      <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <span class="pill ${r.role === "staff" ? "" : "grey"}">${MON_ROLE[r.role] || esc(r.role)}</span>
+        <span class="muted">${esc(r.device || "—")} · ${esc(r.os || "—")} · ${esc(r.browser || "—")}</span>
+      </span>
+      <b style="font-size:11px;white-space:nowrap">${timeAgo(r.at)}</b>
+    </div>`).join("") : `<div class="empty">مفيش دخول متسجل لسه.</div>`;
+}
+async function loadMonitor() {
+  try {
+    const d = await rpc("rpc_staff_monitor", { p_days: 7 });
+    renderMonitor(d || {});
+  } catch (e) {
+    $("monHead").textContent = "المراقبة مش متاحة";
+    $("monTiles").innerHTML = "";
+    $("monBars").innerHTML = "";
+    $("monLog").innerHTML = `<div class="empty">${esc(humanErr(e.message))}</div>`;
+  }
+}
+if ($("monRefresh")) $("monRefresh").onclick = loadMonitor;
+
 /* ================= staff ================= */
 async function loadStaff() {
+  loadMonitor();
   try {
     const rows = await rpc("rpc_staff_dispute_queue");
     const bookings = await rpc("rpc_staff_active_bookings");
