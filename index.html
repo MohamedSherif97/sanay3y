@@ -115,7 +115,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
     <div class="spacer"></div>
     <span class="ver" id="ver"></span>
     <button class="iconbtn" id="themeBtn">🌙</button>
-    <button class="iconbtn hidden" id="installBtn">تثبيت التطبيق</button>
+    <button class="iconbtn hidden" id="installBtn">أضف للشاشة</button>
     <button class="iconbtn hidden" id="logoutBtn">خروج</button>
   </div>
 </header>
@@ -221,6 +221,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <div class="divider"></div>
       <h3>اطلب خدمة</h3>
       <div class="cats" id="catGrid"></div>
+      <div class="muted" id="catFeeNote" style="font-size:11px;margin-top:6px"></div>
       <div id="newReqForm" class="hidden">
         <label>الخدمة</label>
         <select id="reqCat"></select>
@@ -389,14 +390,16 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.27 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.28 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
   "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران","العجمي","المنتزه","سيدي بشر","كليوباترا","سبورتنج","محرم بك","العطارين","كرموز","الدخيلة","العصافرة","أبو قير","برج العرب"],
   "الشرقية": ["الزقازيق","بلبيس","منيا القمح","العاشر من رمضان","أبو حماد","أبو كبير","فاقوس","ههيا","ديرب نجم","كفر صقر","أولاد صقر","مشتول السوق","الإبراهيمية","القنايات","القرين","الحسينية","صان الحجر","الصالحية الجديدة","١٠ رمضان"]
 };
-const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"تبريد وتكييف",fee:150},{n:"مش عارفة — فني يبص",fee:100},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100},{n:"ألوميتال",fee:120} ];
+const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"مش عارفة — فني يبص",fee:100},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100},{n:"ألوميتال",fee:120} ];
+// a technician keeps «تبريد وتكييف» as a trade of its own; the two see each other's requests
+const PRO_SPECIALTIES = [ {n:"سباكة"},{n:"كهرباء"},{n:"تكييف"},{n:"تبريد وتكييف"},{n:"أجهزة منزلية"},{n:"نجارة"},{n:"ألوميتال"} ];
 const STATES = {
   draft:"مسودة", submitted:"تم الإرسال", matching:"جاري الترشيح", offers_available:"عروض متاحة",
   professional_selected:"تم اختيار الصنايعي", booking_pending:"جاري تأكيد الحجز", inspection_scheduled:"معاينة مجدولة",
@@ -1089,8 +1092,9 @@ fillDistricts($("cGov"), $("cDistrict"));
 $("cGov").onchange = () => { fillDistricts($("cGov"), $("cDistrict")); loadCustomer(); };
 $("cDistrict").onchange = () => loadCustomer();
 
-$("catGrid").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.n)}"><b>${esc(c.n)}</b><span>معاينة ${arNum(c.fee)} ج.م</span></button>`).join("");
-$("reqCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)} (معاينة ${arNum(c.fee)} ج.م)</option>`).join("");
+$("catGrid").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.n)}"><b>${esc(c.n)}</b></button>`).join("");
+$("reqCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)}</option>`).join("");
+if ($("catFeeNote")) $("catFeeNote").textContent = "رسوم المعاينة بيحددها الفني في عرضه، وبتتخصم من تمن الشغل.";
 $("catGrid").onclick = (e) => {
   const b = e.target.closest(".cat"); if (!b) return;
   $("reqCat").value = b.dataset.cat;
@@ -1174,7 +1178,7 @@ async function loadCustomer() {
       .select("id,request_code,category,governorate,district,full_address,urgency,payment_method,problem_description,current_state,created_at,cancel_reason,visit_date,visit_slot")
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    $("dbStatus").textContent = "متصل بقاعدة البيانات الحية ✓";
+    $("dbStatus").textContent = "التطبيق شغال ✓";
     if (!reqs || !reqs.length) { box.innerHTML = `<div class="card empty">لا توجد طلبات بعد.</div>`; return; }
     const reqIds = reqs.map(r => r.id);
 
@@ -1241,7 +1245,7 @@ async function loadCustomer() {
             <div class="between"><b>${esc(pro.display_name || "صنايعي")}</b><span class="muted">${Number(pro.rating_avg) > 0 ? "★ " + esc(pro.rating_avg) : "جديد"}</span></div>
             <div class="kv"><span>رسوم المعاينة</span><b>${egp(o.inspection_fee_egp)}</b></div>
             ${o.notes ? `<div class="muted">${esc(o.notes)}</div>` : ""}
-            <button class="ghost" style="width:100%;margin-top:8px" data-accept="${o.id}">اقبل العرض واحجز</button>
+            <button class="ghost" style="width:100%;margin-top:8px" data-accept="${o.id}">اقبلي العرض واحجزي</button>
           </div>`;
         });
       }
@@ -1252,7 +1256,7 @@ async function loadCustomer() {
           html += `<div class="divider"></div><h3>العنوان التفصيلي</h3>
             ${hasAddr ? `<div class="muted">المسجل: ${esc(r.full_address)}</div>` : `<div class="muted" style="color:var(--warn)">اكتبي العنوان عشان الفني يعرف يوصل.</div>`}
             <input id="addr-${r.id}" placeholder="شارع، رقم العمارة، الدور، الشقة" value="${esc(r.full_address || "")}" />
-            <button class="ghost" style="width:100%;margin-top:8px" data-saveaddr="${r.id}">احفظ العنوان للفني</button>
+            <button class="ghost" style="width:100%;margin-top:8px" data-saveaddr="${r.id}">احفظي العنوان للفني</button>
             <div class="muted" style="font-size:11px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>`;
         }
         // inspection fee: its own captured payment, so the technician is paid for the trip
@@ -1266,14 +1270,14 @@ async function loadCustomer() {
             <p class="muted">بتتحول للصنايعي بالكامل، وبتتخصم من قيمة التنفيذ لو وافقت على العرض.</p>
             <div class="row">
               <div class="muted" style="font-size:11px;margin-bottom:6px">الدفع بيتم على محفظة الصنايعي أو كاش بإيده، والتطبيق بيسجل الدفعة ورقم العملية — مش بوابة دفع.</div>
-              <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="cash">دفعت نقدي للصنايعي</button>
+              <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="cash">دفعتي نقدي للصنايعي</button>
             </div>`;
         } else if (feePaid) {
           html += `<div class="divider"></div><div class="muted">رسوم المعاينة مدفوعة ✓ (${egp(feeDue)}) — مضمونة للصنايعي</div>`;
         }
 
         if (["inspection_scheduled","inspection_confirmed"].includes(r.current_state)) {
-          html += `<div class="divider"></div><div class="muted">كود الوصول — قوله للصنايعي لما يوصل</div><div class="otp">${esc(bk.arrival_otp)}</div>`;
+          html += `<div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${esc(bk.arrival_otp)}</div>`;
         }
         const q = quoteByBk[bk.id];
         if (q) {
@@ -1293,7 +1297,7 @@ async function loadCustomer() {
           html += `<div class="divider"></div><h3>الدفع</h3>
             <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
             <div class="row">
-              <button class="small" data-pay="${bk.id}" data-method="cash">دفعت كاش</button>
+              <button class="small" data-pay="${bk.id}" data-method="cash">دفعتي كاش</button>
               <input id="wref-${bk.id}" placeholder="رقم عملية التحويل" dir="ltr" style="width:170px" />
               <button class="small" data-pay="${bk.id}" data-method="ewallet">حوّلت محفظة</button>
             </div>`;
@@ -1353,7 +1357,7 @@ async function onCustomerAction(e) {
       const res = await rpc("rpc_approve_quote", { p_quote_id: t.dataset.approve });
       toast("تم اعتماد العرض — المطلوب دفعه: " + egp(res.amount_due_egp));
     } else if (t.dataset.revision) {
-      const notes = prompt("اكتب المطلوب تعديله في العرض:");
+      const notes = prompt("اكتبي المطلوب تعديله في العرض:");
       if (!notes) return;
       await rpc("rpc_request_quote_revision", { p_quote_id: t.dataset.revision, p_notes: notes });
       toast("تم إرسال طلب التعديل للصنايعي");
@@ -1855,7 +1859,7 @@ function proProfileCard(pp, verified) {
     <label>تخصصك (الطلبات اللي توصلك)</label>
     <select id="pfSpecialty">
       <option value="" ${!pp.specialty ? "selected" : ""}>كل التخصصات</option>
-      ${CATS.map(c => `<option value="${c.n}" ${pp.specialty === c.n ? "selected" : ""}>${c.n}</option>`).join("")}
+      ${PRO_SPECIALTIES.map(c => `<option value="${c.n}" ${pp.specialty === c.n ? "selected" : ""}>${c.n}</option>`).join("")}
     </select>
     <div class="muted" style="font-size:11px;margin-top:4px">اختار تخصصك عشان تشوف طلباته بس في محافظتك. «كل التخصصات» معناها هتشوف كل الطلبات.</div>
     <label class="row" style="align-items:center;gap:8px;margin-top:8px">
