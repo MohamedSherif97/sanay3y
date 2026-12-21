@@ -294,6 +294,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <button class="small" id="monRefresh">تحديث</button>
       </div>
       <div id="monTiles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"></div>
+      <div class="muted" id="monTestNote" style="display:none;font-size:11px;line-height:1.5;margin-top:7px;color:var(--warn)"></div>
       <div class="divider"></div>
       <div class="between"><div class="muted">الدخول آخر ٧ أيام</div><div class="muted" id="monDaysNote"></div></div>
       <div id="monBars" style="display:flex;gap:6px;align-items:flex-end;height:62px;margin-top:8px"></div>
@@ -376,7 +377,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.20 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.21 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1320,6 +1321,24 @@ function renderMonitor(d) {
     monTile(tot.last_visit_at ? timeAgo(tot.last_visit_at) : "—", "آخر دخول")
   ].join("");
 
+  const testAcc = Number(acc.test_pros || 0) + Number(acc.test_customers || 0);
+  const testVis = Number(t.test_visitors || 0);
+  const testReq = Number(req.test_total || 0);
+  const testNote = $("monTestNote");
+  if (testNote) {
+    const bits = [];
+    if (testAcc) bits.push(arNum(testAcc) + (testAcc === 1 ? " حساب" : " حسابات"));
+    if (testVis) bits.push(arNum(testVis) + (testVis === 1 ? " زائر" : " زوار"));
+    if (testReq) bits.push(arNum(testReq) + (testReq === 1 ? " طلب" : " طلبات"));
+    if (bits.length) {
+      testNote.style.display = "block";
+      testNote.textContent = "منهم بيانات اختبار: " + bits.join(" · ") + " — مش عملاء حقيقيين.";
+    } else {
+      testNote.style.display = "none";
+      testNote.textContent = "";
+    }
+  }
+
   const days = (d.days || []).slice().reverse();   // newest first in RTL
   const max = Math.max(1, ...days.map(x => Number(x.visitors || 0)));
   $("monBars").innerHTML = days.map(x => {
@@ -1353,6 +1372,7 @@ async function loadMonitor() {
   } catch (e) {
     $("monHead").textContent = "المراقبة مش متاحة";
     $("monTiles").innerHTML = "";
+    if ($("monTestNote")) $("monTestNote").style.display = "none";
     $("monBars").innerHTML = "";
     $("monLog").innerHTML = `<div class="empty">${esc(humanErr(e.message))}</div>`;
   }
