@@ -425,7 +425,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.43 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.44 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1372,7 +1372,7 @@ async function loadCustomer() {
     for (const r of reqs) {
       let html = `<div class="card">
         <div class="between"><div><b>${esc(r.category)}</b> <span class="pill">${esc(STATES[r.current_state] || r.current_state)}</span></div>
-        <span class="muted">${esc(r.request_code)}</span></div>
+        <span class="muted">طلب رقم ${arNum(reqNo(r.id))}</span></div>
         <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${r.payment_method === "cash" ? "نقدي" : "إلكتروني"}</div>
         ${visitLine(r)}
         <div style="margin-top:6px">${esc(r.problem_description)}</div>`;
@@ -1537,8 +1537,8 @@ async function onCustomerAction(e) {
       const reason = cf ? cf.value.trim() : "";
       const res = await rpc("rpc_cancel_request", { p_request_id: t.dataset.cancel, p_reason: reason || null });
       toast(Number(res.refund_egp || 0) > 0
-        ? "تم إلغاء الطلب " + res.request_code + " ✓ — رسوم المعاينة " + egp(res.refund_egp) + " هترجعلك."
-        : "تم إلغاء الطلب " + res.request_code + " ✓");
+        ? "تم إلغاء الطلب ✓ — رسوم المعاينة " + egp(res.refund_egp) + " هترجعلك."
+        : "تم إلغاء الطلب ✓");
     } else if (t.dataset.dispute) {
       const f = document.getElementById("dreason-" + t.dataset.dispute);
       const reason = f ? f.value.trim() : "";
@@ -2434,7 +2434,7 @@ async function loadPro() {
       if (j.current_state === "work_in_progress") actions = `<button class="primary" style="margin-top:8px" data-finish="${j.booking_id}">خلصت الشغل</button>`;
       return `<div class="card">
         <div class="between"><b>${esc(j.category)}</b><span class="pill">${esc(STATES[j.current_state] || j.current_state)}</span></div>
-        <div class="muted">${esc(j.request_code)} · ${esc(j.governorate)} — ${esc(j.district)} · ${esc(j.payment_method === "cash" ? "نقدي" : "إلكتروني")}</div>
+        <div class="muted">طلب رقم ${arNum(reqNo(j.request_id || j.id))} · ${esc(j.governorate)} — ${esc(j.district)} · ${j.payment_method === "cash" ? "نقدي" : "إلكتروني"}</div>
         ${visitLine(j)}
         <div style="margin:6px 0">${esc(j.problem_description)}</div>
         ${j.full_address ? `<div class="muted">العنوان: ${esc(j.full_address)} · العميل: ${esc(j.customer_name || "")} · ${esc(j.customer_phone || "")}</div>` : `<div class="muted">العنوان التفصيلي بيتفتح بعد تأكيد الحجز.</div>`}
