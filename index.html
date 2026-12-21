@@ -219,7 +219,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <select id="reqUrgency"><option value="عادي">عادي (خلال 24 ساعة)</option><option value="عاجل">عاجل (نفس اليوم)</option><option value="طوارئ">طوارئ (خلال ساعتين)</option></select>
         <label>طريقة الدفع</label>
         <select id="reqPay"><option value="cash">نقدي عند الإتمام</option></select>
-        <label>العنوان التفصيلي</label>
+        <label>العنوان التفصيلي (اختياري — بتكتبيه بعد ما تقبلي عرض)</label>
         <input id="reqAddr" placeholder="شارع، رقم العمارة، الدور، الشقة" />
         <label>يوم الزيارة (اختياري)</label>
         <input id="reqVisitDate" type="date" dir="ltr" />
@@ -380,7 +380,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.25 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.26 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1171,6 +1171,14 @@ async function loadCustomer() {
       }
 
       if (bk) {
+        if (["professional_selected", "inspection_scheduled", "inspection_confirmed"].includes(r.current_state)) {
+          const hasAddr = !!(r.full_address && r.full_address.trim());
+          html += `<div class="divider"></div><h3>العنوان التفصيلي</h3>
+            ${hasAddr ? `<div class="muted">المسجل: ${esc(r.full_address)}</div>` : `<div class="muted" style="color:var(--warn)">اكتبي العنوان عشان الفني يعرف يوصل.</div>`}
+            <input id="addr-${r.id}" placeholder="شارع، رقم العمارة، الدور، الشقة" value="${esc(r.full_address || "")}" />
+            <button class="ghost" style="width:100%;margin-top:8px" data-saveaddr="${r.id}">احفظ العنوان للفني</button>
+            <div class="muted" style="font-size:11px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>`;
+        }
         // inspection fee: its own captured payment, so the technician is paid for the trip
         let feeDue = null;
         if (bk.offer_id && offerById[bk.offer_id]) feeDue = Number(offerById[bk.offer_id].inspection_fee_egp);
@@ -1259,6 +1267,12 @@ async function onCustomerAction(e) {
     if (t.dataset.accept) {
       const res = await rpc("rpc_accept_offer", { p_offer_id: t.dataset.accept });
       toast("تم الحجز ✓ كود الوصول: " + res.arrival_otp);
+    } else if (t.dataset.saveaddr) {
+      const el = $("addr-" + t.dataset.saveaddr);
+      const addr = el ? el.value.trim() : "";
+      if (addr.length < 8) { toast("اكتبي العنوان بالتفصيل (٨ حروف على الأقل).", true); return; }
+      await rpc("rpc_set_request_address", { p_request_id: t.dataset.saveaddr, p_address: addr });
+      toast("العنوان اتحفظ ✓ الفني هيشوفه بعد الحجز.");
     } else if (t.dataset.approve) {
       const res = await rpc("rpc_approve_quote", { p_quote_id: t.dataset.approve });
       toast("تم اعتماد العرض — المطلوب دفعه: " + egp(res.amount_due_egp));
