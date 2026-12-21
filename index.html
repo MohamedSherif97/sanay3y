@@ -343,6 +343,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
       </div>
       <div id="monTiles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"></div>
       <div class="muted" id="monTestNote" style="display:none;font-size:12px;line-height:1.5;margin-top:7px;color:var(--warn)"></div>
+      <div id="monPushGaps" style="margin-top:10px"></div>
       <div class="divider"></div>
       <div class="between"><div class="muted">الدخول آخر ٧ أيام</div><div class="muted" id="monDaysNote"></div></div>
       <div id="monBars" style="display:flex;gap:6px;align-items:flex-end;height:62px;margin-top:8px"></div>
@@ -425,7 +426,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.45 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.46 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -827,7 +828,17 @@ function isIosNotInstalled() {
 async function showNotifGate() {
   const sec = $("notifGate");
   if (!sec) return;
-  if ($("notifGateIos")) $("notifGateIos").classList.toggle("hidden", !isIosNotInstalled());
+  const iosNotInstalled = isIosNotInstalled();
+  if ($("notifGateIos")) $("notifGateIos").classList.toggle("hidden", !iosNotInstalled);
+  // على الآيفون قبل «أضف للشاشة الرئيسية» الزرار مش هينفع — نعرض الخطوات بس
+  if ($("notifGateBtn")) {
+    $("notifGateBtn").classList.toggle("hidden", iosNotInstalled);
+    $("notifGateBtn").textContent = "فعّل الإشعارات";
+  }
+  if ($("notifGateSkip") && iosNotInstalled) {
+    $("notifGateSkip").classList.remove("hidden");
+    $("notifGateHelp") && $("notifGateHelp").classList.remove("hidden");
+  }
   ["customerScreen","proScreen","staffScreen","authScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   sec.classList.remove("hidden");
   $("notifGateHelp").classList.add("hidden");
@@ -1649,7 +1660,21 @@ function renderMonitor(d) {
       <b style="font-size:12px;white-space:nowrap">${timeAgo(r.at)}</b>
     </div>`).join("") : `<div class="empty">مفيش دخول متسجل لسه.</div>`;
 }
+async function loadPushGaps() {
+  const box = $("monPushGaps");
+  if (!box) return;
+  try {
+    const rows = await rpc("rpc_staff_push_gaps");
+    if (!rows || !rows.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="card" style="border:1px solid var(--danger);padding:9px 12px">
+      <div class="between"><b style="font-size:13px;color:var(--danger)">فنيين من غير إشعارات (${arNum(rows.length)})</b></div>
+      <div class="muted" style="font-size:12px;margin-top:4px">دول مش هيوصلهم أي طلب — كلّمهم يفتحوا التطبيق ويفعّلوا الإشعارات.</div>
+      ${rows.map(r => `<div class="kv" style="margin-top:6px"><span>${esc(r.name)} · ${esc(r.specialty || "مفيش تخصص")} · ${esc(r.status)}</span><b dir="ltr">${esc(r.phone)}</b></div>`).join("")}
+    </div>`;
+  } catch (e) { box.innerHTML = ""; }
+}
 async function loadMonitor() {
+  loadPushGaps();
   try {
     const d = await rpc("rpc_staff_monitor", { p_days: 7 });
     renderMonitor(d || {});
