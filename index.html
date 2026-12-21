@@ -210,6 +210,22 @@ window.addEventListener('beforeinstallprompt', function (e) {
     <div class="card" id="refConfirmCard"><div class="muted">لحظة…</div></div>
   </section>
 
+  <!-- ============ NOTIFICATION GATE (technicians) ============ -->
+  <section id="notifGate" class="hidden">
+    <div class="card" style="border:2px solid var(--warn)">
+      <h2 style="margin:0 0 6px">فعّل الإشعارات عشان يوصلك الشغل</h2>
+      <div class="muted" style="font-size:13px;line-height:1.7">من غير الإشعارات مش هيوصلك أي طلب — الطلبات بتنزل على طول وبتمشي على فني تاني في نفس اللحظة.</div>
+      <button class="primary" id="notifGateBtn" style="width:100%;margin-top:12px;font-size:16px;padding:14px">فعّل الإشعارات</button>
+      <div id="notifGateHelp" class="hidden" style="margin-top:10px">
+        <div class="muted" style="font-size:13px;line-height:1.7">
+          المتصفح رفض الإشعارات. افتح إعدادات الموقع من علامة القفل جنب العنوان ← «الإشعارات» ← «سماح»، وبعدها ارجع هنا ودوس «جرّب تاني».
+        </div>
+        <button class="ghost" id="notifGateRetry" style="width:100%;margin-top:8px">جرّب تاني</button>
+        <button class="small" id="notifGateSkip" style="width:100%;margin-top:8px">أكمل من غير إشعارات (مش هتوصلك طلبات)</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ CUSTOMER ============ -->
   <section id="customerScreen" class="hidden">
     <div class="card">
@@ -293,6 +309,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
     <div id="proProfile"></div>
     <div id="proDues"></div>
 
+    <div id="proNotifWarn"></div>
     <div id="proSpecBanner"></div>
     <h2>طلبات متاحة للعرض</h2>
     <div id="proBoard"></div>
@@ -395,7 +412,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.33 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.35 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -665,14 +682,14 @@ function randomPass() {
 }
 function syncSignupMode() {
   const isCust = $("suRole").value === "customer";
-  if ($("suAuthFields")) $("suAuthFields").classList.toggle("hidden", isCust);
+  if ($("suAuthFields")) $("suAuthFields").classList.add("hidden");
   if ($("suRefWrap") && isCust) $("suRefWrap").classList.add("hidden");
-  if ($("signupBtn")) $("signupBtn").textContent = isCust ? "اطلبي الخدمة" : "إنشاء الحساب";
+  if ($("signupBtn")) $("signupBtn").textContent = isCust ? "اطلبي الخدمة" : "سجّل كصنايعي";
   if ($("signupNote")) $("signupNote").textContent = isCust
     ? "مش محتاجة إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك."
-    : "الحساب الواحد يفتح تجربة واحدة: العميل يشوف طلباته، والصنايعي يشوف شغله وأرباحه.";
+    : "٤ خانات بس — من غير إيميل ولا باسورد. رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.";
 }
-async function customerQuickSignup(name, phone, gov, district) {
+async function customerQuickSignup(name, phone, gov, district, role, refCode) {
   const email = custEmail(phone), key = custKey(phone);
   let pass = localStorage.getItem(key);
   // 1) a device that already signed this number in
@@ -691,9 +708,9 @@ async function customerQuickSignup(name, phone, gov, district) {
     return;
   }
   localStorage.setItem(key, pass);
-  await rpc("rpc_register", { p_full_name: name, p_phone: phone, p_role: "customer",
-    p_governorate: gov, p_district: district, p_invite_code: null });
-  toast("أهلاً بيك ✓ حسابك جاهز، اطلبي الخدمة دلوقتي.");
+  await rpc("rpc_register", { p_full_name: name, p_phone: phone, p_role: role || "customer",
+    p_governorate: gov, p_district: district, p_invite_code: refCode || null });
+  toast((role === "professional") ? "أهلاً بيك ✓ حسابك جاهز — خلّص خطواتك عشان تستقبل طلبات." : "أهلاً بيك ✓ حسابك جاهز، اطلبي الخدمة دلوقتي.");
   await boot();
 }
 if ($("suRole")) $("suRole").onchange = syncSignupMode;
@@ -709,8 +726,9 @@ $("signupBtn").onclick = async () => {
   if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (٠١ و١١ رقم).", true); $("suPhone").focus(); return; }
   if (!$("suGov").value) { toast("اختار المحافظة الأول.", true); $("suGov").focus(); return; }
   if (!$("suDistrict").value) { toast("اختار المنطقة الأول.", true); $("suDistrict").focus(); return; }
-  if (role === "customer") {
-    try { await customerQuickSignup(name, phone, $("suGov").value, $("suDistrict").value); }
+  if (role === "customer" || role === "professional") {
+    const refCode = role === "professional" ? inviteCodeFrom($("suRef") ? $("suRef").value : "") : "";
+    try { await customerQuickSignup(name, phone, $("suGov").value, $("suDistrict").value, role, refCode); }
     catch (e) { toast(humanErr(e.message), true); }
     return;
   }
@@ -782,6 +800,49 @@ function showPush(on) {
   $("pushCard").classList.toggle("hidden", !on);
   $("pushMini").classList.toggle("hidden", on);
 }
+async function pushSubscribed() {
+  if (!pushSupported()) return false;
+  const sub = await currentPushSub();
+  return !!sub;
+}
+async function showNotifGate() {
+  const sec = $("notifGate");
+  if (!sec) return;
+  ["customerScreen","proScreen","staffScreen","authScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  sec.classList.remove("hidden");
+  $("notifGateHelp").classList.add("hidden");
+  window.scrollTo(0, 0);
+}
+async function enablePushNow() {
+  const btn = $("notifGateBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "بنفعّل…"; }
+  try {
+    if (!pushSupported()) throw new Error("المتصفح ده مش بيدعم الإشعارات");
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      if ($("notifGateHelp")) $("notifGateHelp").classList.remove("hidden");
+      toast("لازم تسمح بالإشعارات من المتصفح.", true);
+      return false;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    await rpc("rpc_save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
+    toast("الإشعارات اتفعّلت ✓");
+    await boot();
+    return true;
+  } catch (e) {
+    if ($("notifGateHelp")) $("notifGateHelp").classList.remove("hidden");
+    toast(humanErr(e.message || String(e)), true);
+    return false;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "فعّل الإشعارات"; }
+  }
+}
+if ($("notifGateBtn")) $("notifGateBtn").onclick = enablePushNow;
+if ($("notifGateRetry")) $("notifGateRetry").onclick = enablePushNow;
+if ($("notifGateSkip")) $("notifGateSkip").onclick = () => { $("notifGate").classList.add("hidden"); boot(); };
+
 async function refreshPushCard() {
   if (!ME || !pushSupported()) { $("pushCard").classList.add("hidden"); $("pushMini").classList.add("hidden"); return; }
   // a customer is asked for notification permission only after her first request
@@ -943,6 +1004,13 @@ async function boot() {
     $("staffScreen").classList.remove("hidden");
     await loadStaff();
   } else if (prof.role === "professional") {
+    if (pushSupported()) {
+      const hasSub = await pushSubscribed();
+      if (!hasSub) {
+        const asked = localStorage.getItem("sanay3y-notif-gate");
+        if (!asked) { localStorage.setItem("sanay3y-notif-gate", "1"); await showNotifGate(); return; }
+      }
+    }
     $("customerScreen").classList.add("hidden");
     $("proScreen").classList.remove("hidden");
     await loadPro();
@@ -1820,7 +1888,7 @@ async function onStaffAction(e) {
 }
 
 /* ================= professional ================= */
-function proSetupNotice(pp, ver) {
+function proSetupNotice(pp, ver, notifOk) {
   const v = ver || {};
   const photos = (v.photos || []).length;
   const refs = (v.references || []).filter(r => r.confirmed_at).length;
@@ -1842,6 +1910,7 @@ function proSetupNotice(pp, ver) {
   rows.push(row("مرجعك", refs >= 1, refs + " / ١", "proVerification", true));
   rows.push(row("تخصصك", !!pp.specialty, pp.specialty || "مش محدد", "proProfile", false));
   rows.push(row("محفظتك", !!pp.wallet_number, pp.wallet_number ? "مسجلة" : "مش مسجلة", "proProfile", false));
+  rows.push(row("إشعاراتك", !!notifOk, notifOk ? "مفعّلة" : "مش مفعّلة", "notifGate", true));
 
   const missing = rows.filter(r => r.indexOf('data-goto') > -1).length;
   if (!missing) return "";
@@ -2205,6 +2274,13 @@ async function loadPro() {
     window.__PRO_VERIFIED = verified;
     $("proProfile").innerHTML = pp ? proProfileCard(pp, verified)
       : `<div class="card empty">لسه مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.</div>`;
+    if ($("proNotifWarn")) {
+      $("proNotifWarn").innerHTML = notifOk ? "" : `<div class="card" style="border:1px solid var(--danger);padding:9px 12px">
+        <div class="between"><b style="font-size:13px;color:var(--danger)">إشعاراتك مقفولة — مش هيوصلك أي طلب</b><button class="small" id="goNotif">فعّلها</button></div>
+      </div>`;
+      const gn = $("goNotif");
+      if (gn) gn.onclick = () => showNotifGate();
+    }
     if ($("proSpecBanner")) {
       $("proSpecBanner").innerHTML = (pp && !pp.specialty)
         ? `<div class="card" style="border:1px solid var(--warn);padding:10px 12px">
@@ -2216,9 +2292,11 @@ async function loadPro() {
     if ($("proSetup")) {
       let ver = {};
       try { ver = await rpc("rpc_my_verification"); } catch (e) {}
-      $("proSetup").innerHTML = pp ? proSetupNotice(pp, ver) : "";
+      const notifOk = await pushSubscribed();
+      $("proSetup").innerHTML = pp ? proSetupNotice(pp, ver, notifOk) : "";
       $("proSetup").querySelectorAll("[data-goto]").forEach(btn => {
-        btn.onclick = () => {
+        btn.onclick = async () => {
+          if (btn.dataset.goto === "notifGate") { await showNotifGate(); return; }
           const el = $(btn.dataset.goto);
           if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
         };
