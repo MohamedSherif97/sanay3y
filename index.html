@@ -323,6 +323,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
     </div>
 
     <div class="card">
+      <div class="between"><h2 style="margin:0">أكواد التحقق</h2><span class="status" id="codesCount">…</span></div>
+      <div class="muted" style="font-size:12px">كل كود بيطلع لأي حساب بيظهر هنا بلحظته، وبيوصل إشعار على موبايلك. الكود بيروح لصاحب الحساب زي ما هو.</div>
+      <div id="staffCodes" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
       <div class="between"><h2 style="margin:0">تحويلات الفنيين المستنية</h2><span class="status" id="claimsTotal">…</span></div>
       <div class="muted" style="font-size:12px">الفني داس «حوّلت» — راجع رقم العملية وأكد.</div>
     </div>
@@ -364,7 +370,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.17 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.18 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1490,6 +1496,17 @@ async function loadStaff() {
         </div>`).join("") : `<div class="card empty">مفيش تحويلات مستنية.</div>`;
       $("staffClaims").onclick = onStaffAction;
     } catch (e) { $("claimsTotal").textContent = "—"; }
+
+    try {
+      const codes = await rpc("rpc_staff_phone_codes", { p_limit: 10 });
+      const list = codes || [];
+      $("codesCount").textContent = list.length ? arNum(list.length) + " كود" : "مفيش";
+      $("staffCodes").innerHTML = list.length ? list.map(c => `
+        <div class="between" style="padding:6px 0;border-bottom:1px solid var(--line)">
+          <div><b dir="ltr" style="font-size:16px">${esc(c.code)}</b><div class="muted" style="font-size:11px">${esc(c.full_name || "")} · <span dir="ltr">${esc(c.phone || "")}</span></div></div>
+          <div class="muted" style="font-size:11px">${esc((c.created_at || "").slice(11, 16))} · ${c.verified ? "متأكد ✓" : "مستني"}</div>
+        </div>`).join("") : `<div class="muted">مفيش أكواد لسه.</div>`;
+    } catch (e) { $("codesCount").textContent = "—"; }
 
     const box = $("staffQueue");
     if (!rows || !rows.length) {
