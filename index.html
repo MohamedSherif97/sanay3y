@@ -274,6 +274,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <p class="muted" style="margin:6px 0 0">سقف العمولة ٥٠ ج.م — الفني اللي يوصل للسقف بيقف عن تقديم عروض جديدة لحد ما تتسجل تسوية.</p>
     </div>
     <div id="staffCommissions"></div>
+
+    <div class="card" id="staffRefundCard">
+      <div class="between"><h2 style="margin:0">فلوس ترجع للعملاء</h2><span class="status" id="staffRefundTotal">…</span></div>
+      <div class="muted" style="font-size:12px">إلغاء قبل وصول الفني — رسوم المعاينة ترجع للعميل. سجّل التحويل هنا عشان يتحسب.</div>
+    </div>
+    <div id="staffRefunds"></div>
     <div class="card">
       <div class="between">
         <div><div class="muted">لوحة الإدارة</div><div class="brand" style="font-size:15px">طلبات النزاع</div></div>
@@ -303,7 +309,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.7 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.8 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -997,6 +1003,7 @@ async function loadCustomer() {
       if (CANCELABLE.includes(r.current_state)) {
         html += `<div class="divider"></div>
           <input id="creason-${r.id}" class="hidden" placeholder="سبب الإلغاء (اختياري)" style="margin-bottom:6px" />
+          <div class="muted" style="font-size:11px;margin-bottom:6px">الإلغاء مجاني قبل ما الفني يوصل — ورسوم المعاينة بترجع لك. بعد وصول الفني الرسوم مش بترجع لأن الزيارة حصلت.</div>
           <button class="small danger" style="width:100%" data-cancel="${r.id}">إلغاء الطلب</button>`;
       } else if (r.current_state === "cancelled") {
         html += `<div class="divider"></div><div class="muted">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
@@ -1048,13 +1055,15 @@ async function onCustomerAction(e) {
         t.textContent = "متأكد؟ اضغط تاني للإلغاء";
         const cf0 = document.getElementById("creason-" + t.dataset.cancel);
         if (cf0) { cf0.classList.remove("hidden"); cf0.focus(); }
-        toast("اضغط الزرار تاني لو فعلاً عايز تلغي الطلب");
+        toast("اضغط الزرار تاني لو فعلاً عايز تلغي. لو الفني لسه ما وصلش، رسوم المعاينة ترجعلك.");
         return;
       }
       const cf = document.getElementById("creason-" + t.dataset.cancel);
       const reason = cf ? cf.value.trim() : "";
       const res = await rpc("rpc_cancel_request", { p_request_id: t.dataset.cancel, p_reason: reason || null });
-      toast("تم إلغاء الطلب " + res.request_code + " ✓");
+      toast(Number(res.refund_egp || 0) > 0
+        ? "تم إلغاء الطلب " + res.request_code + " ✓ — رسوم المعاينة " + egp(res.refund_egp) + " هترجعلك."
+        : "تم إلغاء الطلب " + res.request_code + " ✓");
     } else if (t.dataset.dispute) {
       const f = document.getElementById("dreason-" + t.dataset.dispute);
       const reason = f ? f.value.trim() : "";
@@ -1155,6 +1164,19 @@ async function loadStaff() {
       $("staffCommissions").onclick = onStaffAction;
     } catch (e) { $("staffCommissions").innerHTML = ""; }
 
+    try {
+      const refunds = await rpc("rpc_staff_refund_queue");
+      const rCount = (refunds || []).length;
+      const rTotal = (refunds || []).reduce((a, r) => a + Number(r.amount_egp || 0), 0);
+      $("staffRefundTotal").textContent = rCount ? (arNum(rCount) + " · " + egp(rTotal)) : "مفيش حد";
+      $("staffRefunds").innerHTML = rCount ? refunds.map(r => `
+        <div class="card">
+          <div class="between"><b>${esc(r.customer_name || "عميل")}</b><span class="pill warn">${egp(r.amount_egp)}</span></div>
+          <div class="muted">${esc(r.request_code || "")} · ${esc(r.note || "")}</div>
+          <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-refund="${r.id}">تم تحويل المبلغ</button></div>
+        </div>`).join("") : `<div class="card empty">مفيش فلوس مطلوب ردها.</div>`;
+    } catch (e) { $("staffRefundTotal").textContent = "—"; $("staffRefunds").innerHTML = ""; }
+
     const box = $("staffQueue");
     if (!rows || !rows.length) {
       box.innerHTML = `<div class="card empty">لا نزاعات مفتوحة أو مغلقة بعد.</div>`;
@@ -1194,6 +1216,14 @@ async function loadStaff() {
 }
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.refund) {
+    try {
+      const r = await rpc("rpc_staff_mark_refund", { p_id: t.dataset.refund, p_status: "executed" });
+      toast("تم تسجيل رد " + egp(r.amount_egp) + " ✓");
+      await loadStaff();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
   if (t.dataset.confirmphone) {
     try {
       const res = await rpc("rpc_staff_confirm_phone", { p_user_id: t.dataset.confirmphone, p_note: null });
@@ -1315,11 +1345,12 @@ async function loadProPhone() {
       <p class="muted" style="margin:6px 0 0">ابعت الكود ده من واتساب رقمك <b dir="ltr">${esc(d.phone)}</b> على رقم صنايعي — كده نتأكد إن الرقم بتاعك فعلاً، وبعدها تقدر تقدم عروض.</p>
       <div class="otp" style="letter-spacing:6px;font-size:22px;margin:8px 0">${esc(code)}</div>
       <div class="row" style="gap:6px">
-        <a class="primary" style="flex:1;text-align:center;text-decoration:none;padding:11px" target="_blank" rel="noopener" href="${wa}">ابعت الكود على واتساب</a>
+        <button class="primary" style="flex:1" id="sendPhoneCode">ابعت الكود على واتساب</button>
         <button class="ghost" id="copyPhoneCode">انسخ الكود</button>
       </div>
       <div class="muted" style="font-size:11px;margin-top:6px">مستني التأكيد؟ الإدارة بتأكده بضغطة أول ما توصلها الرسالة. <button class="small" id="newPhoneCode" style="margin-right:4px">كود جديد</button></div>
     </div>`;
+  $("sendPhoneCode").onclick = () => window.open(wa, "_blank");
   $("copyPhoneCode").onclick = async () => {
     try { await navigator.clipboard.writeText(code); toast("الكود اتنسخ ✓"); } catch (e) { toast("الكود: " + code); }
   };
