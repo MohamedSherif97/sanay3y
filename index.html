@@ -247,6 +247,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
       </div>
     </div>
 
+    <div id="proPhone"></div>
+
     <div id="proVerification"></div>
     <div id="proInvite"></div>
     <div id="proProfile"></div>
@@ -301,7 +303,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.6 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.7 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1108,6 +1110,12 @@ async function loadStaff() {
         <div class="kv"><span>نطاق الشغل</span><b>${arNum(pp.max_radius_km)} كم</b></div>
         <div class="kv"><span>حجوزات سابقة</span><b>${pp.jobs_count ? arNum(pp.jobs_count) + " حجز" : "مفيش"}</b></div>
         <div class="kv"><span>صور الشغل</span><b>${arNum(pp.photos_count || 0)} من ٢</b></div>
+        <div class="kv"><span>الرقم</span><b dir="ltr">${esc(pp.phone || "")}</b></div>
+        <div class="row" style="margin:4px 0 8px;gap:6px">
+          ${pp.phone_verified ? `<span class="pill" style="align-self:center">الرقم متأكد ✓</span>`
+            : `<span class="pill warn" style="align-self:center">الرقم لسه${pp.phone_code ? " · الكود " + esc(pp.phone_code) : ""}</span>
+               <button class="small" data-confirmphone="${pp.user_id}">الرقم اتأكد</button>`}
+        </div>
         <div class="divider"></div>
         <div class="muted" style="font-weight:700">مراجع التأكيد — كلّمه الأول</div>
         ${(pp.references || []).length ? (pp.references || []).map(r => `
@@ -1186,6 +1194,14 @@ async function loadStaff() {
 }
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.confirmphone) {
+    try {
+      const res = await rpc("rpc_staff_confirm_phone", { p_user_id: t.dataset.confirmphone, p_note: null });
+      toast("رقم " + res.name + " اتأكد ✓");
+      await loadStaff();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
   if (t.dataset.confirmref) {
     try {
       const res = await rpc("rpc_staff_confirm_reference", { p_reference_id: t.dataset.confirmref, p_note: null });
@@ -1280,6 +1296,39 @@ function proProfileCard(pp, verified) {
     <button class="primary" style="margin-top:10px" data-saveprof="1">حفظ بياناتي</button>
   </div>`;
 }
+async function loadProPhone() {
+  const box = $("proPhone");
+  if (!box) return;
+  let d = null;
+  try { d = await rpc("rpc_my_phone_verification"); } catch (e) { box.innerHTML = ""; return; }
+  if (!d || !d.phone) { box.innerHTML = ""; return; }
+  if (d.verified) {
+    box.innerHTML = `<div class="card" style="padding:10px 12px"><div class="muted" style="font-size:12px">رقمك <b dir="ltr">${esc(d.phone)}</b> متأكد ✓</div></div>`;
+    return;
+  }
+  const code = d.code || "";
+  const msg = `كود تأكيد رقمي على صنايعي: ${code}`;
+  const wa = "https://wa.me/201211464380?text=" + encodeURIComponent(msg);
+  box.innerHTML = `
+    <div class="card" style="border:1px solid var(--mint)">
+      <div class="between"><h2 style="margin:0">١. أكّد رقمك</h2><span class="pill warn">لسه متأكدش</span></div>
+      <p class="muted" style="margin:6px 0 0">ابعت الكود ده من واتساب رقمك <b dir="ltr">${esc(d.phone)}</b> على رقم صنايعي — كده نتأكد إن الرقم بتاعك فعلاً، وبعدها تقدر تقدم عروض.</p>
+      <div class="otp" style="letter-spacing:6px;font-size:22px;margin:8px 0">${esc(code)}</div>
+      <div class="row" style="gap:6px">
+        <a class="primary" style="flex:1;text-align:center;text-decoration:none;padding:11px" target="_blank" rel="noopener" href="${wa}">ابعت الكود على واتساب</a>
+        <button class="ghost" id="copyPhoneCode">انسخ الكود</button>
+      </div>
+      <div class="muted" style="font-size:11px;margin-top:6px">مستني التأكيد؟ الإدارة بتأكده بضغطة أول ما توصلها الرسالة. <button class="small" id="newPhoneCode" style="margin-right:4px">كود جديد</button></div>
+    </div>`;
+  $("copyPhoneCode").onclick = async () => {
+    try { await navigator.clipboard.writeText(code); toast("الكود اتنسخ ✓"); } catch (e) { toast("الكود: " + code); }
+  };
+  $("newPhoneCode").onclick = async () => {
+    try { const r = await rpc("rpc_regenerate_phone_code"); toast("كود جديد: " + r.code); await loadProPhone(); }
+    catch (e) { toast(humanErr(e.message), true); }
+  };
+}
+
 function refConfirmLink(token) { return location.origin + location.pathname + "?ref_confirm=" + encodeURIComponent(token); }
 function waRefLink(r) {
   const link = refConfirmLink(r.token);
@@ -1502,6 +1551,7 @@ function payLine(p) {
 }
 
 async function loadPro() {
+  loadProPhone();
   $("proJobsList").innerHTML = `<div class="card empty">بيتم تحميل شغلك…</div>`;
   $("proBoard").innerHTML = `<div class="card empty">بيتم تحميل الطلبات المتاحة…</div>`;
   try {
