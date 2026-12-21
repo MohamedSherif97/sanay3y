@@ -145,6 +145,13 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <input id="loginPass" type="password" dir="ltr" autocomplete="current-password" />
         <div style="height:10px"></div>
         <button class="primary" id="loginBtn">دخول</button>
+        <button class="ghost" id="phoneLoginBtn" style="width:100%;margin-top:8px">دخول بالموبايل</button>
+        <div id="phoneLoginPane" class="hidden" style="margin-top:8px">
+          <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب رقمك اللي طلبت بيه، لو الحساب محفوظ على الجهاز ده هيدخل على طول.</div>
+          <input id="phoneLoginInput" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
+          <button class="primary" id="phoneLoginGo" style="width:100%;margin-top:8px">دخول</button>
+          <div class="muted" id="phoneLoginNote" style="font-size:11px;margin-top:6px"></div>
+        </div>
         <button class="ghost" id="forgotBtn" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button>
         <div id="forgotPane" class="hidden" style="margin-top:8px">
           <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب إيميلك وهنبعتلك لينك تعمل بيه باسورد جديد.</div>
@@ -175,10 +182,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
           <input id="suRef" placeholder="كود الفني أو اللينك اللي وصلك منه" />
           <div class="muted" id="suRefNote" style="font-size:11px"></div>
         </div>
-        <label>البريد الإلكتروني</label>
-        <input id="suEmail" type="email" dir="ltr" autocomplete="email" />
-        <label>كلمة المرور</label>
-        <input id="suPass" type="password" dir="ltr" autocomplete="new-password" />
+        <div id="suAuthFields">
+          <label>البريد الإلكتروني</label>
+          <input id="suEmail" type="email" dir="ltr" autocomplete="email" />
+          <label>كلمة المرور</label>
+          <input id="suPass" type="password" dir="ltr" autocomplete="new-password" />
+        </div>
         <div style="height:10px"></div>
         <button class="primary" id="signupBtn">إنشاء الحساب</button>
         <p class="muted" id="signupNote" style="margin-top:8px">الحساب الواحد يفتح تجربة واحدة: العميل يشوف طلباته، والصنايعي يشوف شغله وأرباحه.</p>
@@ -380,7 +389,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.26 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.27 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -639,6 +648,49 @@ $("loginBtn").onclick = async () => {
   try { await signIn(email, pass); }
   catch (e) { toast(humanErr(e.message), true); }
 };
+function custEmail(phone) { return phone.replace(/\D/g, "") + "@customers.sanay3y.app"; }
+function custKey(phone) { return "sanay3y-cust-" + phone.replace(/\D/g, ""); }
+function randomPass() {
+  const a = new Uint8Array(18);
+  crypto.getRandomValues(a);
+  return btoa(String.fromCharCode(...a)).replace(/[+/=]/g, "").slice(0, 24) + "Aa1";
+}
+function syncSignupMode() {
+  const isCust = $("suRole").value === "customer";
+  if ($("suAuthFields")) $("suAuthFields").classList.toggle("hidden", isCust);
+  if ($("suRefWrap") && isCust) $("suRefWrap").classList.add("hidden");
+  if ($("signupBtn")) $("signupBtn").textContent = isCust ? "اطلبي الخدمة" : "إنشاء الحساب";
+  if ($("signupNote")) $("signupNote").textContent = isCust
+    ? "مش محتاجة إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك."
+    : "الحساب الواحد يفتح تجربة واحدة: العميل يشوف طلباته، والصنايعي يشوف شغله وأرباحه.";
+}
+async function customerQuickSignup(name, phone, gov, district) {
+  const email = custEmail(phone), key = custKey(phone);
+  let pass = localStorage.getItem(key);
+  // 1) a device that already signed this number in
+  if (pass) {
+    const { data: si } = await db.auth.signInWithPassword({ email, password: pass });
+    if (si && si.session) { await boot(); return; }
+  }
+  // 2) brand new number
+  pass = pass || randomPass();
+  const { data, error } = await db.auth.signUp({ email, password: pass });
+  if (error) throw new Error(error.message);
+  if (!data || !data.session) {
+    const msg = "الرقم ده مسجل قبل كده على جهاز تاني. كلّمنا على واتساب وإحنا نرجّعلك حسابك.";
+    toast(msg, true);
+    if ($("phoneLoginNote")) $("phoneLoginNote").textContent = msg;
+    return;
+  }
+  localStorage.setItem(key, pass);
+  await rpc("rpc_register", { p_full_name: name, p_phone: phone, p_role: "customer",
+    p_governorate: gov, p_district: district, p_invite_code: null });
+  toast("أهلاً بيك ✓ حسابك جاهز، اطلبي الخدمة دلوقتي.");
+  await boot();
+}
+if ($("suRole")) $("suRole").onchange = syncSignupMode;
+syncSignupMode();
+
 $("signupBtn").onclick = async () => {
   const role = $("suRole").value;
   const name = $("suName").value.trim();
@@ -649,6 +701,11 @@ $("signupBtn").onclick = async () => {
   if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (٠١ و١١ رقم).", true); $("suPhone").focus(); return; }
   if (!$("suGov").value) { toast("اختار المحافظة الأول.", true); $("suGov").focus(); return; }
   if (!$("suDistrict").value) { toast("اختار المنطقة الأول.", true); $("suDistrict").focus(); return; }
+  if (role === "customer") {
+    try { await customerQuickSignup(name, phone, $("suGov").value, $("suDistrict").value); }
+    catch (e) { toast(humanErr(e.message), true); }
+    return;
+  }
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("اكتب بريد إلكتروني صحيح الأول.", true); $("suEmail").focus(); return; }
   if (!pass || pass.length < 6) { toast("كلمة المرور لازم ٦ حروف أو أرقام على الأقل.", true); $("suPass").focus(); return; }
   try {
@@ -678,6 +735,25 @@ $("signupBtn").onclick = async () => {
   }
 };
 $("logoutBtn").onclick = async () => { stopRefresh(); await db.auth.signOut(); location.reload(); };
+if ($("phoneLoginBtn")) $("phoneLoginBtn").onclick = () => {
+  $("phoneLoginPane").classList.toggle("hidden");
+};
+if ($("phoneLoginGo")) $("phoneLoginGo").onclick = async () => {
+  const phone = $("phoneLoginInput").value.trim();
+  const note = $("phoneLoginNote");
+  if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (٠١ و١١ رقم).", true); return; }
+  const pass = localStorage.getItem(custKey(phone));
+  if (!pass) {
+    note.innerHTML = `الحساب مش محفوظ على الجهاز ده. <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a> وإحنا نرجّعهولك.`;
+    return;
+  }
+  const { data, error } = await db.auth.signInWithPassword({ email: custEmail(phone), password: pass });
+  if (error || !data.session) {
+    note.innerHTML = `معرفناش ندخّل الرقم ده. <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a> وإحنا نرجّعهولك.`;
+    return;
+  }
+  await boot();
+};
 
 /* ================= boot ================= */
 const VAPID_PUBLIC_KEY = "BG6cxBRr6guUawIfY-kuqc2dOapl0P58MWWjUtHVsEFCtfIxHLuKyoaXlu17cLHiiPQmAFGYbuLyI-I1uis8Krw";
