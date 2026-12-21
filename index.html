@@ -278,6 +278,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
     <div id="proProfile"></div>
     <div id="proDues"></div>
 
+    <div id="proSpecBanner"></div>
     <h2>طلبات متاحة للعرض</h2>
     <div id="proBoard"></div>
 
@@ -379,7 +380,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.22 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.23 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1697,7 +1698,7 @@ function proSetupNotice(pp) {
   if (!noSpec && !noWallet) return "";
   const items = [];
   if (noSpec) items.push(`<div class="kv"><span>التخصص</span><b>مش محدد</b></div>
-      <div class="muted" style="font-size:12px;margin-top:2px">من غير تخصص مفيش طلبات بتوصلك خالص — الطلبات بتروح للفنيين بنفس الصنعة في محافظتك.</div>`);
+      <div class="muted" style="font-size:12px;margin-top:2px">من غير تخصص بتشوف كل طلبات محافظتك بكل التصنيفات. حدد تخصصك عشان يوصلك الشغل المناسب لصنعتك بس.</div>`);
   if (noWallet) items.push(`<div class="kv"><span>رقم المحفظة</span><b>مش مسجل</b></div>
       <div class="muted" style="font-size:12px;margin-top:2px">من غير رقم محفظة مش هتقدر تطالب بمستحقاتك لما تخلّص شغل.</div>`);
   return `<div class="card" style="border:2px solid var(--warn)">
@@ -2062,6 +2063,14 @@ async function loadPro() {
     window.__PRO_VERIFIED = verified;
     $("proProfile").innerHTML = pp ? proProfileCard(pp, verified)
       : `<div class="card empty">لسه مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.</div>`;
+    if ($("proSpecBanner")) {
+      $("proSpecBanner").innerHTML = (pp && !pp.specialty)
+        ? `<div class="card" style="border:1px solid var(--warn);padding:10px 12px">
+             <div class="between"><b style="font-size:13px">حدد تخصصك عشان يوصلك الشغل المناسب</b><span class="pill warn">مش محدد</span></div>
+             <div class="muted" style="font-size:12px;margin-top:4px">دلوقتي بتشوف كل طلبات محافظتك بكل التصنيفات. أول ما تحدد تخصصك، الطلبات هتتقصر على صنعتك.</div>
+           </div>`
+        : "";
+    }
     if ($("proSetup")) {
       $("proSetup").innerHTML = pp ? proSetupNotice(pp) : "";
       const go = $("goProfile");
