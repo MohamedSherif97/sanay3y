@@ -224,10 +224,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <button class="primary" id="notifGateBtn" style="width:100%;margin-top:12px;font-size:16px;padding:14px">فعّل الإشعارات</button>
       <div id="notifGateHelp" class="hidden" style="margin-top:10px">
         <div class="muted" style="font-size:13px;line-height:1.7">
-          المتصفح رفض الإشعارات. افتح إعدادات الموقع من علامة القفل جنب العنوان ← «الإشعارات» ← «سماح»، وبعدها ارجع هنا ودوس «جرّب تاني».
+          المتصفح رفض الإشعارات. افتح إعدادات الموقع من علامة القفل جنب العنوان ← «الإشعارات» ← «سماح»، وبعدها ارجع هنا ودوس «جرّب تاني». من غير الإشعارات مش هتعرف إن فيه شغل، عشان كده التطبيق مش هيفتح لك غيره.
         </div>
         <button class="ghost" id="notifGateRetry" style="width:100%;margin-top:8px">جرّب تاني</button>
-        <button class="small" id="notifGateSkip" style="width:100%;margin-top:8px">أكمل من غير إشعارات (مش هتوصلك طلبات)</button>
       </div>
     </div>
   </section>
@@ -426,7 +425,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.46 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.47 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -506,6 +505,7 @@ const ERR_HINTS = [
   ["invalid email", "اكتب بريد إلكتروني صحيح."],
   ["user not found", "مفيش حساب بالبريد ده — اعمل حساب جديد."],
   ["PAYMENT_ALREADY_CONFIRMED", "الدفعة دي متأكد إنها اتستلمت قبل كده."],
+  ["NOTIFICATIONS_OFF", "فعّل الإشعارات الأول — من غيرها مش هيوصلك شغل."],
   ["PAYMENT_REFERENCE_USED", "رقم العملية ده متسجل قبل كده على دفعة تانية — راجع رقم التحويل."],
   ["REFERENCE_REQUIRED", "اكتب رقم عملية التحويل الأول."],
   ["NOT_A_WALLET_PAYMENT", "الدفعة دي مش تحويل محفظة."],
@@ -835,10 +835,7 @@ async function showNotifGate() {
     $("notifGateBtn").classList.toggle("hidden", iosNotInstalled);
     $("notifGateBtn").textContent = "فعّل الإشعارات";
   }
-  if ($("notifGateSkip") && iosNotInstalled) {
-    $("notifGateSkip").classList.remove("hidden");
-    $("notifGateHelp") && $("notifGateHelp").classList.remove("hidden");
-  }
+  if (iosNotInstalled && $("notifGateHelp")) $("notifGateHelp").classList.remove("hidden");
   ["customerScreen","proScreen","staffScreen","authScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   sec.classList.remove("hidden");
   $("notifGateHelp").classList.add("hidden");
@@ -872,7 +869,6 @@ async function enablePushNow() {
 }
 if ($("notifGateBtn")) $("notifGateBtn").onclick = enablePushNow;
 if ($("notifGateRetry")) $("notifGateRetry").onclick = enablePushNow;
-if ($("notifGateSkip")) $("notifGateSkip").onclick = () => { $("notifGate").classList.add("hidden"); boot(); };
 
 async function refreshPushCard() {
   if (!ME || !pushSupported()) { $("pushCard").classList.add("hidden"); $("pushMini").classList.add("hidden"); return; }
@@ -1037,10 +1033,8 @@ async function boot() {
   } else if (prof.role === "professional") {
     if (pushSupported()) {
       const hasSub = await pushSubscribed();
-      if (!hasSub) {
-        const asked = localStorage.getItem("sanay3y-notif-gate");
-        if (!asked) { localStorage.setItem("sanay3y-notif-gate", "1"); await showNotifGate(); return; }
-      }
+      // البوابة بترجع كل مرة الفني يفتح التطبيق وهو مش مفعّل الإشعارات — مفيش «بعدين»
+      if (!hasSub) { await showNotifGate(); return; }
     }
     $("customerScreen").classList.add("hidden");
     $("proScreen").classList.remove("hidden");
@@ -2425,12 +2419,19 @@ async function loadPro() {
         <div style="margin:6px 0">${esc(r.problem_description)}</div>
         <div class="muted">${esc(r.masked_address)}</div>
         ${verified && capped ? `<div class="muted" style="margin-top:8px;color:var(--warn)">وصلت سقف عمولة الكاش (${egp(capOwed)} من ${egp(capLimit)}) — سدد عشان تقدّم عروض تانية.<br>حوّل على <b>فودافون كاش: <span dir="ltr">01061059815</span></b> أو إنستاباي/أورانج كاش على <span dir="ltr">01211464380</span>، والإدارة هتسجل التسوية وتفتحلك العروض تاني.</div>` : ""}
-        ${verified && !capped && canOffer ? `<div class="row" style="margin-top:8px">
+        ${verified && !capped && canOffer && notifOk ? `<div class="row" style="margin-top:8px">
           <input type="number" min="0" value="${pp ? Number(pp.inspection_fee_default) : 100}" style="width:100px" id="fee-${r.id}" />
           <button class="ghost" data-offer="${r.id}">قدّم عرض</button>
           <button class="small danger" data-decline="${r.id}">رفض</button>
         </div>` : ""}
-        ${verified && !capped && !canOffer ? `<div style="margin-top:8px">
+        ${verified && !notifOk ? `<div style="margin-top:8px">
+          <div class="row">
+            <button class="small" disabled style="opacity:.5;filter:grayscale(1);cursor:not-allowed">قدّم عرض</button>
+            <button class="small" data-goto="notifGate">فعّل الإشعارات</button>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:5px">الإشعارات مقفولة — من غيرها مش هيوصلك شغل، وعشان كده مش هتقدر تقدّم عرض.</div>
+        </div>` : ""}
+        ${verified && !capped && !canOffer && notifOk ? `<div style="margin-top:8px">
           <div class="row">
             <button class="small" disabled style="opacity:.5;filter:grayscale(1);cursor:not-allowed">قدّم عرض</button>
             <button class="small" data-goto="proVerification">كمّل</button>

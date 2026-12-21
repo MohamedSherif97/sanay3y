@@ -1,0 +1,5 @@
+-- 052: الفني من غير اشتراك إشعارات نشط ميقدرش يقدّم عرض (قرار محمد، ٢٢ ديسمبر)
+-- اتطبق على الداتابيز بـ create or replace من التعريف الحالي، بعد إضافة الشرط ده بعد فحص الموبايل:
+--   if not exists (select 1 from public.push_subscriptions s where s.user_id = v_uid and s.active) then
+--       raise exception 'NOTIFICATIONS_OFF' using errcode = '42501';
+--   end if;
