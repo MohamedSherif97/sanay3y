@@ -222,11 +222,13 @@ window.addEventListener('beforeinstallprompt', function (e) {
         </div>
       </div>
       <button class="primary" id="notifGateBtn" style="width:100%;margin-top:12px;font-size:16px;padding:14px">فعّل الإشعارات</button>
+      <button class="small" id="notifGateOpen" style="width:100%;margin-top:10px">افتح التطبيق من غير شغل</button>
       <div id="notifGateHelp" class="hidden" style="margin-top:10px">
         <div class="muted" style="font-size:13px;line-height:1.7">
           المتصفح رفض الإشعارات. افتح إعدادات الموقع من علامة القفل جنب العنوان ← «الإشعارات» ← «سماح»، وبعدها ارجع هنا ودوس «جرّب تاني». من غير الإشعارات مش هتعرف إن فيه شغل، عشان كده التطبيق مش هيفتح لك غيره.
         </div>
         <button class="ghost" id="notifGateRetry" style="width:100%;margin-top:8px">جرّب تاني</button>
+        <a class="ghost hidden" id="notifGateHelpWa" href="https://wa.me/201140552854?text=%D8%A3%D9%86%D8%A7%20%D9%81%D9%86%D9%8A%20%D9%88%D9%85%D8%B3%D8%AC%D9%84%D8%B4%20%D8%A7%D9%84%D8%A5%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin-top:8px;padding:10px;border:1px solid var(--mint);border-radius:10px;color:var(--deep);font-weight:700;font-size:13px">مش عارف تفعّلها؟ كلّمنا</a>
       </div>
     </div>
   </section>
@@ -425,7 +427,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.47 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.48 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -825,6 +827,12 @@ function isIosNotInstalled() {
   const standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
   return ios && !standalone;
 }
+function notifTries() { return Number(localStorage.getItem("sanay3y-notif-tries") || 0); }
+function bumpNotifTries() { const n = notifTries() + 1; localStorage.setItem("sanay3y-notif-tries", String(n)); return n; }
+function paintNotifEscape() {
+  const wa = $("notifGateHelpWa");
+  if (wa) wa.classList.toggle("hidden", notifTries() < 2);
+}
 async function showNotifGate() {
   const sec = $("notifGate");
   if (!sec) return;
@@ -839,6 +847,7 @@ async function showNotifGate() {
   ["customerScreen","proScreen","staffScreen","authScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   sec.classList.remove("hidden");
   $("notifGateHelp").classList.add("hidden");
+  paintNotifEscape();
   window.scrollTo(0, 0);
 }
 async function enablePushNow() {
@@ -848,6 +857,7 @@ async function enablePushNow() {
     if (!pushSupported()) throw new Error("المتصفح ده مش بيدعم الإشعارات");
     const perm = await Notification.requestPermission();
     if (perm !== "granted") {
+      bumpNotifTries(); paintNotifEscape();
       if ($("notifGateHelp")) $("notifGateHelp").classList.remove("hidden");
       toast("لازم تسمح بالإشعارات من المتصفح.", true);
       return false;
@@ -857,9 +867,11 @@ async function enablePushNow() {
     const j = sub.toJSON();
     await rpc("rpc_save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
     toast("الإشعارات اتفعّلت ✓");
+    localStorage.removeItem("sanay3y-notif-tries");
     await boot();
     return true;
   } catch (e) {
+    bumpNotifTries(); paintNotifEscape();
     if ($("notifGateHelp")) $("notifGateHelp").classList.remove("hidden");
     toast(humanErr(e.message || String(e)), true);
     return false;
@@ -869,6 +881,12 @@ async function enablePushNow() {
 }
 if ($("notifGateBtn")) $("notifGateBtn").onclick = enablePushNow;
 if ($("notifGateRetry")) $("notifGateRetry").onclick = enablePushNow;
+if ($("notifGateOpen")) $("notifGateOpen").onclick = async () => {
+  $("notifGate").classList.add("hidden");
+  $("proScreen").classList.remove("hidden");
+  await loadPro();
+  toast("التطبيق مفتوح — بس تقديم العروض مقفول لحد ما الإشعارات تتفعّل.", true);
+};
 
 async function refreshPushCard() {
   if (!ME || !pushSupported()) { $("pushCard").classList.add("hidden"); $("pushMini").classList.add("hidden"); return; }
