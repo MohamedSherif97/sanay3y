@@ -390,7 +390,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.28 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.29 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1270,7 +1270,7 @@ async function loadCustomer() {
             <p class="muted">بتتحول للصنايعي بالكامل، وبتتخصم من قيمة التنفيذ لو وافقت على العرض.</p>
             <div class="row">
               <div class="muted" style="font-size:11px;margin-bottom:6px">الدفع بيتم على محفظة الصنايعي أو كاش بإيده، والتطبيق بيسجل الدفعة ورقم العملية — مش بوابة دفع.</div>
-              <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="cash">دفعتي نقدي للصنايعي</button>
+              <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="cash">دفعت نقدي للصنايعي</button>
             </div>`;
         } else if (feePaid) {
           html += `<div class="divider"></div><div class="muted">رسوم المعاينة مدفوعة ✓ (${egp(feeDue)}) — مضمونة للصنايعي</div>`;
@@ -1297,7 +1297,7 @@ async function loadCustomer() {
           html += `<div class="divider"></div><h3>الدفع</h3>
             <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
             <div class="row">
-              <button class="small" data-pay="${bk.id}" data-method="cash">دفعتي كاش</button>
+              <button class="small" data-pay="${bk.id}" data-method="cash">دفعت كاش</button>
               <input id="wref-${bk.id}" placeholder="رقم عملية التحويل" dir="ltr" style="width:170px" />
               <button class="small" data-pay="${bk.id}" data-method="ewallet">حوّلت محفظة</button>
             </div>`;
