@@ -31,7 +31,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./vendor/supabase.js"></script>
 <style>
   :root{
     --deep:#064E3B; --mint:#10B981; --soft:#D1FAE5; --ink:#0F172A; --muted:#64748B;
@@ -301,7 +301,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.5 · ٢٠ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.6 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -320,7 +320,7 @@ const STATES = {
 };
 const CANCELABLE = ["draft","submitted","matching","offers_available","professional_selected","booking_pending","inspection_scheduled","inspection_confirmed","inspection_completed","quotation_submitted","payment_pending","work_scheduled"];
 const VERIF = { incomplete:"ناقص البيانات", under_review:"قيد التوثيق", verified:"موثق", rejected:"مرفوض", resubmission_required:"محتاج يبعت تاني" };
-const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, storageKey: "sanay3y-auth" } });
+const db = (typeof supabase !== "undefined") ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, storageKey: "sanay3y-auth" } }) : null;
 let ME = null;
 let REFRESH = null;
 function startRefresh() {
@@ -604,7 +604,21 @@ $("pushBtn").onclick = async () => {
     toast(humanErr(e.message || String(e)), true);
   } finally { btn.disabled = false; }
 };
+function showFatal(msg) {
+  const host = $("authScreen");
+  if (!host) return;
+  host.classList.remove("hidden");
+  host.innerHTML = `<div class="card" style="border:1px solid var(--warn)">
+    <h2>التطبيق محتاج يعيد التحميل</h2>
+    <p class="muted">${esc(msg || "ملف أساسي ماجاش مع الصفحة — غالبًا النت قطع في نص التحميل.")}</p>
+    <button class="primary" id="fatalRetry">إعادة المحاولة</button>
+  </div>`;
+  const b = $("fatalRetry");
+  if (b) b.onclick = () => location.reload();
+}
+
 async function boot() {
+  if (!db) { showFatal("ملف الاتصال بالسيرفر ماجاش مع الصفحة."); return; }
   const refToken = new URLSearchParams(location.search).get("ref_confirm");
   if (refToken) { await showRefConfirm(refToken); return; }
   const { data: { session } } = await db.auth.getSession();

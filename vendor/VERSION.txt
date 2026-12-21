@@ -1,0 +1,4 @@
+@supabase/supabase-js 2.120.1 (UMD build, dist/umd/supabase.js)
+Downloaded from https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js on 2026-12-21.
+Bundled locally so the app never depends on a third-party CDN at load time.
+To upgrade: download the same path for the new version and update this file.
