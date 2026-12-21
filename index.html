@@ -425,7 +425,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.44 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.45 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1314,6 +1314,12 @@ async function photoHtmlMap(bkIds) {
   return m;
 }
 
+const CANCEL_ARMED = new Set();
+const CANCEL_REASON = {};
+document.addEventListener("input", (e) => {
+  const id = e.target && e.target.id;
+  if (id && id.indexOf("creason-") === 0) CANCEL_REASON[id.slice(8)] = e.target.value;
+});
 async function loadCustomer() {
   const box = $("custOrders");
   box.innerHTML = `<div class="card empty">بيتم تحميل طلباتك…</div>`;
@@ -1329,13 +1335,17 @@ async function loadCustomer() {
     // one round-trip per table instead of one per request
     const [bkRes, ofRes, myReviews] = await Promise.all([
       db.from("bookings").select("id,request_id,arrival_otp,pii_unlocked,professional_id,offer_id,created_at").in("request_id", reqIds).order("created_at", { ascending: false }),
-      db.from("offers").select("id,request_id,inspection_fee_egp,notes,status,professional_profiles(display_name,rating_avg)").in("request_id", reqIds),
+      db.from("offers").select("id,request_id,inspection_fee_egp,notes,status,professional_profiles(display_name,rating_avg,user_id,is_test)").in("request_id", reqIds),
       myReviewMap()
     ]);
     const bkByReq = {}; (bkRes.data || []).forEach(b => { if (!bkByReq[b.request_id]) bkByReq[b.request_id] = b; });
     const offerById = {}; (ofRes.data || []).forEach(o => { offerById[o.id] = o; });
     const pendingByReq = {};
-    (ofRes.data || []).forEach(o => { if (o.status === "pending") (pendingByReq[o.request_id] = pendingByReq[o.request_id] || []).push(o); });
+    (ofRes.data || []).forEach(o => {
+      if (o.status !== "pending") return;
+      if (o.professional_profiles && o.professional_profiles.is_test === true) return; // حساب تجربة مايظهرش لعميل حقيقي
+      (pendingByReq[o.request_id] = pendingByReq[o.request_id] || []).push(o);
+    });
     window.__CUST_HAS_REQ = true;
     const noticeBox = $("custNotice");
     if (noticeBox) {
@@ -1470,10 +1480,11 @@ async function loadCustomer() {
         }
       }
       if (CANCELABLE.includes(r.current_state)) {
+        const armed = CANCEL_ARMED.has(r.id);
         html += `<div class="divider"></div>
-          <input id="creason-${r.id}" class="hidden" placeholder="سبب الإلغاء (اختياري)" style="margin-bottom:6px" />
+          <input id="creason-${r.id}" class="${armed ? "" : "hidden"}" placeholder="سبب الإلغاء (اختياري)" style="margin-bottom:6px" value="${esc(CANCEL_REASON[r.id] || "")}" />
           <div class="muted" style="font-size:12px;margin-bottom:6px">الإلغاء مجاني لحد ما الفني يوصل، ورسوم المعاينة بترجع لك. بعد وصول الفني الرسوم مش بترجع لأن الزيارة حصلت.</div>
-          <button class="small danger" style="width:100%" data-cancel="${r.id}">إلغاء الطلب</button>`;
+          <button class="small danger" style="width:100%" data-cancel="${r.id}" ${armed ? 'data-armed="1"' : ""}>${armed ? "متأكد؟ اضغط تاني للإلغاء" : "إلغاء الطلب"}</button>`;
       } else if (r.current_state === "cancelled") {
         html += `<div class="divider"></div><div class="muted">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
       }
@@ -1525,7 +1536,8 @@ async function onCustomerAction(e) {
         toast("تم تسجيل الدفعة ✓ عمولة المنصة " + egp(res.commission_egp));
       }
     } else if (t.dataset.cancel) {
-      if (t.dataset.armed !== "1") {
+      if (!CANCEL_ARMED.has(t.dataset.cancel)) {
+        CANCEL_ARMED.add(t.dataset.cancel);
         t.dataset.armed = "1";
         t.textContent = "متأكد؟ اضغط تاني للإلغاء";
         const cf0 = document.getElementById("creason-" + t.dataset.cancel);
@@ -1534,8 +1546,10 @@ async function onCustomerAction(e) {
         return;
       }
       const cf = document.getElementById("creason-" + t.dataset.cancel);
-      const reason = cf ? cf.value.trim() : "";
+      const reason = cf ? cf.value.trim() : (CANCEL_REASON[t.dataset.cancel] || "");
       const res = await rpc("rpc_cancel_request", { p_request_id: t.dataset.cancel, p_reason: reason || null });
+      CANCEL_ARMED.delete(t.dataset.cancel);
+      delete CANCEL_REASON[t.dataset.cancel];
       toast(Number(res.refund_egp || 0) > 0
         ? "تم إلغاء الطلب ✓ — رسوم المعاينة " + egp(res.refund_egp) + " هترجعلك."
         : "تم إلغاء الطلب ✓");
