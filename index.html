@@ -425,7 +425,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.42 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.43 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -2113,7 +2113,7 @@ async function loadProVerification() {
         <h2 style="margin:0">${status === "verified" ? "توثيقك" : "كمّل توثيقك"}</h2>
         <span class="pill ${status === "verified" ? "" : "warn"}">${esc(VERIF_LABEL[status] || status)}</span>
       </div>
-      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات: صورتين شغل ورقمك متأكد. أول ما الإدارة تشوفهم، حسابك بيتوثق.</p>
+      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات: حرفع صورتين شغل ورقمي متأكد، وحسابي بيتوثق على طول.</p>
       <div class="row between" style="margin-top:10px">
         <span style="font-size:12px">صور شغل: <b>${arNum(photos.length)} من ٢</b></span>
       </div>
