@@ -43,7 +43,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
   }
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:'Cairo',system-ui,sans-serif;font-size:15px;line-height:1.6}
-  header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+  header{position:sticky;top:0;z-index:1000;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(15,23,42,.06)}
+  /* Cairo's dots merge below 12px on a phone: keep tiny notes readable */
+  .muted{-webkit-font-smoothing:antialiased}
+  .muted[style*="font-size:11px"]{font-size:12px !important;font-weight:600;letter-spacing:.2px}
   .wrap{max-width:720px;margin:0 auto;padding:0 14px}
   .bar{display:flex;align-items:center;gap:10px;padding:10px 0}
   .logo{width:38px;height:38px;border-radius:11px;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px}
@@ -390,7 +393,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.29 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.30 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1009,7 +1012,7 @@ async function threadPanel(bookingId) {
     </div>`).join("");
   return `<div class="divider"></div>
     <h3>الرسائل</h3>
-    <div style="max-height:180px;overflow:auto">${list || '<div class="muted">لا رسائل بعد.</div>'}</div>
+    ${list ? `<div style="max-height:180px;overflow-y:auto">${list}</div>` : '<div class="muted">لا رسائل بعد.</div>'}
     <div class="row" style="margin-top:6px">
       <input id="msg-${bookingId}" placeholder="اكتب رسالة..." style="flex:1;min-width:140px" />
       <button class="ghost" data-sendmsg="${bookingId}">إرسال</button>
@@ -1328,7 +1331,7 @@ async function loadCustomer() {
       if (CANCELABLE.includes(r.current_state)) {
         html += `<div class="divider"></div>
           <input id="creason-${r.id}" class="hidden" placeholder="سبب الإلغاء (اختياري)" style="margin-bottom:6px" />
-          <div class="muted" style="font-size:11px;margin-bottom:6px">الإلغاء مجاني قبل ما الفني يوصل — ورسوم المعاينة بترجع لك. بعد وصول الفني الرسوم مش بترجع لأن الزيارة حصلت.</div>
+          <div class="muted" style="font-size:11px;margin-bottom:6px">الإلغاء مجاني لحد ما الفني يوصل، ورسوم المعاينة بترجع لك. بعد وصول الفني الرسوم مش بترجع لأن الزيارة حصلت.</div>
           <button class="small danger" style="width:100%" data-cancel="${r.id}">إلغاء الطلب</button>`;
       } else if (r.current_state === "cancelled") {
         html += `<div class="divider"></div><div class="muted">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
