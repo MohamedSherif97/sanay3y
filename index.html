@@ -362,7 +362,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.14 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.15 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1639,6 +1639,12 @@ function proProfileCard(pp, verified) {
       <div style="flex:1"><label>نطاق الشغل (كم)</label><input id="pfRadius" type="text" inputmode="numeric" value="${arNum(pp.max_radius_km)}" /></div>
       <div style="flex:1"><label>رسوم المعاينة الافتراضية</label><input id="pfFee" type="text" inputmode="numeric" value="${arNum(Number(pp.inspection_fee_default))}" /></div>
     </div>
+    <label>تخصصك (الطلبات اللي توصلك)</label>
+    <select id="pfSpecialty">
+      <option value="" ${!pp.specialty ? "selected" : ""}>كل التخصصات</option>
+      ${CATS.map(c => `<option value="${c.n}" ${pp.specialty === c.n ? "selected" : ""}>${c.n}</option>`).join("")}
+    </select>
+    <div class="muted" style="font-size:11px;margin-top:4px">اختار تخصصك عشان تشوف طلباته بس في محافظتك. «كل التخصصات» معناها هتشوف كل الطلبات.</div>
     <label class="row" style="align-items:center;gap:8px;margin-top:8px">
       <input type="checkbox" id="pfAvail" ${pp.is_available ? "checked" : ""} style="width:auto" />
       <span>متاح لاستقبال طلبات جديدة</span>
@@ -1947,7 +1953,7 @@ async function loadPro() {
     // one round-trip each, fired together instead of one after another
     const [earn, ppRes, board, jobs] = await Promise.all([
       rpc("rpc_pro_earnings"),
-      db.from("professional_profiles").select("display_name,verification_status,is_available,max_radius_km,inspection_fee_default").eq("user_id", ME.id).maybeSingle(),
+      db.from("professional_profiles").select("display_name,verification_status,is_available,max_radius_km,inspection_fee_default,specialty").eq("user_id", ME.id).maybeSingle(),
       rpc("get_masked_requests_for_pro"),
       rpc("rpc_pro_my_jobs")
     ]);
@@ -1957,7 +1963,7 @@ async function loadPro() {
     $("proCashLimit").textContent = "الحد: " + egp(earn.cash_credit_limit_egp);
     $("proJobs").textContent = earn.jobs_count ? arNum(earn.jobs_count) + " عمل" : "مفيش";
     $("proDbStatus").textContent = "متصل ✓";
-    $("proName").textContent = (pp ? pp.display_name : ME.full_name) + (pp ? " · " + (pp.verification_status === "verified" ? "موثق" : "قيد التوثيق") : "");
+    $("proName").textContent = (pp ? pp.display_name : ME.full_name) + (pp ? " · " + (pp.verification_status === "verified" ? "موثق" : "قيد التوثيق") + (pp.specialty ? " · " + pp.specialty : "") : "");
     const verified = !!(pp && pp.verification_status === "verified");
     window.__PRO_VERIFIED = verified;
     $("proProfile").innerHTML = pp ? proProfileCard(pp, verified)
@@ -2071,6 +2077,7 @@ async function onProAction(e) {
         p_governorate: $("pfGov").value,
         p_district: $("pfDist").value
       });
+      if ($("pfSpecialty")) await rpc("rpc_pro_set_specialty", { p_specialty: $("pfSpecialty").value });
       ME.governorate = $("pfGov").value; ME.district = $("pfDist").value;
       toast("تم حفظ بياناتك ✓");
       await loadPro();
