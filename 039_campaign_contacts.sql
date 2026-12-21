@@ -29,7 +29,7 @@ begin
                (select count(*) from public.pro_work_photos w where w.user_id = p.id) as photos,
                (select count(*) from public.pro_references r where r.user_id = p.id) as refs
           from public.profiles p
-          left join public.campaign_contacts c on c.phone = public._phone_norm(p.phone)
+          left join public.campaign_contacts c on public._phone_norm(c.phone) = public._phone_norm(p.phone)
           left join public.professional_profiles pp on pp.user_id = p.id
          where p.role <> 'staff'
          order by p.created_at desc
