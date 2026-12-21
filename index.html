@@ -395,7 +395,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.32 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.33 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -924,7 +924,7 @@ async function boot() {
   if (refToken) { await showRefConfirm(refToken); return; }
   const { data: { session } } = await db.auth.getSession();
   if (!session) { showAuth(); logVisit("auth"); return; }
-  const { data: prof, error } = await db.from("profiles").select("id,full_name,role,phone,governorate,district").eq("id", session.user.id).maybeSingle();
+  const { data: prof, error } = await db.from("profiles").select("id,full_name,role,phone,governorate,district,phone_verified_at").eq("id", session.user.id).maybeSingle();
   if (error) { toast(error.message, true); return; }
   if (!prof) {
     // signed up but registration RPC not completed yet
@@ -1820,21 +1820,35 @@ async function onStaffAction(e) {
 }
 
 /* ================= professional ================= */
-function proSetupNotice(pp) {
-  const noSpec = !pp.specialty;
-  const noWallet = !pp.wallet_number;
-  if (!noSpec && !noWallet) return "";
-  const items = [];
-  if (noSpec) items.push(`<div class="kv"><span>التخصص</span><b>مش محدد</b></div>
-      <div class="muted" style="font-size:12px;margin-top:2px">من غير تخصص بتشوف كل طلبات محافظتك بكل التصنيفات. حدد تخصصك عشان يوصلك الشغل المناسب لصنعتك بس.</div>`);
-  if (noWallet) items.push(`<div class="kv"><span>رقم المحفظة</span><b>مش مسجل</b></div>
-      <div class="muted" style="font-size:12px;margin-top:2px">من غير رقم محفظة مش هتقدر تطالب بمستحقاتك لما تخلّص شغل.</div>`);
+function proSetupNotice(pp, ver) {
+  const v = ver || {};
+  const photos = (v.photos || []).length;
+  const refs = (v.references || []).filter(r => r.confirmed_at).length;
+  const rows = [];
+  const row = (label, ok, hint, target, red) => `<div class="between" style="gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
+        <span style="font-size:15px">${ok ? "✅" : (red ? "⛔" : "⚠️")}</span>
+        <b style="font-size:13px">${label}</b>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="muted" style="font-size:12px;color:${ok ? "var(--mint)" : (red ? "var(--danger)" : "var(--warn)")}">${hint}</span>
+        ${ok ? "" : `<button class="small" data-goto="${target}">كمّل</button>`}
+      </div>
+    </div>`;
+
+  const phoneOk = !!(ME && ME.phone_verified_at);
+  rows.push(row("رقمك", phoneOk, phoneOk ? "متأكد" : "مش متأكد", "proPhone", true));
+  rows.push(row("صور شغلك", photos >= 2, photos + " / ٢", "proVerification", true));
+  rows.push(row("مرجعك", refs >= 1, refs + " / ١", "proVerification", true));
+  rows.push(row("تخصصك", !!pp.specialty, pp.specialty || "مش محدد", "proProfile", false));
+  rows.push(row("محفظتك", !!pp.wallet_number, pp.wallet_number ? "مسجلة" : "مش مسجلة", "proProfile", false));
+
+  const missing = rows.filter(r => r.indexOf('data-goto') > -1).length;
+  if (!missing) return "";
   return `<div class="card" style="border:2px solid var(--warn)">
-    <div class="between"><b>كمّل بياناتك عشان تشتغل</b><span class="pill warn">ناقص</span></div>
-    ${items.join('<div class="divider"></div>')}
-    <div class="divider"></div>
-    <div class="muted" style="font-size:12px">التخصص ورقم المحفظة بيتظبطوا من «ملف الصنايعي» تحت.</div>
-    <button class="primary" style="margin-top:8px" id="goProfile">روح لملفي</button>
+    <div class="between"><b>كمّل بياناتك عشان تشتغل</b><span class="pill warn">${arNum(missing)} ناقص</span></div>
+    <div style="margin-top:4px">${rows.join("")}</div>
+    <div class="muted" style="font-size:12px;margin-top:6px">اللي عليه ⛔ بيمنعك تشتغل، واللي عليه ⚠️ بيضيّق شغلك.</div>
   </div>`;
 }
 
@@ -2200,12 +2214,15 @@ async function loadPro() {
         : "";
     }
     if ($("proSetup")) {
-      $("proSetup").innerHTML = pp ? proSetupNotice(pp) : "";
-      const go = $("goProfile");
-      if (go) go.onclick = () => {
-        const el = $("proProfile");
-        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-      };
+      let ver = {};
+      try { ver = await rpc("rpc_my_verification"); } catch (e) {}
+      $("proSetup").innerHTML = pp ? proSetupNotice(pp, ver) : "";
+      $("proSetup").querySelectorAll("[data-goto]").forEach(btn => {
+        btn.onclick = () => {
+          const el = $(btn.dataset.goto);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+      });
     }
     if ($("pfGov")) {
       $("pfGov").onchange = () => fillDistricts($("pfGov"), $("pfDist"));
