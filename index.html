@@ -238,6 +238,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <button class="primary" id="submitReqBtn">إرسال الطلب للصنايعية</button>
       </div>
     </div>
+    <div id="custNotice"></div>
     <h2>طلباتي</h2>
     <div id="custOrders"></div>
     <div class="card" style="margin-top:14px">
@@ -379,7 +380,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.24 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.25 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -699,6 +700,10 @@ function showPush(on) {
 }
 async function refreshPushCard() {
   if (!ME || !pushSupported()) { $("pushCard").classList.add("hidden"); $("pushMini").classList.add("hidden"); return; }
+  // a customer is asked for notification permission only after her first request
+  if (ME.role === "customer" && !window.__CUST_HAS_REQ) {
+    $("pushCard").classList.add("hidden"); $("pushMini").classList.add("hidden"); return;
+  }
   const btn = $("pushBtn"), st = $("pushState");
   if (Notification.permission === "denied") {
     showPush(true);
@@ -708,7 +713,9 @@ async function refreshPushCard() {
   const sub = await currentPushSub();
   if (sub) { showPush(false); return; }
   showPush(true);
-  st.textContent = "مش مفعّلة — فعّلها عشان تعرف بالطلب أو العرض أول ما يجي.";
+  st.textContent = ME.role === "customer"
+    ? "فعّلي الإشعارات عشان تعرفي أول ما يجي عرض على طلبك."
+    : "مش مفعّلة — فعّلها عشان تعرف بالطلب أو العرض أول ما يجي.";
   btn.textContent = "فعّل الإشعارات"; btn.dataset.mode = "on";
 }
 async function pushOff() {
@@ -1048,6 +1055,8 @@ $("submitReqBtn").onclick = async () => {
       p_visit_slot: $("reqVisitSlot") ? $("reqVisitSlot").value : null
     });
     toast("تم إرسال الطلب ✓ الصنايعية هيشوفوه بعنوان مخفي");
+    window.__CUST_HAS_REQ = true;
+    try { await refreshPushCard(); } catch (e) {}
     $("reqDesc").value = ""; $("reqAddr").value = "";
     $("newReqForm").classList.add("hidden");
     await loadCustomer();
@@ -1103,6 +1112,27 @@ async function loadCustomer() {
     const offerById = {}; (ofRes.data || []).forEach(o => { offerById[o.id] = o; });
     const pendingByReq = {};
     (ofRes.data || []).forEach(o => { if (o.status === "pending") (pendingByReq[o.request_id] = pendingByReq[o.request_id] || []).push(o); });
+    window.__CUST_HAS_REQ = true;
+    const noticeBox = $("custNotice");
+    if (noticeBox) {
+      const latestOpen = reqs.find(r => ["matching", "offers_available"].includes(r.current_state));
+      const noOffersYet = latestOpen && !((pendingByReq[latestOpen.id] || []).length);
+      const ageMin = latestOpen ? (Date.now() - new Date(latestOpen.created_at).getTime()) / 60000 : 0;
+      if (latestOpen && noOffersYet && ageMin < 30) {
+        noticeBox.innerHTML = `<div class="card" style="border:1px solid var(--mint);padding:10px 12px">
+          <b style="font-size:14px">طلبك وصل ✓</b>
+          <div class="muted" style="font-size:12px;margin-top:4px">هيوصلك إشعار أول ما يجي عرض من فني في منطقتك. تقدر تقفل التطبيق وتفتحه وقت ما تحب.</div>
+        </div>`;
+      } else if (latestOpen && noOffersYet) {
+        noticeBox.innerHTML = `<div class="card" style="border:1px solid var(--warn);padding:10px 12px">
+          <b style="font-size:14px">لسه مفيش فني شايف الطلب</b>
+          <div class="muted" style="font-size:12px;margin-top:4px">لو مفيش فني متاح في التخصص ده في منطقتك، كلّمنا على واتساب وإحنا نرتّبها.</div>
+          <a class="ghost" href="https://wa.me/201211464380" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:8px 12px;border:1px solid var(--mint);border-radius:10px;color:var(--deep);font-weight:700;font-size:12px;text-decoration:none">كلّمنا على واتساب</a>
+        </div>`;
+      } else {
+        noticeBox.innerHTML = "";
+      }
+    }
     const bkIds = Object.values(bkByReq).map(b => b.id);
 
     const [payRes, qRes, photoHtml, threadMap] = await Promise.all([
