@@ -46,6 +46,7 @@ declare
     v_uid  uuid := auth.uid();
     v_role text := 'guest';
     v_last timestamptz;
+    v_last_role text;
 begin
     if p_visitor is null then
         raise exception 'VISITOR_REQUIRED' using errcode = '22023';
@@ -59,9 +60,12 @@ begin
     end if;
 
     -- one row per visitor per 10 minutes: a refresh is not a new visit, but a real
-    -- return later in the day is
-    select max(at) into v_last from public.app_visits where visitor_id = p_visitor;
-    if v_last is not null and v_last > now() - interval '10 minutes' then
+    -- return later in the day is. A change of role always gets its own row, so a guest
+    -- who signs in is recorded as the customer / technician / staff he actually is.
+    select at, role into v_last, v_last_role
+      from public.app_visits where visitor_id = p_visitor
+     order by at desc limit 1;
+    if v_last is not null and v_last > now() - interval '10 minutes' and v_last_role = v_role then
         return jsonb_build_object('logged', false, 'role', v_role);
     end if;
 
