@@ -322,7 +322,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.9 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.10 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -930,6 +930,7 @@ async function loadCustomer() {
         <div class="between"><div><b>${esc(r.category)}</b> <span class="pill">${esc(STATES[r.current_state] || r.current_state)}</span></div>
         <span class="muted">${esc(r.request_code)}</span></div>
         <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${r.payment_method === "cash" ? "نقدي" : "إلكتروني"}</div>
+        ${visitLine(r)}
         <div style="margin-top:6px">${esc(r.problem_description)}</div>`;
 
       const bk = bkByReq[r.id];
