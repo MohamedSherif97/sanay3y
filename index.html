@@ -218,20 +218,19 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <label>الاستعجال</label>
         <select id="reqUrgency"><option value="عادي">عادي (خلال 24 ساعة)</option><option value="عاجل">عاجل (نفس اليوم)</option><option value="طوارئ">طوارئ (خلال ساعتين)</option></select>
         <label>طريقة الدفع</label>
-        <select id="reqPay"><option value="cash">نقدي عند الإتمام</option><option value="card">إلكتروني (بطاقة / محفظة) — قريب</option></select>
-        <p class="muted" style="font-size:11px;margin-top:4px">الدفع الإلكتروني لسه مش مفعّل — الطلب بيتم كاش للفني دلوقتي.</p>
+        <select id="reqPay"><option value="cash">نقدي عند الإتمام</option></select>
         <label>العنوان التفصيلي</label>
         <input id="reqAddr" placeholder="شارع، رقم العمارة، الدور، الشقة" />
-        <label>يوم الزيارة</label>
+        <label>يوم الزيارة (اختياري)</label>
         <input id="reqVisitDate" type="date" dir="ltr" />
         <label>الميعاد اللي يناسبك</label>
         <select id="reqVisitSlot">
           <option value="٩ - ١١ ص">٩ - ١١ ص</option>
           <option value="١١ - ١ ظ">١١ - ١ ظ</option>
-          <option value="١ - ٣ م" selected>١ - ٣ م</option>
+          <option value="١ - ٣ م">١ - ٣ م</option>
           <option value="٣ - ٥ م">٣ - ٥ م</option>
           <option value="٥ - ٧ م">٥ - ٧ م</option>
-          <option value="في أقرب وقت">في أقرب وقت</option>
+          <option value="في أقرب وقت" selected>في أقرب وقت</option>
         </select>
         <label>وصف المشكلة</label>
         <textarea id="reqDesc" rows="3" placeholder="مثال: تسريب مياه أسفل حوض المطبخ ويحتاج معاينة"></textarea>
@@ -380,14 +379,14 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.23 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.24 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
   "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران","العجمي","المنتزه","سيدي بشر","كليوباترا","سبورتنج","محرم بك","العطارين","كرموز","الدخيلة","العصافرة","أبو قير","برج العرب"],
   "الشرقية": ["الزقازيق","بلبيس","منيا القمح","العاشر من رمضان","أبو حماد","أبو كبير","فاقوس","ههيا","ديرب نجم","كفر صقر","أولاد صقر","مشتول السوق","الإبراهيمية","القنايات","القرين","الحسينية","صان الحجر","الصالحية الجديدة","١٠ رمضان"]
 };
-const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"تبريد وتكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100},{n:"ألوميتال",fee:120} ];
+const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"تبريد وتكييف",fee:150},{n:"مش عارفة — فني يبص",fee:100},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100},{n:"ألوميتال",fee:120} ];
 const STATES = {
   draft:"مسودة", submitted:"تم الإرسال", matching:"جاري الترشيح", offers_available:"عروض متاحة",
   professional_selected:"تم اختيار الصنايعي", booking_pending:"جاري تأكيد الحجز", inspection_scheduled:"معاينة مجدولة",
@@ -1789,7 +1788,7 @@ function visitLine(r) {
     try { day = new Date(d + "T00:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "2-digit", month: "2-digit" }); }
     catch (e) { day = d; }
   }
-  return `<div class="kv"><span>الزيارة</span><b>${esc(day)}${sl ? " · " + esc(sl) : ""}</b></div>`;
+  return `<div class="kv"><span>الزيارة</span><b>${esc(day)}${day && sl ? " · " : ""}${esc(sl || "")}</b></div>`;
 }
 
 function refConfirmLink(token) { return location.origin + location.pathname + "?ref_confirm=" + encodeURIComponent(token); }
@@ -2101,7 +2100,7 @@ async function loadPro() {
           <button class="ghost" data-offer="${r.id}">قدّم عرض</button>
           <button class="small danger" data-decline="${r.id}">رفض</button>
         </div>` : (verified ? "" : `<div class="muted" style="margin-top:8px">تقديم العروض يفتح بعد ما الإدارة توثّق حسابك.</div>`)}
-      </div>`).join("") : `<div class="card empty">لا طلبات متاحة الآن.</div>`;
+      </div>`).join("") : `<div class="card empty">${pp && !pp.specialty ? "مفيش طلبات في محافظتك دلوقتي — حدّد تخصصك عشان يوصلك اللي يناسبك أول ما ينزل." : "مفيش طلبات في تخصصك دلوقتي — بنحدّث كل ٢٠ ثانية."}</div>`;
 
     const bkIds = (jobs || []).map(j => j.booking_id);
     const [threadMap, photoMap, proReviews] = await Promise.all([threadHtmlMap(bkIds), photoHtmlMap(bkIds), myReviewMap()]);
