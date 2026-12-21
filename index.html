@@ -362,7 +362,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.13 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.14 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -381,7 +381,10 @@ const STATES = {
 };
 const CANCELABLE = ["draft","submitted","matching","offers_available","professional_selected","booking_pending","inspection_scheduled","inspection_confirmed","inspection_completed","quotation_submitted","payment_pending","work_scheduled"];
 const VERIF = { incomplete:"ناقص البيانات", under_review:"قيد التوثيق", verified:"موثق", rejected:"مرفوض", resubmission_required:"محتاج يبعت تاني" };
-const db = (typeof supabase !== "undefined") ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, storageKey: "sanay3y-auth" } }) : null;
+// detectSessionInUrl must stay false: the library would swallow the recovery
+// link's tokens on load and drop the user straight into the app. We read them
+// ourselves in handleRecovery() and stop on the "new password" screen.
+const db = (typeof supabase !== "undefined") ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, storageKey: "sanay3y-auth", detectSessionInUrl: false } }) : null;
 let ME = null;
 let REFRESH = null;
 function startRefresh() {
@@ -787,14 +790,20 @@ async function handleRecovery() {
     else renderNewPassword(null);
     return true;
   }
-  if (hash.get("access_token") && (hash.get("type") === "recovery")) {
-    showResetScreen();
+  if (hash.get("access_token")) {
+    const isRecovery = (type === "recovery");
+    if (isRecovery) showResetScreen();
     const { data, error } = await db.auth.setSession({
       access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token") || ""
     });
-    if (error || !data || !data.session) renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد.");
-    else renderNewPassword(null);
-    return true;
+    const ok = !error && data && data.session;
+    if (isRecovery) {
+      if (!ok) renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد.");
+      else renderNewPassword(null);
+      return true;
+    }
+    // a non-recovery link (magic link): let the normal boot continue
+    return !ok ? (showResetScreen(), renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد."), true) : false;
   }
   return false;
 }
