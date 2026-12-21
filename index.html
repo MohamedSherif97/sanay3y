@@ -215,6 +215,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
     <div class="card" style="border:2px solid var(--warn)">
       <h2 style="margin:0 0 6px">فعّل الإشعارات عشان يوصلك الشغل</h2>
       <div class="muted" style="font-size:13px;line-height:1.7">من غير الإشعارات مش هيوصلك أي طلب — الطلبات بتنزل على طول وبتمشي على فني تاني في نفس اللحظة.</div>
+      <div id="notifGateIos" class="hidden" style="margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:9px 11px">
+        <b style="font-size:13px">على الآيفون: ضيف التطبيق للشاشة الرئيسية الأول</b>
+        <div class="muted" style="font-size:12px;line-height:1.7;margin-top:4px">
+          ١. افتح الصفحة في سفاري. ٢. دوس زرار المشاركة (المربع اللي فوقه سهم). ٣. اختار «إضافة إلى الشاشة الرئيسية». ٤. افتح التطبيق من الأيقونة اللي ظهرت، وبعدها فعّل الإشعارات من هنا.
+        </div>
+      </div>
       <button class="primary" id="notifGateBtn" style="width:100%;margin-top:12px;font-size:16px;padding:14px">فعّل الإشعارات</button>
       <div id="notifGateHelp" class="hidden" style="margin-top:10px">
         <div class="muted" style="font-size:13px;line-height:1.7">
@@ -412,7 +418,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.35 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.36 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -805,9 +811,16 @@ async function pushSubscribed() {
   const sub = await currentPushSub();
   return !!sub;
 }
+function isIosNotInstalled() {
+  const ua = navigator.userAgent || "";
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  return ios && !standalone;
+}
 async function showNotifGate() {
   const sec = $("notifGate");
   if (!sec) return;
+  if ($("notifGateIos")) $("notifGateIos").classList.toggle("hidden", !isIosNotInstalled());
   ["customerScreen","proScreen","staffScreen","authScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   sec.classList.remove("hidden");
   $("notifGateHelp").classList.add("hidden");
