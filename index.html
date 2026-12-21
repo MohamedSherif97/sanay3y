@@ -145,6 +145,13 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <input id="loginPass" type="password" dir="ltr" autocomplete="current-password" />
         <div style="height:10px"></div>
         <button class="primary" id="loginBtn">دخول</button>
+        <button class="ghost" id="forgotBtn" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button>
+        <div id="forgotPane" class="hidden" style="margin-top:8px">
+          <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب إيميلك وهنبعتلك لينك تعمل بيه باسورد جديد.</div>
+          <input id="forgotEmail" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email" />
+          <button class="primary" id="sendResetBtn" style="width:100%;margin-top:8px">ابعتلي لينك</button>
+          <div class="muted" id="forgotNote" style="font-size:11px;margin-top:6px"></div>
+        </div>
         <div class="divider"></div>
         </div>
       </div>
@@ -177,7 +184,11 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <p class="muted" id="signupNote" style="margin-top:8px">الحساب الواحد يفتح تجربة واحدة: العميل يشوف طلباته، والصنايعي يشوف شغله وأرباحه.</p>
       </div>
     </div>
-    <p class="muted" style="text-align:center">الدفع في هذه النسخة تجريبي بالكامل — لا توجد بوابة دفع ولا أموال حقيقية.</p>
+  </section>
+
+  <!-- ============ PASSWORD RESET (public) ============ -->
+  <section id="resetScreen" class="hidden">
+    <div class="card" id="resetCard"><div class="muted">لحظة…</div></div>
   </section>
 
   <!-- ============ REFERENCE CONFIRM (public, no login) ============ -->
@@ -335,7 +346,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.11 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.12 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -563,6 +574,25 @@ async function signIn(email, pass) {
   if (error) throw new Error(error.message);
   await boot();
 }
+$("forgotBtn").onclick = () => {
+  const pane = $("forgotPane");
+  pane.classList.toggle("hidden");
+  const fe = $("forgotEmail");
+  if (fe && !fe.value) fe.value = $("loginEmail").value || "";
+};
+$("sendResetBtn").onclick = async () => {
+  const email = ($("forgotEmail").value || "").trim();
+  const note = $("forgotNote");
+  if (!email || !/.+@.+\..+/.test(email)) { note.textContent = "اكتب إيميل صحيح الأول."; return; }
+  const btn = $("sendResetBtn"); btn.disabled = true; note.textContent = "بيبعت…";
+  try {
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: APP_URL });
+    note.textContent = error
+      ? humanErr(error.message)
+      : "لو الإيميل ده مسجل عندنا، اللينك في الطريق. بص في الوارد والسبام كمان.";
+  } catch (e) { note.textContent = humanErr(e.message || String(e)); }
+  btn.disabled = false;
+};
 $("loginBtn").onclick = async () => {
   const email = $("loginEmail").value.trim();
   const pass = $("loginPass").value;
@@ -685,8 +715,77 @@ function showFatal(msg) {
   if (b) b.onclick = () => location.reload();
 }
 
+const APP_URL = location.origin + location.pathname;
+
+function showResetScreen() {
+  ["authScreen", "customerScreen", "proScreen", "staffScreen", "refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["pushCard", "pushMini", "logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  $("whoami").textContent = "باسورد جديد";
+  $("resetScreen").classList.remove("hidden");
+}
+
+function renderNewPassword(problem) {
+  const card = $("resetCard");
+  if (problem) {
+    card.innerHTML = `<h2>اللينك مش شغال</h2>
+      <p class="muted">${esc(problem)}</p>
+      <button class="primary" id="resetBack" style="width:100%;margin-top:8px">اطلب لينك جديد</button>`;
+    $("resetBack").onclick = () => { history.replaceState(null, "", APP_URL); location.reload(); };
+    return;
+  }
+  card.innerHTML = `<h2>اكتب باسورد جديد</h2>
+    <p class="muted" style="margin:0 0 8px">٦ حروف على الأقل. اكتبه مرتين عشان نتأكد.</p>
+    <label>الباسورد الجديد</label>
+    <input id="newPass1" type="password" dir="ltr" autocomplete="new-password" />
+    <label>تأكيد الباسورد</label>
+    <input id="newPass2" type="password" dir="ltr" autocomplete="new-password" />
+    <div class="muted" id="newPassNote" style="font-size:11px;margin-top:6px"></div>
+    <button class="primary" id="savePassBtn" style="width:100%;margin-top:8px">احفظ الباسورد وادخل</button>`;
+  $("savePassBtn").onclick = async () => {
+    const a = $("newPass1").value, b = $("newPass2").value, note = $("newPassNote");
+    if (a.length < 6) { note.textContent = "الباسورد قصير — ٦ حروف على الأقل."; return; }
+    if (a !== b) { note.textContent = "الباسوردين مش زي بعض."; return; }
+    const btn = $("savePassBtn"); btn.disabled = true; note.textContent = "بيتحفظ…";
+    const { error } = await db.auth.updateUser({ password: a });
+    btn.disabled = false;
+    if (error) { note.textContent = humanErr(error.message); return; }
+    toast("الباسورد اتغير ✓");
+    history.replaceState(null, "", APP_URL);
+    $("resetScreen").classList.add("hidden");
+    await boot();
+  };
+}
+
+async function handleRecovery() {
+  const hash = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+  const qs = new URLSearchParams(location.search);
+  const errDesc = hash.get("error_description") || qs.get("error_description");
+  if (errDesc) { showResetScreen(); renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد."); return true; }
+
+  const tokenHash = qs.get("token_hash");
+  const type = qs.get("type") || hash.get("type");
+  if (tokenHash) {
+    showResetScreen();
+    const { error } = await db.auth.verifyOtp({ token_hash: tokenHash, type: type || "recovery" });
+    if (error) renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد.");
+    else renderNewPassword(null);
+    return true;
+  }
+  if (hash.get("access_token") && (hash.get("type") === "recovery")) {
+    showResetScreen();
+    const { data, error } = await db.auth.setSession({
+      access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token") || ""
+    });
+    if (error || !data || !data.session) renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد.");
+    else renderNewPassword(null);
+    return true;
+  }
+  return false;
+}
+
 async function boot() {
   if (!db) { showFatal("ملف الاتصال بالسيرفر ماجاش مع الصفحة."); return; }
+  if (await handleRecovery()) return;
   const refToken = new URLSearchParams(location.search).get("ref_confirm");
   if (refToken) { await showRefConfirm(refToken); return; }
   const { data: { session } } = await db.auth.getSession();
@@ -1009,6 +1108,7 @@ async function loadCustomer() {
             <div class="kv"><span>مستحقة للصنايعي عن زيارة الموقع</span><b class="money">${egp(feeDue)}</b></div>
             <p class="muted">بتتحول للصنايعي بالكامل، وبتتخصم من قيمة التنفيذ لو وافقت على العرض.</p>
             <div class="row">
+              <div class="muted" style="font-size:11px;margin-bottom:6px">الدفع بيتم على محفظة الصنايعي أو كاش بإيده، والتطبيق بيسجل الدفعة ورقم العملية — مش بوابة دفع.</div>
               <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="cash">دفعت نقدي للصنايعي</button>
             </div>`;
         } else if (feePaid) {
