@@ -37,7 +37,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
     --deep:#064E3B; --mint:#10B981; --soft:#D1FAE5; --ink:#0F172A; --muted:#64748B;
     --bg:#F8FAFC; --card:#FFFFFF; --line:#E2E8F0; --warn:#B45309; --danger:#B91C1C;
   }
-  html{scroll-padding-top:86px}
+  html{scroll-padding-top:104px}
+  #custOrders .card,#proBoard .card,#proJobsList .card{scroll-margin-top:104px}
   html.dark{
     --deep:#10B981; --mint:#10B981; --soft:#064E3B; --ink:#E2E8F0; --muted:#94A3B8;
     --bg:#0B1115; --card:#111A21; --line:#1F2A33; --warn:#F59E0B; --danger:#F87171;
@@ -47,13 +48,13 @@ window.addEventListener('beforeinstallprompt', function (e) {
   header{position:sticky;top:0;z-index:1000;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(15,23,42,.06)}
   /* Cairo's dots merge below 12px on a phone: keep tiny notes readable */
   .muted{-webkit-font-smoothing:antialiased}
-  .muted[style*="font-size:11px"]{font-size:12px !important;font-weight:600;letter-spacing:.2px}
+  .muted[style*="font-size:12px"]{font-weight:600;letter-spacing:.2px}
   .wrap{max-width:720px;margin:0 auto;padding:0 14px}
   .bar{display:flex;align-items:center;gap:10px;padding:10px 0}
   .logo{width:38px;height:38px;border-radius:11px;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px}
   html.dark .logo{color:#04120c}
   .brand{font-weight:800;font-size:17px;color:var(--deep);line-height:1.2}
-  .sub{font-size:11px;color:var(--muted)}
+  .sub{font-size:12px;color:var(--muted)}
   .spacer{flex:1}
   .iconbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
   main{padding:14px 0 40px}
@@ -70,7 +71,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
   button.ghost{padding:10px 12px;border:1px solid var(--mint);border-radius:11px;background:transparent;color:var(--deep);font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
   button.small{padding:7px 10px;font-size:12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-weight:700;cursor:pointer}
   button.danger{border-color:var(--danger);color:var(--danger)}
-  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:var(--soft);color:var(--deep)}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft);color:var(--deep)}
   html.dark .pill{color:#CFFAEA}
   .pill.grey{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
   .pill.warn{background:#FEF3C7;color:#92400E}
@@ -78,7 +79,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
   .cats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
   .cat{padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--card);text-align:right;font-family:inherit;cursor:pointer;color:var(--ink)}
   .cat b{display:block;font-size:14px}
-  .cat span{font-size:11px;color:var(--muted)}
+  .cat span{font-size:12px;color:var(--muted)}
   .kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
   .kv b{font-weight:700}
   .filebtn{position:relative;display:inline-block;overflow:hidden;border:1px solid var(--deep);background:#fff;color:var(--deep);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;text-align:center}
@@ -100,7 +101,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
     .iconbtn{padding:7px 9px}
     #installBtn{font-size:11.5px}
   }
-  .status{font-size:11px;font-weight:700;color:var(--mint)}
+  .status{font-size:12px;font-weight:700;color:var(--mint)}
   .status.off{color:var(--danger)}
   .tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:12px;border:1px solid var(--line)}
   .tabs button{flex:1;padding:8px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}
@@ -154,14 +155,14 @@ window.addEventListener('beforeinstallprompt', function (e) {
           <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب رقمك اللي طلبت بيه، لو الحساب محفوظ على الجهاز ده هيدخل على طول.</div>
           <input id="phoneLoginInput" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
           <button class="primary" id="phoneLoginGo" style="width:100%;margin-top:8px">دخول</button>
-          <div class="muted" id="phoneLoginNote" style="font-size:11px;margin-top:6px"></div>
+          <div class="muted" id="phoneLoginNote" style="font-size:12px;margin-top:6px"></div>
         </div>
         <button class="ghost" id="forgotBtn" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button>
         <div id="forgotPane" class="hidden" style="margin-top:8px">
           <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب إيميلك وهنبعتلك لينك تعمل بيه باسورد جديد.</div>
           <input id="forgotEmail" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email" />
           <button class="primary" id="sendResetBtn" style="width:100%;margin-top:8px">ابعتلي لينك</button>
-          <div class="muted" id="forgotNote" style="font-size:11px;margin-top:6px"></div>
+          <div class="muted" id="forgotNote" style="font-size:12px;margin-top:6px"></div>
         </div>
         <div class="divider"></div>
         </div>
@@ -184,7 +185,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <div id="suRefWrap" class="hidden">
           <label>مين جابك؟ (اختياري)</label>
           <input id="suRef" placeholder="كود الفني أو اللينك اللي وصلك منه" />
-          <div class="muted" id="suRefNote" style="font-size:11px"></div>
+          <div class="muted" id="suRefNote" style="font-size:12px"></div>
         </div>
         <div id="suAuthFields">
           <label>البريد الإلكتروني</label>
@@ -225,7 +226,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <div class="divider"></div>
       <h3>اطلب خدمة</h3>
       <div class="cats" id="catGrid"></div>
-      <div class="muted" id="catFeeNote" style="font-size:11px;margin-top:6px"></div>
+      <div class="muted" id="catFeeNote" style="font-size:12px;margin-top:6px"></div>
       <div id="newReqForm" class="hidden">
         <label>الخدمة</label>
         <select id="reqCat"></select>
@@ -311,7 +312,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <button class="small" id="monRefresh">تحديث</button>
       </div>
       <div id="monTiles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"></div>
-      <div class="muted" id="monTestNote" style="display:none;font-size:11px;line-height:1.5;margin-top:7px;color:var(--warn)"></div>
+      <div class="muted" id="monTestNote" style="display:none;font-size:12px;line-height:1.5;margin-top:7px;color:var(--warn)"></div>
       <div class="divider"></div>
       <div class="between"><div class="muted">الدخول آخر ٧ أيام</div><div class="muted" id="monDaysNote"></div></div>
       <div id="monBars" style="display:flex;gap:6px;align-items:flex-end;height:62px;margin-top:8px"></div>
@@ -394,7 +395,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.31 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.32 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -866,7 +867,7 @@ function renderNewPassword(problem) {
     <input id="newPass1" type="password" dir="ltr" autocomplete="new-password" />
     <label>تأكيد الباسورد</label>
     <input id="newPass2" type="password" dir="ltr" autocomplete="new-password" />
-    <div class="muted" id="newPassNote" style="font-size:11px;margin-top:6px"></div>
+    <div class="muted" id="newPassNote" style="font-size:12px;margin-top:6px"></div>
     <button class="primary" id="savePassBtn" style="width:100%;margin-top:8px">احفظ الباسورد وادخل</button>`;
   $("savePassBtn").onclick = async () => {
     const a = $("newPass1").value, b = $("newPass2").value, note = $("newPassNote");
@@ -1261,7 +1262,7 @@ async function loadCustomer() {
             ${hasAddr ? `<div class="muted">المسجل: ${esc(r.full_address)}</div>` : `<div class="muted" style="color:var(--warn)">اكتبي العنوان عشان الفني يعرف يوصل.</div>`}
             <input id="addr-${r.id}" placeholder="شارع، رقم العمارة، الدور، الشقة" value="${esc(r.full_address || "")}" />
             <button class="ghost" style="width:100%;margin-top:8px" data-saveaddr="${r.id}">احفظي العنوان للفني</button>
-            <div class="muted" style="font-size:11px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>`;
+            <div class="muted" style="font-size:12px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>`;
         }
         // inspection fee: its own captured payment, so the technician is paid for the trip
         let feeDue = null;
@@ -1273,7 +1274,7 @@ async function loadCustomer() {
             <div class="kv"><span>مستحقة للصنايعي عن زيارة الموقع</span><b class="money">${egp(feeDue)}</b></div>
             <p class="muted">بتتحول للصنايعي بالكامل، وبتتخصم من قيمة التنفيذ لو وافقت على العرض.</p>
             <div class="row">
-              <div class="muted" style="font-size:11px;margin-bottom:6px">الدفع بيتم على محفظة الصنايعي أو كاش بإيده، والتطبيق بيسجل الدفعة ورقم العملية — مش بوابة دفع.</div>
+              <div class="muted" style="font-size:12px;margin-bottom:6px">الدفع بيتم على محفظة الصنايعي أو كاش بإيده، والتطبيق بيسجل الدفعة ورقم العملية — مش بوابة دفع.</div>
               <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="cash">دفعت نقدي للصنايعي</button>
             </div>`;
         } else if (feePaid) {
@@ -1332,7 +1333,7 @@ async function loadCustomer() {
       if (CANCELABLE.includes(r.current_state)) {
         html += `<div class="divider"></div>
           <input id="creason-${r.id}" class="hidden" placeholder="سبب الإلغاء (اختياري)" style="margin-bottom:6px" />
-          <div class="muted" style="font-size:11px;margin-bottom:6px">الإلغاء مجاني لحد ما الفني يوصل، ورسوم المعاينة بترجع لك. بعد وصول الفني الرسوم مش بترجع لأن الزيارة حصلت.</div>
+          <div class="muted" style="font-size:12px;margin-bottom:6px">الإلغاء مجاني لحد ما الفني يوصل، ورسوم المعاينة بترجع لك. بعد وصول الفني الرسوم مش بترجع لأن الزيارة حصلت.</div>
           <button class="small danger" style="width:100%" data-cancel="${r.id}">إلغاء الطلب</button>`;
       } else if (r.current_state === "cancelled") {
         html += `<div class="divider"></div><div class="muted">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
@@ -1492,7 +1493,7 @@ function renderMonitor(d) {
         <span class="pill ${r.role === "staff" ? "" : "grey"}">${MON_ROLE[r.role] || esc(r.role)}</span>
         <span class="muted">${esc(r.device || "—")} · ${esc(r.os || "—")} · ${esc(r.browser || "—")}</span>
       </span>
-      <b style="font-size:11px;white-space:nowrap">${timeAgo(r.at)}</b>
+      <b style="font-size:12px;white-space:nowrap">${timeAgo(r.at)}</b>
     </div>`).join("") : `<div class="empty">مفيش دخول متسجل لسه.</div>`;
 }
 async function loadMonitor() {
@@ -1614,7 +1615,7 @@ async function loadStaff() {
       const alerts = await rpc("rpc_staff_alerts");
       $("staffAlerts").innerHTML = (alerts || []).length ? alerts.map(a => `
         <div class="card" style="border:1px solid var(--warn)">
-          <div class="between"><b>${esc(a.title)}</b><span class="muted" style="font-size:11px">${esc(a.request_code || "")}</span></div>
+          <div class="between"><b>${esc(a.title)}</b><span class="muted" style="font-size:12px">${esc(a.request_code || "")}</span></div>
           <div class="muted" style="font-size:12px">${esc(a.body || "")}</div>
           <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-ackalert="${a.id}">تم الاطلاع</button></div>
         </div>`).join("") : "";
@@ -1659,8 +1660,8 @@ async function loadStaff() {
       $("codesCount").textContent = list.length ? arNum(list.length) + " كود" : "مفيش";
       $("staffCodes").innerHTML = list.length ? list.map(c => `
         <div class="between" style="padding:6px 0;border-bottom:1px solid var(--line)">
-          <div><b dir="ltr" style="font-size:16px">${esc(c.code)}</b><div class="muted" style="font-size:11px">${esc(c.full_name || "")} · <span dir="ltr">${esc(c.phone || "")}</span></div></div>
-          <div class="muted" style="font-size:11px">${esc((c.created_at || "").slice(11, 16))} · ${c.verified ? "متأكد ✓" : "مستني"}</div>
+          <div><b dir="ltr" style="font-size:16px">${esc(c.code)}</b><div class="muted" style="font-size:12px">${esc(c.full_name || "")} · <span dir="ltr">${esc(c.phone || "")}</span></div></div>
+          <div class="muted" style="font-size:12px">${esc((c.created_at || "").slice(11, 16))} · ${c.verified ? "متأكد ✓" : "مستني"}</div>
         </div>`).join("") : `<div class="muted">مفيش أكواد لسه.</div>`;
     } catch (e) { $("codesCount").textContent = "—"; }
 
@@ -1699,7 +1700,7 @@ async function loadStaff() {
         <div class="kv"><span>الصنايعي</span><b>${esc(d.professional_name || "")}</b></div>
         <div class="kv"><span>عرض السعر</span><b>${egp(d.quote_total)} (عمولة ${egp(d.quote_commission)})</b></div>
         <div class="kv"><span>المدفوعات</span><b>${esc(pays)}</b></div>
-        <div class="kv"><span>الدفتر</span><b style="font-size:11px">${esc(led)}</b></div>
+        <div class="kv"><span>الدفتر</span><b style="font-size:12px">${esc(led)}</b></div>
         <div class="divider"></div>
         <div class="muted">شكوى العميل: ${esc(d.reason)}</div>
         ${d.outcome_note ? `<div class="muted">قرار الإدارة: ${esc(d.outcome_note)}</div>` : ""}
@@ -1865,7 +1866,7 @@ function proProfileCard(pp, verified) {
       <option value="" ${!pp.specialty ? "selected" : ""}>كل التخصصات</option>
       ${PRO_SPECIALTIES.map(c => `<option value="${c.n}" ${pp.specialty === c.n ? "selected" : ""}>${c.n}</option>`).join("")}
     </select>
-    <div class="muted" style="font-size:11px;margin-top:4px">اختار تخصصك عشان تشوف طلباته بس في محافظتك. «كل التخصصات» معناها هتشوف كل الطلبات.</div>
+    <div class="muted" style="font-size:12px;margin-top:4px">اختار تخصصك عشان تشوف طلباته بس في محافظتك. «كل التخصصات» معناها هتشوف كل الطلبات.</div>
     <label class="row" style="align-items:center;gap:8px;margin-top:8px">
       <input type="checkbox" id="pfAvail" ${pp.is_available ? "checked" : ""} style="width:auto" />
       <span>متاح لاستقبال طلبات جديدة</span>
@@ -1895,7 +1896,7 @@ async function loadProPhone() {
         <button class="primary" style="flex:1" id="sendPhoneCode">ابعت الكود على واتساب</button>
         <button class="ghost" id="copyPhoneCode">انسخ الكود</button>
       </div>
-      <div class="muted" style="font-size:11px;margin-top:6px">مستني التأكيد؟ الإدارة بتأكده بضغطة أول ما توصلها الرسالة. <button class="small" id="newPhoneCode" style="margin-right:4px">كود جديد</button></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">مستني التأكيد؟ الإدارة بتأكده بضغطة أول ما توصلها الرسالة. <button class="small" id="newPhoneCode" style="margin-right:4px">كود جديد</button></div>
     </div>`;
   $("sendPhoneCode").onclick = () => window.open(wa, "_blank");
   $("copyPhoneCode").onclick = async () => {
@@ -1958,7 +1959,7 @@ async function loadProVerification() {
       <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px">
         <div style="height:100%;width:${pct}%;background:var(--mint);transition:width .2s"></div>
       </div>
-      <div class="muted" style="font-size:11px;margin-top:4px">${arNum(doneSteps)} من ٣ خطوات البيانات${status === "verified" ? " · مكتمل ✓" : ""}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px">${arNum(doneSteps)} من ٣ خطوات البيانات${status === "verified" ? " · مكتمل ✓" : ""}</div>
 
       <div class="divider"></div>
       <h3>${stepMark(photos.length >= 2)} الخطوة ١ — ارفع صورتين شغل (${arNum(photos.length)}/٢)</h3>
@@ -1973,7 +1974,7 @@ async function loadProVerification() {
       <div class="divider"></div>
       <h3>${stepMark(refs.length >= 2)} الخطوة ٢ — ضيف رقم عميل واحد قدامك (${arNum(refs.length)}/١)</h3>
       <p class="muted" style="margin:2px 0 6px">عميل اشتغلتله قبل كده، وممكن نتصل بيه نتأكد.</p>
-      ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)} ${r.confirmed ? '<span class="pill" style="font-size:10px">متأكد ✓</span>' : (r.rejected ? '<span class="pill warn" style="font-size:10px">مرفوض</span>' : '<span class="pill warn" style="font-size:10px">مستني تأكيده</span>')}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>${!r.confirmed && !r.rejected && r.token ? `<a class="ghost" style="display:block;text-align:center;text-decoration:none;padding:8px;margin:4px 0 8px" target="_blank" rel="noopener" href="${waRefLink(r)}">ابعت اللينك للمرجع على واتساب</a>` : ""}${r.rejected && r.rejected_reason ? `<div class="muted" style="font-size:11px">السبب: ${esc(r.rejected_reason)}</div>` : ""}`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
+      ${refs.map(r => `<div class="kv"><span>${esc(r.full_name)} ${r.confirmed ? '<span class="pill" style="font-size:10px">متأكد ✓</span>' : (r.rejected ? '<span class="pill warn" style="font-size:10px">مرفوض</span>' : '<span class="pill warn" style="font-size:10px">مستني تأكيده</span>')}</span><span><b dir="ltr">${esc(r.phone)}</b> <button class="small danger" data-delref="${r.id}">حذف</button></span></div>${!r.confirmed && !r.rejected && r.token ? `<a class="ghost" style="display:block;text-align:center;text-decoration:none;padding:8px;margin:4px 0 8px" target="_blank" rel="noopener" href="${waRefLink(r)}">ابعت اللينك للمرجع على واتساب</a>` : ""}${r.rejected && r.rejected_reason ? `<div class="muted" style="font-size:12px">السبب: ${esc(r.rejected_reason)}</div>` : ""}`).join("") || `<div class="muted">مفيش مرجعين لسه</div>`}
       ${refs.length < 1 ? `
         <label style="margin-top:8px">اسم المرجع رقم ${arNum(refs.length + 1)} من ١</label><input id="refName" placeholder="مثال: أ. سامي — عميل سابق" />
         <label>رقم الموبايل</label><input id="refPhone" dir="ltr" placeholder="01xxxxxxxxx" />
@@ -2044,12 +2045,12 @@ async function loadProInvite() {
       ${d.invited_verified >= 1
         ? (window.__PRO_VERIFIED
             ? `<div style="margin-top:8px"><span class="pill" style="background:var(--soft);color:var(--deep)">فني موثوق ✓</span></div>`
-            : `<div class="muted" style="margin-top:8px;font-size:11px">شارة «فني موثوق» هتتفعّل لما حسابك يتوثّق.</div>`)
+            : `<div class="muted" style="margin-top:8px;font-size:12px">شارة «فني موثوق» هتتفعّل لما حسابك يتوثّق.</div>`)
         : ""}
       <div class="kv"><span>إنت جبت</span><b>${count}</b></div>
       <div class="kv"><span>منهم اتوثّق</span><b>${d.invited_verified === 0 ? "ولا واحد" : (d.invited_verified === 1 ? "فني واحد" : arNum(d.invited_verified) + " فنيين")}</b></div>
       <div class="kv"><span>مكافآت اتحسبتلك</span><b>${arNum(Number(d.earned_egp || 0))} ج.م${d.rewards_count ? " (" + arNum(d.rewards_count) + ")" : ""}</b></div>
-      ${Number(d.waiting_count || 0) > 0 ? `<div class="muted" style="margin-top:4px;font-size:11px">${arNum(d.waiting_count)} فني مستني أول شغل — أول ما يخلّص، ${arNum(d.reward_egp || 50)} ج.م تتحسبلك.</div>` : ""}
+      ${Number(d.waiting_count || 0) > 0 ? `<div class="muted" style="margin-top:4px;font-size:12px">${arNum(d.waiting_count)} فني مستني أول شغل — أول ما يخلّص، ${arNum(d.reward_egp || 50)} ج.م تتحسبلك.</div>` : ""}
       <div class="row" style="margin-top:8px">
         <button class="primary" id="shareCodeBtn">شارك الكود على واتساب</button>
         <button class="ghost" id="copyCodeBtn">انسخ الكود</button>
@@ -2084,7 +2085,7 @@ async function loadProDues() {
       <div class="muted" style="font-weight:700">حوّل على أرقام محمد شريف</div>
       <div class="kv"><span>فودافون كاش</span><b dir="ltr">01061059815</b></div>
       <div class="kv"><span>إنستاباي / أورانج كاش</span><b dir="ltr">01211464380</b></div>
-      <div class="muted" style="font-size:11px">الاسم على الحسابين: محمد شريف</div>
+      <div class="muted" style="font-size:12px">الاسم على الحسابين: محمد شريف</div>
       <div class="row" style="margin-top:8px;gap:6px">
         <select id="claimMethod" style="width:auto">
           <option value="vodafone_cash">فودافون كاش</option>
@@ -2093,7 +2094,7 @@ async function loadProDues() {
         <input id="claimRef" dir="ltr" placeholder="رقم العملية" style="width:130px" />
       </div>
       <button class="primary" id="claimBtn" style="width:100%;margin-top:8px">حوّلت ${egp(owed)}</button>
-      <div class="muted" id="claimNote" style="font-size:11px;margin-top:6px">${Number(d.pending_claims || 0) > 0 ? "عندك تحويل مستني تأكيد الإدارة." : "بعد التحويل دوس «حوّلت» والإدارة بتأكد."}</div>`
+      <div class="muted" id="claimNote" style="font-size:12px;margin-top:6px">${Number(d.pending_claims || 0) > 0 ? "عندك تحويل مستني تأكيد الإدارة." : "بعد التحويل دوس «حوّلت» والإدارة بتأكد."}</div>`
       : `<p class="muted" style="margin:8px 0 0">مفيش عليك حاجة دلوقتي.</p>`}
       <div class="divider"></div>
       <h3>محفظتك (عشان العميل يحوّل عليها)</h3>
