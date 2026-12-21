@@ -167,7 +167,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <label>رقم الموبايل</label>
         <input id="suPhone" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
         <label>المحافظة</label>
-        <select id="suGov"><option value="">اختار المحافظة</option><option>القاهرة</option><option>الإسكندرية</option></select>
+        <select id="suGov"><option value="">اختار المحافظة</option><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
         <label>المنطقة</label>
         <select id="suDistrict"><option value="">اختار المنطقة</option></select>
         <div id="suRefWrap" class="hidden">
@@ -201,9 +201,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
     <div class="card">
       <div class="between">
         <div>
-          <div class="muted">نطاق الخدمة (القاهرة والإسكندرية)</div>
+          <div class="muted">نطاق الخدمة (القاهرة والإسكندرية والشرقية)</div>
           <div class="row" style="gap:6px;margin-top:4px">
-            <select id="cGov" style="width:auto"><option>القاهرة</option><option>الإسكندرية</option></select>
+            <select id="cGov" style="width:auto"><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
             <select id="cDistrict" style="width:auto"></select>
           </div>
         </div>
@@ -362,11 +362,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.15 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.16 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
-  "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران","العجمي","المنتزه","سيدي بشر","كليوباترا","سبورتنج","محرم بك","العطارين","كرموز","الدخيلة","العصافرة","أبو قير","برج العرب"]
+  "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران","العجمي","المنتزه","سيدي بشر","كليوباترا","سبورتنج","محرم بك","العطارين","كرموز","الدخيلة","العصافرة","أبو قير","برج العرب"],
+  "الشرقية": ["الزقازيق","بلبيس","منيا القمح","العاشر من رمضان","أبو حماد","أبو كبير","فاقوس","ههيا","ديرب نجم","كفر صقر","أولاد صقر","مشتول السوق","الإبراهيمية","القنايات","القرين","الحسينية","صان الحجر","الصالحية الجديدة","١٠ رمضان"]
 };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100},{n:"ألوميتال",fee:120} ];
 const STATES = {
