@@ -269,6 +269,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
       </div>
     </div>
 
+    <div id="proSetup"></div>
+
     <div id="proPhone"></div>
 
     <div id="proVerification"></div>
@@ -377,7 +379,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.21 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.22 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1689,6 +1691,24 @@ async function onStaffAction(e) {
 }
 
 /* ================= professional ================= */
+function proSetupNotice(pp) {
+  const noSpec = !pp.specialty;
+  const noWallet = !pp.wallet_number;
+  if (!noSpec && !noWallet) return "";
+  const items = [];
+  if (noSpec) items.push(`<div class="kv"><span>التخصص</span><b>مش محدد</b></div>
+      <div class="muted" style="font-size:12px;margin-top:2px">من غير تخصص مفيش طلبات بتوصلك خالص — الطلبات بتروح للفنيين بنفس الصنعة في محافظتك.</div>`);
+  if (noWallet) items.push(`<div class="kv"><span>رقم المحفظة</span><b>مش مسجل</b></div>
+      <div class="muted" style="font-size:12px;margin-top:2px">من غير رقم محفظة مش هتقدر تطالب بمستحقاتك لما تخلّص شغل.</div>`);
+  return `<div class="card" style="border:2px solid var(--warn)">
+    <div class="between"><b>كمّل بياناتك عشان تشتغل</b><span class="pill warn">ناقص</span></div>
+    ${items.join('<div class="divider"></div>')}
+    <div class="divider"></div>
+    <div class="muted" style="font-size:12px">التخصص ورقم المحفظة بيتظبطوا من «ملف الصنايعي» تحت.</div>
+    <button class="primary" style="margin-top:8px" id="goProfile">روح لملفي</button>
+  </div>`;
+}
+
 function proProfileCard(pp, verified) {
   const gov = ME.governorate || "القاهرة";
   const dist = ME.district || (ZONES[gov] || [])[0] || "";
@@ -2027,7 +2047,7 @@ async function loadPro() {
     // one round-trip each, fired together instead of one after another
     const [earn, ppRes, board, jobs] = await Promise.all([
       rpc("rpc_pro_earnings"),
-      db.from("professional_profiles").select("display_name,verification_status,is_available,max_radius_km,inspection_fee_default,specialty").eq("user_id", ME.id).maybeSingle(),
+      db.from("professional_profiles").select("display_name,verification_status,is_available,max_radius_km,inspection_fee_default,specialty,wallet_number").eq("user_id", ME.id).maybeSingle(),
       rpc("get_masked_requests_for_pro"),
       rpc("rpc_pro_my_jobs")
     ]);
@@ -2042,6 +2062,14 @@ async function loadPro() {
     window.__PRO_VERIFIED = verified;
     $("proProfile").innerHTML = pp ? proProfileCard(pp, verified)
       : `<div class="card empty">لسه مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.</div>`;
+    if ($("proSetup")) {
+      $("proSetup").innerHTML = pp ? proSetupNotice(pp) : "";
+      const go = $("goProfile");
+      if (go) go.onclick = () => {
+        const el = $("proProfile");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    }
     if ($("pfGov")) {
       $("pfGov").onchange = () => fillDistricts($("pfGov"), $("pfDist"));
       $("proProfile").onclick = onProAction;
