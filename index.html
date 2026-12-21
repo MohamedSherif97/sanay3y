@@ -211,6 +211,17 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <p class="muted" style="font-size:11px;margin-top:4px">الدفع الإلكتروني لسه مش مفعّل — الطلب بيتم كاش للفني دلوقتي.</p>
         <label>العنوان التفصيلي</label>
         <input id="reqAddr" placeholder="شارع، رقم العمارة، الدور، الشقة" />
+        <label>يوم الزيارة</label>
+        <input id="reqVisitDate" type="date" dir="ltr" />
+        <label>الميعاد اللي يناسبك</label>
+        <select id="reqVisitSlot">
+          <option value="٩ - ١١ ص">٩ - ١١ ص</option>
+          <option value="١١ - ١ ظ">١١ - ١ ظ</option>
+          <option value="١ - ٣ م" selected>١ - ٣ م</option>
+          <option value="٣ - ٥ م">٣ - ٥ م</option>
+          <option value="٥ - ٧ م">٥ - ٧ م</option>
+          <option value="في أقرب وقت">في أقرب وقت</option>
+        </select>
         <label>وصف المشكلة</label>
         <textarea id="reqDesc" rows="3" placeholder="مثال: تسريب مياه أسفل حوض المطبخ ويحتاج معاينة"></textarea>
         <p class="muted">العنوان ورقم الموبايل مخفيين عن الصنايعي لحد ما تحجز — وبعدها يتفتحوا للفني المسؤول فقط.</p>
@@ -266,6 +277,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
   </section>
   <!-- ============ STAFF ============ -->
   <section id="staffScreen" class="hidden">
+    <div id="staffAlerts"></div>
+
     <div class="card" id="staffCommCard">
       <div class="between">
         <div><div class="muted">أول حاجة كل يوم</div><div class="brand" style="font-size:15px">عمولات الكاش المستحقة</div></div>
@@ -309,7 +322,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.8 · ٢١ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.9 · ٢١ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -840,7 +853,9 @@ $("submitReqBtn").onclick = async () => {
     await rpc("rpc_submit_request", {
       p_category: $("reqCat").value, p_governorate: $("cGov").value, p_district: $("cDistrict").value,
       p_full_address: $("reqAddr").value.trim(), p_urgency: $("reqUrgency").value,
-      p_payment_method: $("reqPay").value, p_description: $("reqDesc").value.trim()
+      p_payment_method: $("reqPay").value, p_description: $("reqDesc").value.trim(),
+      p_visit_date: ($("reqVisitDate") && $("reqVisitDate").value) ? $("reqVisitDate").value : null,
+      p_visit_slot: $("reqVisitSlot") ? $("reqVisitSlot").value : null
     });
     toast("تم إرسال الطلب ✓ الصنايعية هيشوفوه بعنوان مخفي");
     $("reqDesc").value = ""; $("reqAddr").value = "";
@@ -881,7 +896,7 @@ async function loadCustomer() {
   box.innerHTML = `<div class="card empty">بيتم تحميل طلباتك…</div>`;
   try {
     const { data: reqs, error } = await db.from("service_requests")
-      .select("id,request_code,category,governorate,district,full_address,urgency,payment_method,problem_description,current_state,created_at,cancel_reason")
+      .select("id,request_code,category,governorate,district,full_address,urgency,payment_method,problem_description,current_state,created_at,cancel_reason,visit_date,visit_slot")
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     $("dbStatus").textContent = "متصل بقاعدة البيانات الحية ✓";
@@ -1147,6 +1162,7 @@ async function loadStaff() {
         </div>
       </div>`).join("") : `<div class="card empty">مفيش صنايعية مستنيين التوثيق.</div>`;
     $("staffPros").onclick = onStaffAction;
+    $("staffAlerts").onclick = onStaffAction;
 
     try {
       const dues = await rpc("rpc_staff_commission_dues");
@@ -1176,6 +1192,16 @@ async function loadStaff() {
           <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-refund="${r.id}">تم تحويل المبلغ</button></div>
         </div>`).join("") : `<div class="card empty">مفيش فلوس مطلوب ردها.</div>`;
     } catch (e) { $("staffRefundTotal").textContent = "—"; $("staffRefunds").innerHTML = ""; }
+
+    try {
+      const alerts = await rpc("rpc_staff_alerts");
+      $("staffAlerts").innerHTML = (alerts || []).length ? alerts.map(a => `
+        <div class="card" style="border:1px solid var(--warn)">
+          <div class="between"><b>${esc(a.title)}</b><span class="muted" style="font-size:11px">${esc(a.request_code || "")}</span></div>
+          <div class="muted" style="font-size:12px">${esc(a.body || "")}</div>
+          <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-ackalert="${a.id}">تم الاطلاع</button></div>
+        </div>`).join("") : "";
+    } catch (e) { $("staffAlerts").innerHTML = ""; }
 
     const box = $("staffQueue");
     if (!rows || !rows.length) {
@@ -1216,6 +1242,11 @@ async function loadStaff() {
 }
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.ackalert) {
+    try { await rpc("rpc_staff_ack_alert", { p_id: t.dataset.ackalert }); await loadStaff(); }
+    catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
   if (t.dataset.refund) {
     try {
       const r = await rpc("rpc_staff_mark_refund", { p_id: t.dataset.refund, p_status: "executed" });
@@ -1358,6 +1389,18 @@ async function loadProPhone() {
     try { const r = await rpc("rpc_regenerate_phone_code"); toast("كود جديد: " + r.code); await loadProPhone(); }
     catch (e) { toast(humanErr(e.message), true); }
   };
+}
+
+function visitLine(r) {
+  if (!r) return "";
+  const d = r.visit_date, sl = r.visit_slot;
+  if (!d && !sl) return "";
+  let day = "";
+  if (d) {
+    try { day = new Date(d + "T00:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "2-digit", month: "2-digit" }); }
+    catch (e) { day = d; }
+  }
+  return `<div class="kv"><span>الزيارة</span><b>${esc(day)}${sl ? " · " + esc(sl) : ""}</b></div>`;
 }
 
 function refConfirmLink(token) { return location.origin + location.pathname + "?ref_confirm=" + encodeURIComponent(token); }
@@ -1617,6 +1660,7 @@ async function loadPro() {
       <div class="card">
         <div class="between"><b>${esc(r.category)}</b><span class="pill">${esc(STATES[r.current_state] || r.current_state)}</span></div>
         <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${esc(r.request_code)}</div>
+        ${visitLine(r)}
         <div style="margin:6px 0">${esc(r.problem_description)}</div>
         <div class="muted">${esc(r.masked_address)}</div>
         ${verified && capped ? `<div class="muted" style="margin-top:8px;color:var(--warn)">وصلت سقف عمولة الكاش (${egp(capOwed)} من ${egp(capLimit)}) — سدد عشان تقدّم عروض تانية.<br>حوّل على <b>فودافون كاش: <span dir="ltr">01061059815</span></b> أو إنستاباي/أورانج كاش على <span dir="ltr">01211464380</span>، والإدارة هتسجل التسوية وتفتحلك العروض تاني.</div>` : ""}
@@ -1660,6 +1704,7 @@ async function loadPro() {
       return `<div class="card">
         <div class="between"><b>${esc(j.category)}</b><span class="pill">${esc(STATES[j.current_state] || j.current_state)}</span></div>
         <div class="muted">${esc(j.request_code)} · ${esc(j.governorate)} — ${esc(j.district)} · ${esc(j.payment_method === "cash" ? "نقدي" : "إلكتروني")}</div>
+        ${visitLine(j)}
         <div style="margin:6px 0">${esc(j.problem_description)}</div>
         ${j.full_address ? `<div class="muted">العنوان: ${esc(j.full_address)} · العميل: ${esc(j.customer_name || "")} · ${esc(j.customer_phone || "")}</div>` : `<div class="muted">العنوان التفصيلي بيتفتح بعد تأكيد الحجز.</div>`}
         ${photos}
