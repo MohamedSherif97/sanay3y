@@ -427,7 +427,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.49 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.50 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -452,7 +452,13 @@ const VERIF = { incomplete:"ناقص البيانات", under_review:"قيد ا�
 // detectSessionInUrl must stay false: the library would swallow the recovery
 // link's tokens on load and drop the user straight into the app. We read them
 // ourselves in handleRecovery() and stop on the "new password" screen.
-const db = (typeof supabase !== "undefined") ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: { persistSession: true, storageKey: "sanay3y-auth", detectSessionInUrl: false } }) : null;
+const db = (typeof supabase !== "undefined") ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: {
+  persistSession: true,        // الجلسة تفضل محفوظة على الجهاز بعد قفل التطبيق أو المتصفح
+  autoRefreshToken: true,      // التوكن بيتجدد لوحده قبل ما ينتهي
+  storage: window.localStorage,
+  storageKey: "sanay3y-auth",
+  detectSessionInUrl: false
+} }) : null;
 let ME = null;
 let REFRESH = null;
 function startRefresh() {
@@ -1023,12 +1029,32 @@ async function handleRecovery() {
   return false;
 }
 
+async function resumeSession() {
+  if (!db) return;
+  try {
+    const { data } = await db.auth.getSession();
+    if (!data || !data.session) return;
+    const exp = (data.session.expires_at || 0) * 1000;
+    if (exp && exp - Date.now() < 120000) await db.auth.refreshSession();
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && window.__APP_READY) resumeSession();
+});
+window.addEventListener("online", () => { if (window.__APP_READY) resumeSession(); });
+
 async function boot() {
   if (!db) { showFatal("ملف الاتصال بالسيرفر ماجاش مع الصفحة."); return; }
   if (await handleRecovery()) return;
   const refToken = new URLSearchParams(location.search).get("ref_confirm");
   if (refToken) { await showRefConfirm(refToken); return; }
-  const { data: { session } } = await db.auth.getSession();
+  let session = null;
+  try { session = (await db.auth.getSession()).data.session; } catch (e) { session = null; }
+  if (!session) {
+    // شبكة بتقطّع: فرصة تانية قبل ما نطلب منه يسجّل دخول من جديد
+    await new Promise(r => setTimeout(r, 1500));
+    try { session = (await db.auth.getSession()).data.session; } catch (e) { session = null; }
+  }
   if (!session) { showAuth(); logVisit("auth"); return; }
   const { data: prof, error } = await db.from("profiles").select("id,full_name,role,phone,governorate,district,phone_verified_at").eq("id", session.user.id).maybeSingle();
   if (error) { toast(error.message, true); return; }
@@ -1038,6 +1064,7 @@ async function boot() {
     showAuth(); toast("الحساب مش مكتمل — سجّل من تبويب حساب جديد.", true); return;
   }
   ME = prof;
+  window.__APP_READY = true;
   logVisit(prof.role);
   $("authScreen").classList.add("hidden");
   $("logoutBtn").classList.remove("hidden");
