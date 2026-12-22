@@ -427,7 +427,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.48 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.49 · ٢٢ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1189,8 +1189,7 @@ async function onPhotoPicked(e) {
   const inp = e.target.closest("input[type=file]");
   if (!inp || !inp.files || !inp.files.length) return;
   const bid = inp.dataset.bid;
-  const sel = document.getElementById("ph-" + bid);
-  const phase = (sel && sel.value) || inp.dataset.phase || "before";
+  const phase = inp.dataset.phase === "after" ? "after" : "before";
   try {
     const file = inp.files[0];
     const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
@@ -1315,6 +1314,18 @@ async function threadHtmlMap(bkIds) {
   await Promise.all((bkIds || []).map(async id => { try { m[id] = await threadPanel(id); } catch (e) { m[id] = ""; } }));
   return m;
 }
+async function photoPhaseMap(bkIds) {
+  const m = {};
+  if (!bkIds || !bkIds.length) return m;
+  try {
+    const { data } = await db.from("job_photos").select("booking_id,phase").in("booking_id", bkIds);
+    (data || []).forEach(r => {
+      const o = m[r.booking_id] = m[r.booking_id] || { before: 0, after: 0 };
+      if (r.phase === "after") o.after++; else o.before++;
+    });
+  } catch (e) {}
+  return m;
+}
 async function photoHtmlMap(bkIds) {
   const m = {};
   if (!bkIds || !bkIds.length) return m;
@@ -1331,7 +1342,15 @@ async function photoHtmlMap(bkIds) {
     Object.keys(byBk).forEach(bid => {
       const items = byBk[bid].map(p => signed[p.storage_path]
         ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="${esc(p.phase)}" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" /></a>` : "").filter(Boolean);
-      m[bid] = items.length ? `<div class="muted" style="margin-top:6px">صور العمل (${items.length})</div><div class="row" style="gap:6px">${items.join("")}</div>` : "";
+      if (items.length) {
+        const bef = byBk[bid].filter(p => p.phase !== "after").map(p => signed[p.storage_path]
+          ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="قبل" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" /></a>` : "").filter(Boolean);
+        const aft = byBk[bid].filter(p => p.phase === "after").map(p => signed[p.storage_path]
+          ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="بعد" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" /></a>` : "").filter(Boolean);
+        m[bid] = `<div class="muted" style="margin-top:8px;font-size:12px">صور الشغل من الفني</div>`
+          + (bef.length ? `<div class="muted" style="font-size:12px;margin-top:4px">قبل الشغل</div><div class="row" style="gap:6px">${bef.join("")}</div>` : "")
+          + (aft.length ? `<div class="muted" style="font-size:12px;margin-top:6px">بعد الشغل</div><div class="row" style="gap:6px">${aft.join("")}</div>` : "");
+      } else m[bid] = "";
     });
   } catch (e) {}
   return m;
@@ -2461,7 +2480,7 @@ async function loadPro() {
       </div>`).join("") : `<div class="card empty">${pp && !pp.specialty ? "مفيش طلبات في محافظتك دلوقتي — حدّد تخصصك عشان يوصلك اللي يناسبك أول ما ينزل." : "مفيش طلبات في تخصصك دلوقتي — بنحدّث كل ٢٠ ثانية."}</div>`;
 
     const bkIds = (jobs || []).map(j => j.booking_id);
-    const [threadMap, photoMap, proReviews] = await Promise.all([threadHtmlMap(bkIds), photoHtmlMap(bkIds), myReviewMap()]);
+    const [threadMap, photoMap, proReviews, phaseMap] = await Promise.all([threadHtmlMap(bkIds), photoHtmlMap(bkIds), myReviewMap(), photoPhaseMap(bkIds)]);
     const payMap = {};
     await Promise.all((jobs || []).map(async j => {
       try { const r = await rpc("rpc_booking_payments", { p_booking_id: j.booking_id }); payMap[j.booking_id] = r.payments || []; } catch (e) { payMap[j.booking_id] = []; }
@@ -2478,6 +2497,9 @@ async function loadPro() {
     };
     $("proJobsList").innerHTML = (jobs || []).length ? jobs.map(j => {
       const photos = photoMap[j.booking_id] || "";
+      const ph = phaseMap[j.booking_id] || {};
+      const nBefore = ph.before || 0, nAfter = ph.after || 0;
+      const photosReady = nBefore >= 1 && nAfter >= 1;
       let actions = "";
       if (j.current_state === "inspection_scheduled")
         actions = `<div class="row" style="margin-top:8px"><input placeholder="كود الوصول من العميل" id="otp-${j.booking_id}" style="width:150px" inputmode="numeric" />
@@ -2489,7 +2511,29 @@ async function loadPro() {
           <button class="ghost" data-quote="${j.booking_id}">إرسال العرض</button></div>
           <div class="muted">رسوم المعاينة (${egp(j.inspection_fee_egp)}) بتتخصم تلقائيًا من الإجمالي، والعمولة 15% بتتحسب على السيرفر.</div>`;
       if (j.current_state === "work_scheduled") actions = `<button class="primary" style="margin-top:8px" data-start="${j.booking_id}">بدأت الشغل</button>`;
-      if (j.current_state === "work_in_progress") actions = `<button class="primary" style="margin-top:8px" data-finish="${j.booking_id}">خلصت الشغل</button>`;
+      if (j.current_state === "work_in_progress") actions = `
+        <div class="divider"></div>
+        <h3 style="margin:0 0 6px">صور الشغل — قبل وبعد</h3>
+        <div class="muted" style="font-size:12px;margin-bottom:6px">صورة قبل ما تبدأ وصورة بعد ما تخلص. دي دليل الشغل للعميل، ومن غيرها مفيش تقييم عادل.</div>
+        <div class="row" style="gap:6px;align-items:center">
+          <span class="pill ${nBefore ? "" : "warn"}">قبل: ${nBefore ? "✓ مرفوعة" : "ناقصة"}</span>
+          <label class="filebtn" style="max-width:160px">صورة قبل<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="before" id="pfb-${j.booking_id}" /></label>
+        </div>
+        <div class="row" style="gap:6px;align-items:center;margin-top:6px">
+          <span class="pill ${nAfter ? "" : "warn"}">بعد: ${nAfter ? "✓ مرفوعة" : "ناقصة"}</span>
+          <label class="filebtn" style="max-width:160px">صورة بعد<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="after" id="pfa-${j.booking_id}" /></label>
+        </div>
+        ${photosReady
+          ? `<button class="primary" style="margin-top:10px" data-finish="${j.booking_id}">خلصت الشغل</button>`
+          : `<div style="margin-top:10px">
+               <button class="primary" disabled style="opacity:.5;filter:grayscale(1);cursor:not-allowed">خلصت الشغل</button>
+               <div class="muted" style="font-size:12px;margin-top:5px">ارفع الصورتين الأول عشان تقدر تقفل الطلب.</div>
+             </div>
+             <button class="small" style="margin-top:8px" data-nophoto="${j.booking_id}">مش قادر أصوّر — اكتب السبب</button>
+             <div id="np-${j.booking_id}" class="hidden" style="margin-top:6px">
+               <input id="npr-${j.booking_id}" placeholder="اكتب السبب (مثال: كاميرا الموبايل باظت)" />
+               <button class="small danger" style="margin-top:6px" data-nophoto-send="${j.booking_id}">اقفل الطلب بالسبب</button>
+             </div>`}`;
       return `<div class="card">
         <div class="between"><b>${esc(j.category)}</b><span class="pill">${esc(STATES[j.current_state] || j.current_state)}</span></div>
         <div class="muted">طلب رقم ${arNum(reqNo(j.request_id || j.id))} · ${esc(j.governorate)} — ${esc(j.district)} · ${j.payment_method === "cash" ? "نقدي" : "إلكتروني"}</div>
@@ -2497,10 +2541,10 @@ async function loadPro() {
         <div style="margin:6px 0">${esc(j.problem_description)}</div>
         ${j.full_address ? `<div class="muted">العنوان: ${esc(j.full_address)} · العميل: ${esc(j.customer_name || "")} · ${esc(j.customer_phone || "")}</div>` : `<div class="muted">العنوان التفصيلي بيتفتح بعد تأكيد الحجز.</div>`}
         ${photos}
-        <div class="row" style="margin-top:8px;gap:6px">
-          <select id="ph-${j.booking_id}" style="width:auto"><option value="before">صورة قبل</option><option value="after">صورة بعد</option></select>
-          <label class="filebtn" style="max-width:190px">اختار صورة<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="before" id="pf-${j.booking_id}" /></label>
-        </div>
+        ${j.current_state === "work_in_progress" ? "" : `<div class="row" style="margin-top:8px;gap:6px">
+          <label class="filebtn" style="max-width:150px">صورة قبل<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="before" id="pfb-${j.booking_id}" /></label>
+          <label class="filebtn" style="max-width:150px">صورة بعد<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="after" id="pfa-${j.booking_id}" /></label>
+        </div>`}
         <div class="kv"><span>رسوم المعاينة (${egp(j.inspection_fee_egp)})</span><b style="color:${j.inspection_fee_paid ? "var(--mint)" : "var(--warn)"}">${j.inspection_fee_paid ? "مدفوعة ومضمونة ✓" : "لسه متحصّلتش"}</b></div>
         ${j.quote_id ? `<div class="kv"><span>عرض السعر (نسخة ${arNum(j.quote_version)})</span><b class="money">${egp(j.quote_total_egp)}</b></div>
                         <div class="kv"><span>عمولة المنصة</span><b>${egp(j.quote_commission_egp)}</b></div>
@@ -2570,6 +2614,16 @@ async function onProAction(e) {
       toast("تم إرسال العرض — الإجمالي " + egp(res.grand_total_egp) + " وصافي مستحقك " + egp(res.provider_net_egp));
     } else if (t.dataset.start) {
       await rpc("rpc_start_work", { p_booking_id: t.dataset.start }); toast("بدأ الشغل ✓");
+    } else if (t.dataset.nophoto) {
+      const box = document.getElementById("np-" + t.dataset.nophoto);
+      if (box) { box.classList.remove("hidden"); const i = document.getElementById("npr-" + t.dataset.nophoto); if (i) i.focus(); }
+      return;
+    } else if (t.dataset.nophotoSend) {
+      const i = document.getElementById("npr-" + t.dataset.nophotoSend);
+      const reason = i ? i.value.trim() : "";
+      if (reason.length < 10) { toast("اكتب السبب بالتفصيل (١٠ حروف على الأقل).", true); if (i) i.focus(); return; }
+      await rpc("rpc_finish_work_no_photos", { p_booking_id: t.dataset.nophotoSend, p_reason: reason });
+      toast("تم إبلاغ العميل بانتهاء العمل ✓ — الطلب اتعلم للمراجعة.");
     } else if (t.dataset.finish) {
       await rpc("rpc_finish_work", { p_booking_id: t.dataset.finish }); toast("تم إبلاغ العميل بانتهاء العمل ✓");
     } else return;
