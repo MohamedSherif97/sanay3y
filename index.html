@@ -432,7 +432,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.68 · \u200F23 ديسمبر 2026";
+const APP_VERSION = "v0.9.69 · \u200F23 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -1223,9 +1223,14 @@ function demoBody(state) {
       <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
       <div style="margin-top:6px">${DEMO_JOB.problem}</div></div>`;
   if (state === "requests") return `<div class="card">
-      <div class="between"><b>طلباتي</b><span class="muted">0 طلب</span></div>
-      <div class="muted" style="margin-top:6px">لا توجد طلبات بعد.</div>
-      <div class="muted" style="font-size:12px;margin-top:10px">أول ما تطلب خدمة، الطلب بيظهر هنا بحالته، وبتشوف العروض اللي توصلك وتختار منها.</div></div>`;
+      <div class="between"><b>طلباتي</b><span class="muted">${arNum(1)} طلب</span></div>
+      <div class="card" style="background:var(--bg);margin-top:8px">
+        <div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">${esc(STATES["offers_available"])}</span></div>
+          <span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
+        <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
+        <div style="margin-top:6px">${DEMO_JOB.problem}</div>
+        <button class="ghost" style="width:100%;margin-top:8px">شوف العروض (${arNum(1)})</button>
+      </div></div>`;
   if (state === "offers") return `<div class="card">${demoReqHead("offers_available")}
       <div class="divider"></div><h3>العروض (1)</h3>
       <div class="card" style="background:var(--bg)">
