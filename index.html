@@ -427,7 +427,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.58 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.59 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -980,6 +980,8 @@ function showFatal(msg) {
   if (!host) return;
   host.classList.remove("hidden");
   document.body.style.paddingTop = "34px";   // room for the fixed banner, demo view only
+  const hdr = document.querySelector("header");
+  if (hdr) hdr.style.top = "34px";           // the app header sticks under the banner, not behind it
   host.innerHTML = `<div class="card" style="border:1px solid var(--warn)">
     <h2>التطبيق محتاج يعيد التحميل</h2>
     <p class="muted">${esc(msg || "ملف أساسي ماجاش مع الصفحة — غالبًا النت قطع في نص التحميل.")}</p>
