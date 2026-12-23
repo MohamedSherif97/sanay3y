@@ -50,7 +50,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
   .muted{-webkit-font-smoothing:antialiased}
   .muted[style*="font-size:12px"]{font-weight:600;letter-spacing:.2px}
   .wrap{max-width:720px;margin:0 auto;padding:0 14px}
-  .bar{display:flex;align-items:center;gap:10px;padding:10px 0}
+  .bar{display:flex;align-items:center;gap:10px;padding-block:10px}
   .logo{width:38px;height:38px;border-radius:11px;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px}
   html.dark .logo{color:#04120c}
   .brand{font-weight:800;font-size:17px;color:var(--deep);line-height:1.2}
@@ -71,6 +71,11 @@ window.addEventListener('beforeinstallprompt', function (e) {
   button.ghost{padding:10px 12px;border:1px solid var(--mint);border-radius:11px;background:transparent;color:var(--deep);font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
   button.small{padding:7px 10px;font-size:12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-weight:700;cursor:pointer}
   button.danger{border-color:var(--danger);color:var(--danger)}
+  /* press feedback: a control answers the moment a finger lands on it, not on release */
+  button,a[href],.filebtn,label.filebtn,[role=button]{transition:transform .09s ease,background-color .09s ease,filter .09s ease;-webkit-tap-highlight-color:transparent}
+  button.pressed,a[href].pressed,.filebtn.pressed,label.filebtn.pressed,[role=button].pressed{transform:scale(.965);filter:brightness(.88)}
+  button.small.pressed,.iconbtn.pressed,.tabs button.pressed{background:var(--soft)}
+  button:disabled{opacity:.5;filter:grayscale(.45);cursor:not-allowed;transform:none}
   .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft);color:var(--deep)}
   html.dark .pill{color:#CFFAEA}
   .pill.grey{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
@@ -427,7 +432,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.60 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.61 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1108,7 +1113,7 @@ function demoMode() {
 }
 function demoBanner() {
   // fixed, so it is in every frame of a recording no matter where the page is scrolled
-  return `<div style="position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--warn);color:#fff;text-align:center;font-weight:800;font-size:12px;padding:7px 10px;box-shadow:0 1px 4px rgba(0,0,0,.25)">بيانات توضيحية — مش طلب حقيقي</div>`;
+  return `<div id="demoBanner" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--warn);color:#fff;text-align:center;font-weight:800;font-size:12px;padding:7px 10px;box-shadow:0 1px 4px rgba(0,0,0,.25)">بيانات توضيحية — مش طلب حقيقي</div>`;
 }
 function demoHead(isPro) {
   return `<div class="card" style="padding:10px 12px;border:1px dashed var(--warn)">
@@ -1225,7 +1230,8 @@ function demoBody(state) {
       <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · طلب رقم ${DEMO_JOB.no}</div>
       <div style="margin:6px 0">${DEMO_JOB.problem}</div>
       <div class="muted">${DEMO_JOB.dist} — العنوان يظهر بعد الحجز</div>
-      <div class="row" style="margin-top:8px"><input type="number" min="0" value="${DEMO_JOB.fee}" style="width:100px" />
+      <label style="margin-top:8px">رسوم المعاينة (ج.م)</label>
+      <div class="row"><input type="number" min="0" value="${DEMO_JOB.fee}" style="width:100px" />
         <button class="ghost">قدّم عرض</button><button class="small danger">رفض</button></div></div>`;
   if (state === "offer") return `<div class="card">
       <div class="between"><b>${DEMO_JOB.cat}</b><span class="pill">تم اختيارك</span></div>
@@ -1257,7 +1263,7 @@ function demoBody(state) {
       <div class="kv"><span>صافي مستحق من الشغل</span><b class="money">${egp(DEMO_JOB.net)}</b></div>
       <div class="kv"><span>عمولات كاش مستحقة</span><b>${egp(120)}</b></div>
       <div class="divider"></div><h3>محفظتك (عشان العميل يحوّل عليها)</h3>
-      <input dir="ltr" placeholder="01xxxxxxxxx" /><button class="small" style="margin-top:6px">حفظ</button>
+      <input dir="ltr" placeholder="01xxxxxxxxx" style="width:100%" /><button class="primary" style="width:100%;margin-top:8px">حفظ</button>
       <div class="divider"></div><button class="primary" style="width:100%">حوّلت ${egp(120)}</button>
       <div class="muted" style="font-size:12px;margin-top:6px">الإدارة بتراجع التحويل وتفتح العروض تاني.</div></div>`;
   if (state === "invite") return `<div class="card">
@@ -1290,6 +1296,17 @@ function renderDemo(state) {
   if (!host) { host = document.createElement("section"); host.id = "demoScreen"; document.querySelector("main").appendChild(host); }
   host.classList.remove("hidden");
   host.innerHTML = demoBanner() + `<div id="demoContent" style="max-width:520px;margin:0 auto;padding:10px 12px 40px">` + demoHead(isPro) + demoBody(key) + `</div>`;
+  // the banner is fixed and its height grows when the text wraps on a narrow phone, so
+  // measure it and push the page and the sticky header down by exactly that much.
+  const syncDemoOffset = () => {
+    const db = $("demoBanner");
+    const h = db ? db.offsetHeight : 0;
+    document.body.style.paddingTop = h + "px";
+    const hd = document.querySelector("header");
+    if (hd) hd.style.top = h + "px";
+  };
+  syncDemoOffset();
+  if (!window.__demoOffsetBound) { window.__demoOffsetBound = 1; addEventListener("resize", () => { const db = $("demoBanner"); if (db) { const h = db.offsetHeight; document.body.style.paddingTop = h + "px"; const hd = document.querySelector("header"); if (hd) hd.style.top = h + "px"; } }); }
   // the only thing a tap does in the demo view: step to the next screen locally, so a
   // recording can show the flow. Nothing is sent, written or notified.
   host.onclick = (e) => {
@@ -2624,14 +2641,14 @@ async function loadProDues() {
       : `<p class="muted" style="margin:8px 0 0">مفيش عليك حاجة دلوقتي.</p>`}
       <div class="divider"></div>
       <h3>محفظتك (عشان العميل يحوّل عليها)</h3>
-      <div class="row">
-        <select id="walletProv" style="width:auto">
+      <div style="margin-top:6px">
+        <select id="walletProv" style="width:100%">
           <option value="vodafone_cash"${d.wallet_provider === "vodafone_cash" ? " selected" : ""}>فودافون كاش</option>
           <option value="instapay"${d.wallet_provider === "instapay" ? " selected" : ""}>إنستاباي</option>
           <option value="other"${d.wallet_provider === "other" ? " selected" : ""}>محفظة تانية</option>
         </select>
-        <input id="walletNum" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(d.wallet_number || "")}" style="width:150px" />
-        <button class="small" id="saveWallet">حفظ</button>
+        <input id="walletNum" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(d.wallet_number || "")}" style="width:100%;margin-top:8px" />
+        <button class="primary" id="saveWallet" style="width:100%;margin-top:8px">حفظ</button>
       </div>
       ${d.wallet_number ? `<div class="muted" style="margin-top:6px">العميل بيشوف: ${esc(provLabel[d.wallet_provider] || "")} — <b dir="ltr">${esc(d.wallet_number)}</b></div>` : `<div class="muted" style="margin-top:6px">لسه مفيش رقم محفظة محفوظ.</div>`}
     </div>`;
@@ -2762,10 +2779,13 @@ async function loadPro() {
         <div style="margin:6px 0">${esc(r.problem_description)}</div>
         <div class="muted">${esc(r.masked_address)}</div>
         ${verified && capped ? `<div class="muted" style="margin-top:8px;color:var(--warn)">وصلت سقف عمولة الكاش (${egp(capOwed)} من ${egp(capLimit)}) — سدد عشان تقدّم عروض تانية.<br>حوّل على <b>فودافون كاش: <span dir="ltr">01061059815</span></b> أو إنستاباي/أورانج كاش على <span dir="ltr">01211464380</span>، والإدارة هتسجل التسوية وتفتحلك العروض تاني.</div>` : ""}
-        ${verified && !capped && canOffer && notifOk ? `<div class="row" style="margin-top:8px">
-          <input type="number" min="0" value="${pp ? Number(pp.inspection_fee_default) : 100}" style="width:100px" id="fee-${r.id}" />
-          <button class="ghost" data-offer="${r.id}">قدّم عرض</button>
-          <button class="small danger" data-decline="${r.id}">رفض</button>
+        ${verified && !capped && canOffer && notifOk ? `<div style="margin-top:8px">
+          <label for="fee-${r.id}" style="margin-bottom:4px">رسوم المعاينة (ج.م)</label>
+          <div class="row">
+            <input type="number" min="0" value="${pp ? Number(pp.inspection_fee_default) : 100}" style="width:100px" id="fee-${r.id}" />
+            <button class="ghost" data-offer="${r.id}">قدّم عرض</button>
+            <button class="small danger" data-decline="${r.id}">رفض</button>
+          </div>
         </div>` : ""}
         ${verified && !notifOk ? `<div style="margin-top:8px">
           <div class="row">
@@ -2936,6 +2956,24 @@ async function onProAction(e) {
     await loadPro();
   } catch (err) { toast(err.message, true); }
 }
+
+/* press feedback: add the pressed state on touch-down and take it off on release,
+   cancel or scroll. Disabled controls never take it. */
+(function pressFeedback() {
+  const SEL = "button,a[href],.filebtn,label.filebtn,[role=button]";
+  const clear = () => document.querySelectorAll(".pressed").forEach(el => el.classList.remove("pressed"));
+  document.addEventListener("pointerdown", (e) => {
+    const t = e.target.closest(SEL);
+    if (!t) return;
+    if (t.disabled || t.getAttribute("aria-disabled") === "true") return;
+    clear();
+    t.classList.add("pressed");
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
+  }, { passive: true });
+  ["pointerup", "pointercancel", "pointermove", "blur"].forEach(ev =>
+    document.addEventListener(ev, (e) => { if (ev !== "pointermove" || e.buttons === 0) clear(); }, { passive: true }));
+  window.addEventListener("blur", clear);
+})();
 
 boot();
 </script>
