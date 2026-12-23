@@ -427,16 +427,16 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.59 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.60 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
   "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران","العجمي","المنتزه","سيدي بشر","كليوباترا","سبورتنج","محرم بك","العطارين","كرموز","الدخيلة","العصافرة","أبو قير","برج العرب"],
   "الشرقية": ["الزقازيق","بلبيس","منيا القمح","العاشر من رمضان","أبو حماد","أبو كبير","فاقوس","ههيا","ديرب نجم","كفر صقر","أولاد صقر","مشتول السوق","الإبراهيمية","القنايات","القرين","الحسينية","صان الحجر","الصالحية الجديدة","١٠ رمضان"]
 };
-const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف",fee:150},{n:"مش عارفة — فني يبص",fee:100},{n:"أجهزة منزلية",fee:120},{n:"نجارة",fee:100},{n:"ألوميتال",fee:120} ];
-// a technician keeps «تبريد وتكييف» as a trade of its own; the two see each other's requests
-const PRO_SPECIALTIES = [ {n:"سباكة"},{n:"كهرباء"},{n:"تكييف"},{n:"تبريد وتكييف"},{n:"أجهزة منزلية"},{n:"نجارة"},{n:"ألوميتال"} ];
+const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف وثلاجات",fee:100},{n:"مش عارفة — فني يبص",fee:100},{n:"أجهزة منزلية",fee:100},{n:"نجارة",fee:100},{n:"ألوميتال",fee:100} ];
+// one trade covers air conditioning and fridges; old «تكييف» / «تبريد وتكييف» stay matched in the database
+const PRO_SPECIALTIES = [ {n:"سباكة"},{n:"كهرباء"},{n:"تكييف وثلاجات"},{n:"أجهزة منزلية"},{n:"نجارة"},{n:"ألوميتال"} ];
 const STATES = {
   draft:"مسودة", submitted:"تم الإرسال", matching:"جاري الترشيح", offers_available:"عروض متاحة",
   professional_selected:"تم اختيار الصنايعي", booking_pending:"جاري تأكيد الحجز", inspection_scheduled:"معاينة مجدولة",
@@ -1148,7 +1148,7 @@ function demoBody(state) {
   if (state === "request") return `<div class="card">
       <div class="between"><b>اطلب خدمة</b><span class="muted">خطوة ٣ من ٤</span></div>
       <label>الخدمة</label>
-      <select><option selected>سباكة</option><option>كهرباء</option><option>تكييف</option><option>مش عارفة — فني يبص</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
+      <select><option selected>سباكة</option><option>كهرباء</option><option>تكييف وثلاجات</option><option>مش عارفة — فني يبص</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
       <label>الاستعجال</label>
       <select><option>عادي (خلال 24 ساعة)</option><option selected>عاجل (نفس اليوم)</option><option>طوارئ (خلال ساعتين)</option></select>
       <label>طريقة الدفع</label>
@@ -1273,7 +1273,7 @@ function demoBody(state) {
   if (state === "profile") return `<div class="card">
       <div class="between"><b>ملف الصنايعي</b><span class="pill">موثق</span></div>
       <label>الاسم اللي يظهر للعميل</label><input value="${DEMO_JOB.pro}" />
-      <label>التخصص</label><select><option selected>سباكة</option><option>كهرباء</option><option>تكييف</option><option>تبريد وتكييف</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
+      <label>التخصص</label><select><option selected>سباكة</option><option>كهرباء</option><option>تكييف وثلاجات</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
       <label>المحافظة</label><select><option selected>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
       <label>المنطقة</label><select><option selected>مدينة نصر</option><option>المعادي</option><option>مصر الجديدة</option></select>
       <label>رسوم المعاينة الافتراضية</label><input type="number" value="${DEMO_JOB.fee}" />
@@ -2815,7 +2815,7 @@ async function loadPro() {
           <div class="row"><input type="number" id="lab-${j.booking_id}" placeholder="مصنعية" style="width:110px" />
           <input type="number" id="mat-${j.booking_id}" placeholder="خامات" style="width:110px" />
           <button class="ghost" data-quote="${j.booking_id}">إرسال العرض</button></div>
-          <div class="muted">رسوم المعاينة (${egp(j.inspection_fee_egp)}) بتتخصم تلقائيًا من الإجمالي، والعمولة 15% بتتحسب على السيرفر.</div>`;
+          <div class="muted">رسوم المعاينة (${egp(j.inspection_fee_egp)}) بتتخصم تلقائيًا من الإجمالي، والعمولة ١٠٪ بحد أقصى ١٠٠ ج.م.</div>`;
       if (j.current_state === "work_scheduled") actions = `<button class="primary" style="margin-top:8px" data-start="${j.booking_id}">بدأت الشغل</button>`;
       if (j.current_state === "work_in_progress") actions = `
         <div class="divider"></div>
