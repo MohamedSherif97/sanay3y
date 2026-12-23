@@ -223,7 +223,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <div id="notifGateIos" class="hidden" style="margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:9px 11px">
         <b style="font-size:13px">على الآيفون: ضيف التطبيق للشاشة الرئيسية الأول</b>
         <div class="muted" style="font-size:12px;line-height:1.7;margin-top:4px">
-          ١. افتح الصفحة في سفاري. ٢. دوس زرار المشاركة (المربع اللي فوقه سهم). ٣. اختار «إضافة إلى الشاشة الرئيسية». ٤. افتح التطبيق من الأيقونة اللي ظهرت، وبعدها فعّل الإشعارات من هنا.
+          1. افتح الصفحة في سفاري. 2. دوس زرار المشاركة (المربع اللي فوقه سهم). 3. اختار «إضافة إلى الشاشة الرئيسية». 4. افتح التطبيق من الأيقونة اللي ظهرت، وبعدها فعّل الإشعارات من هنا.
         </div>
       </div>
       <button class="primary" id="notifGateBtn" style="width:100%;margin-top:12px;font-size:16px;padding:14px">فعّل الإشعارات</button>
@@ -257,8 +257,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <div class="muted" id="catFeeNote" style="font-size:12px;margin-top:6px"></div>
       <div id="newReqForm" class="hidden">
         <div class="between" style="margin-bottom:6px">
-          <span class="muted" id="reqStep" style="font-size:12px">خطوة ١ من ٤</span>
-          <span class="muted" style="font-size:12px">٤ خطوات وخلاص</span>
+          <span class="muted" id="reqStep" style="font-size:12px">خطوة 1 من 4</span>
+          <span class="muted" style="font-size:12px">4 خطوات وخلاص</span>
         </div>
         <label>الخدمة</label>
         <select id="reqCat"></select>
@@ -272,11 +272,11 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <input id="reqVisitDate" type="date" dir="ltr" />
         <label>الميعاد اللي يناسبك</label>
         <select id="reqVisitSlot">
-          <option value="٩ - ١١ ص">٩ - ١١ ص</option>
-          <option value="١١ - ١ ظ">١١ - ١ ظ</option>
-          <option value="١ - ٣ م">١ - ٣ م</option>
-          <option value="٣ - ٥ م">٣ - ٥ م</option>
-          <option value="٥ - ٧ م">٥ - ٧ م</option>
+          <option value="٩ - ١١ ص">9 - 11 ص</option>
+          <option value="١١ - ١ ظ">11 - 1 ظ</option>
+          <option value="١ - ٣ م">1 - 3 م</option>
+          <option value="٣ - ٥ م">3 - 5 م</option>
+          <option value="٥ - ٧ م">5 - 7 م</option>
           <option value="في أقرب وقت" selected>في أقرب وقت</option>
         </select>
         <div class="between" style="margin-top:10px">
@@ -313,8 +313,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
       </div>
       <div class="divider"></div>
       <div class="row">
-        <div style="flex:1;min-width:120px"><div class="muted">مستحقاتي (صافي)</div><div class="money" id="proPayable">٠ ج.م</div></div>
-        <div style="flex:1;min-width:120px"><div class="muted">عمولات كاش مستحقة</div><div class="money" id="proCash">٠ ج.م</div><div class="muted" id="proCashLimit" style="font-size:10px">الحد: —</div></div>
+        <div style="flex:1;min-width:120px"><div class="muted">مستحقاتي (صافي)</div><div class="money" id="proPayable">0 ج.م</div></div>
+        <div style="flex:1;min-width:120px"><div class="muted">عمولات كاش مستحقة</div><div class="money" id="proCash">0 ج.م</div><div class="muted" id="proCashLimit" style="font-size:10px">الحد: —</div></div>
         <div style="flex:1;min-width:120px"><div class="muted">عدد الأعمال</div><div class="money" id="proJobs">مفيش</div></div>
       </div>
     </div>
@@ -351,7 +351,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <div class="muted" id="monTestNote" style="display:none;font-size:12px;line-height:1.5;margin-top:7px;color:var(--warn)"></div>
       <div id="monPushGaps" style="margin-top:10px"></div>
       <div class="divider"></div>
-      <div class="between"><div class="muted">الدخول آخر ٧ أيام</div><div class="muted" id="monDaysNote"></div></div>
+      <div class="between"><div class="muted">الدخول آخر 7 أيام</div><div class="muted" id="monDaysNote"></div></div>
       <div id="monBars" style="display:flex;gap:6px;align-items:flex-end;height:62px;margin-top:8px"></div>
       <div class="divider"></div>
       <div class="between"><h3 style="margin:0">سجل الدخول</h3><span class="muted" id="monLogNote"></span></div>
@@ -432,12 +432,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.63 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.64 · \u200F23 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
-  "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
+  "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
   "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران","العجمي","المنتزه","سيدي بشر","كليوباترا","سبورتنج","محرم بك","العطارين","كرموز","الدخيلة","العصافرة","أبو قير","برج العرب"],
-  "الشرقية": ["الزقازيق","بلبيس","منيا القمح","العاشر من رمضان","أبو حماد","أبو كبير","فاقوس","ههيا","ديرب نجم","كفر صقر","أولاد صقر","مشتول السوق","الإبراهيمية","القنايات","القرين","الحسينية","صان الحجر","الصالحية الجديدة","١٠ رمضان"]
+  "الشرقية": ["الزقازيق","بلبيس","منيا القمح","العاشر من رمضان","أبو حماد","أبو كبير","فاقوس","ههيا","ديرب نجم","كفر صقر","أولاد صقر","مشتول السوق","الإبراهيمية","القنايات","القرين","الحسينية","صان الحجر","الصالحية الجديدة","10 رمضان"]
 };
 const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف وثلاجات",fee:100},{n:"مش عارفة — فني يبص",fee:100},{n:"أجهزة منزلية",fee:100},{n:"نجارة",fee:100},{n:"ألوميتال",fee:100} ];
 // one trade covers air conditioning and fridges; old «تكييف» / «تبريد وتكييف» stay matched in the database
@@ -484,7 +484,7 @@ function stopRefresh() { if (REFRESH) { clearInterval(REFRESH); REFRESH = null; 
 
 /* ================= helpers ================= */
 const $ = (id) => document.getElementById(id);
-const egp = (n) => (n == null ? "—" : Number(n).toLocaleString("ar-EG", { maximumFractionDigits: 2 }) + "\u00A0ج.م");
+const egp = (n) => (n == null ? "—" : Number(n).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }) + "\u00A0ج.م");
 const LEDGER_LABEL = {
   customer_clearing: "دفتر تسوية العملاء",
   platform_commission_revenue: "دفتر عمولة المنصة",
@@ -497,28 +497,28 @@ const REFUND_LABEL = {
   cancelled: "اتلغت"
 };
 const ERR_AR = {
-  NAME_REQUIRED: "اكتب اسمك (٣ حروف على الأقل).",
-  RADIUS_OUT_OF_RANGE: "نطاق الشغل لازم يكون بين ١ و ٦٠ كم.",
-  INSPECTION_FEE_OUT_OF_RANGE: "رسوم المعاينة لازم تكون بين ٠ و ١٠٠٠ ج.م.",
+  NAME_REQUIRED: "اكتب اسمك (3 حروف على الأقل).",
+  RADIUS_OUT_OF_RANGE: "نطاق الشغل لازم يكون بين 1 و 60 كم.",
+  INSPECTION_FEE_OUT_OF_RANGE: "رسوم المعاينة لازم تكون بين 0 و 1000 ج.م.",
   PRO_PROFILE_MISSING: "مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.",
   PROFESSIONAL_ONLY: "الحساب ده مش حساب صنايعي.",
   STAFF_ONLY: "الخطوة دي للإدارة بس.",
   PROFESSIONAL_NOT_VERIFIED: "حسابك لسه قيد التوثيق — العروض بتفتح بعد التوثيق.",
-  NOTE_REQUIRED: "اكتب سبب الرفض الأول (٥ حروف على الأقل).",
+  NOTE_REQUIRED: "اكتب سبب الرفض الأول (5 حروف على الأقل).",
   PRO_PROFILE_NOT_FOUND: "الصنايعي ده مش موجود."
 };
 const ERR_HINTS = [
   ["profiles_phone_key", "رقم الموبايل ده متسجل قبل كده — جرّب رقم تاني أو سجّل دخول."],
   ["already registered", "الإيميل ده متسجل قبل كده — جرّب تسجيل الدخول."],
   ["profiles_pkey", "الإيميل ده متسجل قبل كده — جرّب تسجيل الدخول."],
-  ["INVALID_EGYPTIAN_MOBILE", "رقم الموبايل لازم يكون مصري صحيح (٠١ و١١ رقم)."],
+  ["INVALID_EGYPTIAN_MOBILE", "رقم الموبايل لازم يكون مصري صحيح (01 و11 رقم)."],
   ["REQUEST_NOT_OPEN_FOR_OFFERS", "الطلب ده مش متاح للعروض خلاص."],
   ["CANNOT", "العملية دي مش متاحة في الحالة الحالية — كلّم الإدارة."],
   ["invalid login credentials", "البريد الإلكتروني أو كلمة المرور غلط — راجعهم وجرّب تاني."],
   ["email not confirmed", "لازم تأكد بريدك من الرسالة اللي وصلتك الأول، وبعدها سجّل الدخول."],
   ["rate limit", "محاولات كتير في وقت قصير — استنى دقيقة وجرّب تاني."],
   ["too many requests", "محاولات كتير في وقت قصير — استنى دقيقة وجرّب تاني."],
-  ["password should be at least", "كلمة المرور لازم ٦ حروف أو أرقام على الأقل."],
+  ["password should be at least", "كلمة المرور لازم 6 حروف أو أرقام على الأقل."],
   ["invalid email", "اكتب بريد إلكتروني صحيح."],
   ["user not found", "مفيش حساب بالبريد ده — اعمل حساب جديد."],
   ["PAYMENT_ALREADY_CONFIRMED", "الدفعة دي متأكد إنها اتستلمت قبل كده."],
@@ -545,8 +545,8 @@ function toast(msg, isErr) {
   clearTimeout(window.__tt); window.__tt = setTimeout(() => (t.style.display = "none"), 4200);
 }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
-function arNum(n){ return String(n).replace(/[0-9]/g, d => "٠١٢٣٤٥٦٧٨٩"[d]); }
-function toLatinDigits(v){ return String(v == null ? "" : v).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9.]/g, ""); }
+function arNum(n){ return String(n); }
+function toLatinDigits(v){ return String(v == null ? "" : v).replace(/[0-9]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9.]/g, ""); }
 /* ================= visit log ================= */
 function visitorId() {
   try {
@@ -739,7 +739,7 @@ function syncSignupMode() {
   if ($("signupBtn")) $("signupBtn").textContent = isCust ? "اطلبي الخدمة" : "سجّل كصنايعي";
   if ($("signupNote")) $("signupNote").textContent = isCust
     ? "مش محتاجة إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك."
-    : "٤ خانات بس — من غير إيميل ولا باسورد. رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.";
+    : "4 خانات بس — من غير إيميل ولا باسورد. رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.";
 }
 async function customerQuickSignup(name, phone, gov, district, role, refCode) {
   const email = custEmail(phone), key = custKey(phone);
@@ -775,8 +775,8 @@ $("signupBtn").onclick = async () => {
   const phone = $("suPhone").value.trim();
   const email = $("suEmail").value.trim();
   const pass = $("suPass").value;
-  if (name.length < 3) { toast("اكتب اسمك بالكامل (٣ حروف على الأقل).", true); $("suName").focus(); return; }
-  if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (٠١ و١١ رقم).", true); $("suPhone").focus(); return; }
+  if (name.length < 3) { toast("اكتب اسمك بالكامل (3 حروف على الأقل).", true); $("suName").focus(); return; }
+  if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (01 و11 رقم).", true); $("suPhone").focus(); return; }
   if (!$("suGov").value) { toast("اختار المحافظة الأول.", true); $("suGov").focus(); return; }
   if (!$("suDistrict").value) { toast("اختار المنطقة الأول.", true); $("suDistrict").focus(); return; }
   if (role === "customer" || role === "professional") {
@@ -786,7 +786,7 @@ $("signupBtn").onclick = async () => {
     return;
   }
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("اكتب بريد إلكتروني صحيح الأول.", true); $("suEmail").focus(); return; }
-  if (!pass || pass.length < 6) { toast("كلمة المرور لازم ٦ حروف أو أرقام على الأقل.", true); $("suPass").focus(); return; }
+  if (!pass || pass.length < 6) { toast("كلمة المرور لازم 6 حروف أو أرقام على الأقل.", true); $("suPass").focus(); return; }
   try {
     const { data, error } = await db.auth.signUp({ email, password: pass });
     if (error) throw new Error(error.message);
@@ -826,7 +826,7 @@ if ($("phoneLoginBtn")) $("phoneLoginBtn").onclick = () => {
 if ($("phoneLoginGo")) $("phoneLoginGo").onclick = async () => {
   const phone = $("phoneLoginInput").value.trim();
   const note = $("phoneLoginNote");
-  if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (٠١ و١١ رقم).", true); return; }
+  if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (01 و11 رقم).", true); return; }
   const pass = localStorage.getItem(custKey(phone));
   if (!pass) {
     note.innerHTML = `الحساب مش محفوظ على الجهاز ده. <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a> وإحنا نرجّعهولك.`;
@@ -1015,7 +1015,7 @@ function renderNewPassword(problem) {
     return;
   }
   card.innerHTML = `<h2>اكتب باسورد جديد</h2>
-    <p class="muted" style="margin:0 0 8px">٦ حروف على الأقل. اكتبه مرتين عشان نتأكد.</p>
+    <p class="muted" style="margin:0 0 8px">6 حروف على الأقل. اكتبه مرتين عشان نتأكد.</p>
     <label>الباسورد الجديد</label>
     <input id="newPass1" type="password" dir="ltr" autocomplete="new-password" />
     <label>تأكيد الباسورد</label>
@@ -1024,7 +1024,7 @@ function renderNewPassword(problem) {
     <button class="primary" id="savePassBtn" style="width:100%;margin-top:8px">احفظ الباسورد وادخل</button>`;
   $("savePassBtn").onclick = async () => {
     const a = $("newPass1").value, b = $("newPass2").value, note = $("newPassNote");
-    if (a.length < 6) { note.textContent = "الباسورد قصير — ٦ حروف على الأقل."; return; }
+    if (a.length < 6) { note.textContent = "الباسورد قصير — 6 حروف على الأقل."; return; }
     if (a !== b) { note.textContent = "الباسوردين مش زي بعض."; return; }
     const btn = $("savePassBtn"); btn.disabled = true; note.textContent = "بيتحفظ…";
     const { error } = await db.auth.updateUser({ password: a });
@@ -1094,7 +1094,7 @@ window.addEventListener("online", () => { if (window.__APP_READY) resumeSession(
    Nothing here touches the database, sends a notification, takes a payment or moves a job:
    every control is inert and the banner on top says the data is illustrative. */
 const DEMO_JOB = {
-  no: "١٢", cat: "سباكة", gov: "القاهرة", dist: "مدينة نصر",
+  no: "12", cat: "سباكة", gov: "القاهرة", dist: "مدينة نصر",
   urgency: "عاجل (نفس اليوم)", pay: "نقدي عند الإتمام",
   problem: "تسريب مياه أسفل حوض المطبخ، والحنفية بتنقط باستمرار",
   fee: 100, labor: 600, materials: 350, total: 850, commission: 85, net: 765,
@@ -1126,12 +1126,12 @@ function demoReqHead(state, extra) {
     <div style="margin-top:6px">${DEMO_JOB.problem}</div>${extra || ""}`;
 }
 function demoQuote() {
-  return `<div class="divider"></div><h3>عرض السعر (نسخة ١)</h3>
+  return `<div class="divider"></div><h3>عرض السعر (نسخة 1)</h3>
     <div class="kv"><span>مصنعية</span><b>${egp(DEMO_JOB.labor)}</b></div>
     <div class="kv"><span>خامات</span><b>${egp(DEMO_JOB.materials)}</b></div>
     <div class="kv"><span>خصم رسوم المعاينة</span><b>- ${egp(DEMO_JOB.fee)}</b></div>
     <div class="kv"><span>الإجمالي</span><b class="money">${egp(DEMO_JOB.total)}</b></div>
-    <div class="muted">منها عمولة المنصة ${egp(DEMO_JOB.commission)} (١٠٪ بحد أقصى ${egp(100)}) — مستحق الصنايعي ${egp(DEMO_JOB.net)}</div>`;
+    <div class="muted">منها عمولة المنصة ${egp(DEMO_JOB.commission)} (10٪ بحد أقصى ${egp(100)}) — مستحق الصنايعي ${egp(DEMO_JOB.net)}</div>`;
 }
 function demoBody(state) {
   if (state === "login") return `<div class="card"><h2>دخول التطبيق</h2>
@@ -1151,7 +1151,7 @@ function demoBody(state) {
       <button class="primary" style="width:100%;margin-top:10px">اطلبي الخدمة</button>
       <p class="muted" style="margin-top:8px">مش محتاجة إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.</p></div>`;
   if (state === "request") return `<div class="card">
-      <div class="between"><b>اطلب خدمة</b><span class="muted">خطوة ٣ من ٤</span></div>
+      <div class="between"><b>اطلب خدمة</b><span class="muted">خطوة 3 من 4</span></div>
       <label>الخدمة</label>
       <select><option selected>سباكة</option><option>كهرباء</option><option>تكييف وثلاجات</option><option>مش عارفة — فني يبص</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
       <label>الاستعجال</label>
@@ -1162,7 +1162,7 @@ function demoBody(state) {
       <input value="مدينة نصر — الحي العاشر" />
       <label>يوم الزيارة (اختياري)</label><input type="date" value="2026-12-23" />
       <label>الميعاد اللي يناسبك</label>
-      <select><option>٩ - ١١ ص</option><option selected>١ - ٣ م</option><option>٣ - ٥ م</option><option>في أقرب وقت</option></select>
+      <select><option>9 - 11 ص</option><option selected>1 - 3 م</option><option>3 - 5 م</option><option>في أقرب وقت</option></select>
       <label>وصف المشكلة</label>
       <textarea rows="3">${DEMO_JOB.problem}</textarea>
       <div class="muted" style="font-size:12px;margin-top:6px">العنوان ورقم الموبايل مخفيين عن الصنايعي لحد ما تحجز — وبعدها يتفتحوا للفني المسؤول فقط.</div>
@@ -1175,11 +1175,11 @@ function demoBody(state) {
       <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
       <div style="margin-top:6px">${DEMO_JOB.problem}</div></div>`;
   if (state === "requests") return `<div class="card">
-      <div class="between"><b>طلباتي</b><span class="muted">٠ طلب</span></div>
+      <div class="between"><b>طلباتي</b><span class="muted">0 طلب</span></div>
       <div class="muted" style="margin-top:6px">لا توجد طلبات بعد.</div>
       <div class="muted" style="font-size:12px;margin-top:10px">أول ما تطلب خدمة، الطلب بيظهر هنا بحالته، وبتشوف العروض اللي توصلك وتختار منها.</div></div>`;
   if (state === "offers") return `<div class="card">${demoReqHead("offers_available")}
-      <div class="divider"></div><h3>العروض (١)</h3>
+      <div class="divider"></div><h3>العروض (1)</h3>
       <div class="card" style="background:var(--bg)">
         <div class="between"><b>${DEMO_JOB.pro}</b><span class="muted">★ ${DEMO_JOB.rating}</span></div>
         <div class="kv"><span>رسوم المعاينة</span><b>${egp(DEMO_JOB.fee)}</b></div>
@@ -1201,10 +1201,10 @@ function demoBody(state) {
       <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${DEMO_JOB.otp}</div>
       <div class="divider"></div><h3>الرسائل</h3>
       <div style="margin:4px 0;padding:7px 9px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
-        <div class="muted" style="font-size:10px">الصنايعي · ١:٢٠ م</div>
+        <div class="muted" style="font-size:10px">الصنايعي · 1:20 م</div>
         <div style="font-size:13px">وصلت، بفك الحوض دلوقتي وبعدها هقولك على النتيجة.</div></div>
       <div style="margin:4px 0;padding:7px 9px;border-radius:10px;background:var(--soft);border:1px solid var(--line)">
-        <div class="muted" style="font-size:10px">العميل · ١:٢٢ م</div>
+        <div class="muted" style="font-size:10px">العميل · 1:22 م</div>
         <div style="font-size:13px">تمام، أنا في البيت.</div></div>
       <div class="divider"></div><h3>مدفوعاتي</h3>
       <div class="kv"><span>رسوم معاينة · نقدي</span><b>${egp(DEMO_JOB.fee)}</b></div></div>`;
@@ -1215,7 +1215,7 @@ function demoBody(state) {
         <input dir="ltr" style="width:100%" />
         <div class="row" style="margin-top:8px"><button class="small" style="flex:1">دفعت كاش</button>
           <button class="small" style="flex:1">حوّلت محفظة</button></div></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">الإجمالي المستحق ${egp(DEMO_JOB.total)} — منها ${egp(DEMO_JOB.commission)} عمولة المنصة (١٠٪ بحد أقصى ${egp(100)}).</div></div>`;
+      <div class="muted" style="font-size:12px;margin-top:8px">الإجمالي المستحق ${egp(DEMO_JOB.total)} — منها ${egp(DEMO_JOB.commission)} عمولة المنصة (10٪ بحد أقصى ${egp(100)}).</div></div>`;
   if (state === "confirm") return `<div class="card">${demoReqHead("customer_confirmation_pending")}${demoQuote()}
       <div class="divider"></div><button class="primary" style="width:100%">أكد إن العمل خلص</button>
       <input placeholder="اكتب المشكلة باختصار قبل ما تفتح نزاع" style="margin-top:8px" />
@@ -1225,7 +1225,7 @@ function demoBody(state) {
       <div class="muted">تقييمك بيبني سمعة الفني وبيظهر في العروض الجاية.</div>
       <div style="font-size:26px;letter-spacing:6px;color:var(--mint);margin-top:8px">★★★★★</div>
       <div class="divider"></div><h3>الإيصال</h3>
-      <div class="kv"><span>تنفيذ · نقدي · ٢٣ ديسمبر</span><b>${egp(DEMO_JOB.total)}</b></div></div>`;
+      <div class="kv"><span>تنفيذ · نقدي · 23 ديسمبر</span><b>${egp(DEMO_JOB.total)}</b></div></div>`;
   if (state === "tech") return `<div class="card">
       <div class="between"><b>${DEMO_JOB.cat}</b><span class="pill">${esc(STATES["offers_available"])}</span></div>
       <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · طلب رقم ${DEMO_JOB.no}</div>
@@ -1242,7 +1242,7 @@ function demoBody(state) {
       <div class="row">
         <div style="flex:1"><div class="muted" style="font-size:12px">المصنعية</div><input type="number" style="width:100%" value="${DEMO_JOB.labor}" /></div>
         <div style="flex:1"><div class="muted" style="font-size:12px">الخامات</div><input type="number" style="width:100%" value="${DEMO_JOB.materials}" /></div></div>
-      <div class="muted" style="margin-top:6px">خصم رسوم المعاينة ${egp(DEMO_JOB.fee)} بيتحسب لوحده — الإجمالي ${egp(DEMO_JOB.total)}، منها عمولة المنصة ${egp(DEMO_JOB.commission)} (١٠٪ بحد أقصى ${egp(100)})، وصافي مستحقك ${egp(DEMO_JOB.net)}.</div>
+      <div class="muted" style="margin-top:6px">خصم رسوم المعاينة ${egp(DEMO_JOB.fee)} بيتحسب لوحده — الإجمالي ${egp(DEMO_JOB.total)}، منها عمولة المنصة ${egp(DEMO_JOB.commission)} (10٪ بحد أقصى ${egp(100)})، وصافي مستحقك ${egp(DEMO_JOB.net)}.</div>
       <button class="ghost" style="width:100%;margin-top:8px">إرسال العرض</button></div>`;
   if (state === "jobs") return `<div class="card">
       <div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">${esc(STATES["work_in_progress"])}</span></div><span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
@@ -1256,8 +1256,8 @@ function demoBody(state) {
   if (state === "verify") return `<div class="card" style="border:1px solid var(--mint)">
       <div class="between"><b>توثيق الحساب</b><span class="pill">قيد التوثيق</span></div>
       <div class="muted" style="margin-top:6px">التوثيق هو اللي بيفتح تقديم العروض. صورتين شغل حقيقيين والإدارة بتراجعهم.</div>
-      <div class="divider"></div><h3>الخطوة ١ — ارفع صورتين شغل (٢/٢)</h3>
-      <div class="row"><div class="ghost" style="flex:1;text-align:center;padding:22px 0">صورة ١ ✓</div><div class="ghost" style="flex:1;text-align:center;padding:22px 0">صورة ٢ ✓</div></div>
+      <div class="divider"></div><h3>الخطوة 1 — ارفع صورتين شغل (2/2)</h3>
+      <div class="row"><div class="ghost" style="flex:1;text-align:center;padding:22px 0">صورة 1 ✓</div><div class="ghost" style="flex:1;text-align:center;padding:22px 0">صورة 2 ✓</div></div>
       <button class="primary" style="width:100%;margin-top:10px">ابعت التوثيق للمراجعة</button></div>`;
   if (state === "wallet") return `<div class="card">
       <div class="between"><b>مستحقاتي</b><span class="muted">حساب تجريبي</span></div>
@@ -1444,7 +1444,7 @@ async function threadPanel(bookingId) {
   try { rows = await rpc("rpc_thread", { p_booking_id: bookingId }); } catch (e) { return ""; }
   const list = (rows || []).map(m => `
     <div style="margin:4px 0;padding:7px 9px;border-radius:10px;background:${m.role === "staff" ? "var(--soft)" : "var(--bg)"};border:1px solid var(--line)">
-      <div class="muted" style="font-size:10px">${esc(ROLE_LABEL[m.role] || m.role)} · ${new Date(m.at).toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}${m.flagged ? " · تنبيه مخالفة" : ""}</div>
+      <div class="muted" style="font-size:10px">${esc(ROLE_LABEL[m.role] || m.role)} · ${new Date(m.at).toLocaleString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}${m.flagged ? " · تنبيه مخالفة" : ""}</div>
       <div style="font-size:13px">${esc(m.body)}</div>
     </div>`).join("");
   return `<div class="divider"></div>
@@ -1534,7 +1534,7 @@ $("cDistrict").onchange = () => loadCustomer();
 $("catGrid").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.n)}"><b>${esc(c.n)}</b></button>`).join("");
 $("reqCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)}</option>`).join("");
 
-/* --- step counter (خطوة X من ٤) + mic for the problem description --- */
+/* --- step counter (خطوة X من 4) + mic for the problem description --- */
 (function () {
   const STEP_OF = { reqCat: 1, reqUrgency: 2, reqPay: 2, reqAddr: 3, reqVisitDate: 3, reqVisitSlot: 3, reqDesc: 4 };
   let done = new Set();
@@ -1543,7 +1543,7 @@ $("reqCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)}</
     if (!el) return;
     let x = 1;
     while (x < 4 && done.has(x)) x++;
-    el.textContent = "خطوة " + arNum(x) + " من ٤";
+    el.textContent = "خطوة " + arNum(x) + " من 4";
   };
   window.__resetReqStep = () => { done = new Set([1]); paint(); };
   const form = $("newReqForm");
@@ -1845,7 +1845,7 @@ async function loadCustomer() {
         }
         if (myPays.length) {
           html += `<div class="divider"></div><h3>مدفوعاتي</h3>` + myPays.map(p =>
-            `<div class="kv"><span>${p.purpose === "inspection" ? "رسوم معاينة" : "تنفيذ"} · ${p.method === "cash" ? "نقدي" : "إلكتروني"} · ${new Date(p.created_at).toLocaleDateString("ar-EG")}</span><b>${egp(p.amount_egp)}</b></div>`).join("");
+            `<div class="kv"><span>${p.purpose === "inspection" ? "رسوم معاينة" : "تنفيذ"} · ${p.method === "cash" ? "نقدي" : "إلكتروني"} · ${new Date(p.created_at).toLocaleDateString("ar-EG-u-nu-latn")}</span><b>${egp(p.amount_egp)}</b></div>`).join("");
         }
       }
       if (CANCELABLE.includes(r.current_state)) {
@@ -1874,7 +1874,7 @@ async function onCustomerAction(e) {
     } else if (t.dataset.saveaddr) {
       const el = $("addr-" + t.dataset.saveaddr);
       const addr = el ? el.value.trim() : "";
-      if (addr.length < 8) { toast("اكتبي العنوان بالتفصيل (٨ حروف على الأقل).", true); return; }
+      if (addr.length < 8) { toast("اكتبي العنوان بالتفصيل (8 حروف على الأقل).", true); return; }
       await rpc("rpc_set_request_address", { p_request_id: t.dataset.saveaddr, p_address: addr });
       toast("العنوان اتحفظ ✓ الفني هيشوفه بعد الحجز.");
     } else if (t.dataset.approve) {
@@ -1947,9 +1947,9 @@ function timeAgo(iso) {
   const h = Math.floor(m / 60);
   if (h < 24) return "من " + arNum(h) + " ساعة";
   const days = Math.floor(h / 24);
-  if (days === 1) return "امبارح " + d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+  if (days === 1) return "امبارح " + d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
   if (days < 7) return "من " + arNum(days) + " أيام";
-  return d.toLocaleDateString("ar-EG", { day: "2-digit", month: "2-digit" });
+  return d.toLocaleDateString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit" });
 }
 function monTile(n, label, sub) {
   return `<div style="border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;background:var(--bg)">
@@ -1998,7 +1998,7 @@ function renderMonitor(d) {
     const v = Number(x.visitors || 0);
     const h = v ? Math.max(8, Math.round(44 * v / max)) : 3;
     const isToday = x.day === new Date().toLocaleDateString("en-CA");
-    const label = isToday ? "النهاردة" : new Date(x.day + "T12:00:00").toLocaleDateString("ar-EG", { weekday: "short" });
+    const label = isToday ? "النهاردة" : new Date(x.day + "T12:00:00").toLocaleDateString("ar-EG-u-nu-latn", { weekday: "short" });
     return `<div style="flex:1;text-align:center">
       <div class="muted" style="font-size:9px;margin-bottom:2px">${v ? arNum(v) : ""}</div>
       <div style="height:${h}px;background:${v ? "var(--mint)" : "var(--line)"};border-radius:4px"></div>
@@ -2087,7 +2087,7 @@ async function loadStaff() {
         <div class="kv"><span>رسوم المعاينة الافتراضية</span><b>${egp(pp.inspection_fee_default)}</b></div>
         <div class="kv"><span>نطاق الشغل</span><b>${arNum(pp.max_radius_km)} كم</b></div>
         <div class="kv"><span>حجوزات سابقة</span><b>${pp.jobs_count ? arNum(pp.jobs_count) + " حجز" : "مفيش"}</b></div>
-        <div class="kv"><span>صور الشغل</span><b>${arNum(pp.photos_count || 0)} من ٢</b></div>
+        <div class="kv"><span>صور الشغل</span><b>${arNum(pp.photos_count || 0)} من 2</b></div>
         <div class="kv"><span>الرقم</span><b dir="ltr">${esc(pp.phone || "")}</b></div>
         <div class="row" style="margin:4px 0 8px;gap:6px">
           ${pp.phone_verified ? `<span class="pill" style="align-self:center">الرقم متأكد ✓</span>`
@@ -2321,7 +2321,7 @@ async function onStaffAction(e) {
     const f = document.getElementById("vnote-" + uid);
     const note = f ? f.value.trim() : "";
     const needsNote = !t.dataset.verify;
-    if (needsNote && note.length < 5) { toast("اكتب سبب القرار الأول (٥ حروف على الأقل)", true); if (f) f.focus(); return; }
+    if (needsNote && note.length < 5) { toast("اكتب سبب القرار الأول (5 حروف على الأقل)", true); if (f) f.focus(); return; }
     const status = t.dataset.verify ? "verified" : (t.dataset.reject ? "rejected" : "resubmission_required");
     try {
       const res = await rpc("rpc_staff_set_verification", { p_user_id: uid, p_status: status, p_note: note || null });
@@ -2337,7 +2337,7 @@ async function onStaffAction(e) {
     const f = document.getElementById("rreason-" + t.dataset.reassign);
     const reason = f ? f.value.trim() : "";
     if (!sel || !sel.value) { toast("اختار الصنايعي الجديد", true); return; }
-    if (reason.length < 5) { toast("اكتب سبب إعادة التعيين (٥ حروف على الأقل)", true); if (f) f.focus(); return; }
+    if (reason.length < 5) { toast("اكتب سبب إعادة التعيين (5 حروف على الأقل)", true); if (f) f.focus(); return; }
     try {
       const res = await rpc("rpc_staff_reassign", { p_booking_id: t.dataset.reassign,
         p_new_professional_id: sel.value, p_reason: reason });
@@ -2350,7 +2350,7 @@ async function onStaffAction(e) {
   if (!t.dataset.resolve) return;
   const field = document.getElementById("note-" + t.dataset.resolve);
   const note = field ? field.value.trim() : "";
-  if (note.length < 5) { toast("اكتب سبب القرار الأول (٥ حروف على الأقل)", true); if (field) field.focus(); return; }
+  if (note.length < 5) { toast("اكتب سبب القرار الأول (5 حروف على الأقل)", true); if (field) field.focus(); return; }
   try {
     const res = await rpc("rpc_resolve_dispute", { p_dispute_id: t.dataset.resolve, p_outcome: t.dataset.outcome, p_note: note });
     toast(res.outcome === "refund"
@@ -2389,7 +2389,7 @@ function proSetupNotice(pp, ver, notifOk) {
 
   const phoneOk = !!(ME && ME.phone_verified_at);
   rows.push(row("رقمك", phoneOk, phoneOk ? "متأكد" : "مش متأكد", "proPhone", true));
-  rows.push(row("صور شغلك", photos >= 2, photos + " / ٢", "proVerification", true));
+  rows.push(row("صور شغلك", photos >= 2, photos + " / 2", "proVerification", true));
   rows.push(row("تخصصك", !!pp.specialty, pp.specialty || "مش محدد", "proProfile", false));
   rows.push(row("محفظتك", !!pp.wallet_number, pp.wallet_number ? "مسجلة" : "مش مسجلة", "proProfile", false));
   rows.push(row("إشعاراتك", !!notifOk, notifOk ? "مفعّلة" : "مش مفعّلة", "notifGate", true));
@@ -2454,7 +2454,7 @@ async function loadProPhone() {
   const wa = "https://wa.me/201211464380?text=" + encodeURIComponent(msg);
   box.innerHTML = `
     <div class="card" style="border:1px solid var(--mint)">
-      <div class="between"><h2 style="margin:0">١. أكّد رقمك</h2><span class="pill warn">لسه متأكدش</span></div>
+      <div class="between"><h2 style="margin:0">1. أكّد رقمك</h2><span class="pill warn">لسه متأكدش</span></div>
       <p class="muted" style="margin:6px 0 0">ابعت الكود ده من واتساب رقمك <b dir="ltr">${esc(d.phone)}</b> على رقم صنايعي — كده نتأكد إن الرقم بتاعك فعلاً، وبعدها تقدر تقدم عروض.</p>
       <div class="otp" style="letter-spacing:6px;font-size:22px;margin:8px 0">${esc(code)}</div>
       <div class="row" style="gap:6px">
@@ -2479,7 +2479,7 @@ function visitLine(r) {
   if (!d && !sl) return "";
   let day = "";
   if (d) {
-    try { day = new Date(d + "T00:00:00").toLocaleDateString("ar-EG", { weekday: "long", day: "2-digit", month: "2-digit" }); }
+    try { day = new Date(d + "T00:00:00").toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "2-digit", month: "2-digit" }); }
     catch (e) { day = d; }
   }
   return `<div class="kv"><span>الزيارة</span><b>${esc(day)}${day && sl ? " · " : ""}${esc(sl || "")}</b></div>`;
@@ -2517,22 +2517,22 @@ async function loadProVerification() {
       </div>
       <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات: حرفع صورتين شغل ورقمي متأكد، وحسابي بيتوثق على طول.</p>
       <div class="row between" style="margin-top:10px">
-        <span style="font-size:12px">صور شغل: <b>${arNum(photos.length)} من ٢</b></span>
+        <span style="font-size:12px">صور شغل: <b>${arNum(photos.length)} من 2</b></span>
       </div>
       <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px">
         <div style="height:100%;width:${pct}%;background:var(--mint);transition:width .2s"></div>
       </div>
-      <div class="muted" style="font-size:12px;margin-top:4px">${arNum(doneSteps)} من ٢ صورتين${doneSteps >= 2 ? " · مكتمل ✓" : ""}</div>
+      <div class="muted" style="font-size:12px;margin-top:4px">${arNum(doneSteps)} من 2 صورتين${doneSteps >= 2 ? " · مكتمل ✓" : ""}</div>
 
       <div class="divider"></div>
-      <h3>${stepMark(photos.length >= 2)} الخطوة ١ — ارفع صورتين شغل (${arNum(photos.length)}/٢)</h3>
+      <h3>${stepMark(photos.length >= 2)} الخطوة 1 — ارفع صورتين شغل (${arNum(photos.length)}/2)</h3>
       <p class="muted" style="margin:2px 0 6px">صوّر الشغل اللي عملته بنفسك: قبل وبعد، أو الحاجة اللي صلّحتها. صورة واحدة كل مرة.</p>
       <div class="row" style="gap:8px">${photos.map(p => `
         <div style="position:relative">
           ${signed[p.storage_path] ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="شغل" style="width:82px;height:82px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"/></a>` : `<div class="muted">صورة</div>`}
           <button class="small danger" style="position:absolute;top:2px;left:2px;padding:2px 6px" data-delphoto="${p.id}" data-path="${esc(p.storage_path)}">×</button>
         </div>`).join("") || `<span class="muted">مفيش صور لسه</span>`}</div>
-      ${photos.length < 2 ? `<label style="margin-top:8px">صورة رقم ${arNum(photos.length + 1)} من ٢</label><label class="filebtn">اختار صورة<input type="file" accept="image/*" id="kycPhoto" /></label>` : `<div class="muted" style="margin-top:6px">تمت الخطوة ١ ✓</div>`}
+      ${photos.length < 2 ? `<label style="margin-top:8px">صورة رقم ${arNum(photos.length + 1)} من 2</label><label class="filebtn">اختار صورة<input type="file" accept="image/*" id="kycPhoto" /></label>` : `<div class="muted" style="margin-top:6px">تمت الخطوة 1 ✓</div>`}
 
       <div class="divider"></div>
       <button class="primary" id="submitVerifBtn" ${canSubmit ? "" : "disabled"}>ابعت التوثيق للمراجعة</button>
@@ -2551,7 +2551,7 @@ async function loadProVerification() {
   const fi = $("kycPhoto");
   if (fi) fi.onchange = async (ev) => {
     const f = ev.target.files && ev.target.files[0]; if (!f) return;
-    if (f.size > 6 * 1024 * 1024) { toast("الصورة كبيرة — خليها أقل من ٦ ميجا.", true); return; }
+    if (f.size > 6 * 1024 * 1024) { toast("الصورة كبيرة — خليها أقل من 6 ميجا.", true); return; }
     try {
       const path = `pro/${ME.id}/work-${Date.now()}.jpg`;
       const { error } = await db.storage.from(KYC_BUCKET).upload(path, f, { contentType: f.type || "image/jpeg" });
@@ -2583,7 +2583,7 @@ async function loadProInvite() {
   if (!d || !d.code) { box.innerHTML = ""; return; }
   const link = location.origin + location.pathname + "?ref=" + encodeURIComponent(d.code);
   const count = d.invited === 1 ? "فني واحد" : arNum(d.invited) + " فنيين";
-  const msg = `أنا شغال صنايعي على منصة صنايعي. سجّل من اللينك ده وأنا أوصيك عندهم — وكل فني بييجي من كودي بيكسبني ٥٠ ج.م: ${link}`;
+  const msg = `أنا شغال صنايعي على منصة صنايعي. سجّل من اللينك ده وأنا أوصيك عندهم — وكل فني بييجي من كودي بيكسبني 50 ج.م: ${link}`;
   const wa = "https://wa.me/?text=" + encodeURIComponent(msg);
   box.innerHTML = `
     <div class="card">
@@ -2812,7 +2812,7 @@ async function loadPro() {
           <div class="muted" style="font-size:12px;margin-top:5px">محتاج صورتين شغل — بعد ما ترفعهم تقدر تقدّم عرض.</div>
         </div>` : ""}
         ${verified && capped ? "" : (verified ? "" : `<div class="muted" style="margin-top:8px">تقديم العروض يفتح بعد ما الإدارة توثّق حسابك.</div>`)}
-      </div>`).join("") : `<div class="card empty">${pp && !pp.specialty ? "مفيش طلبات في محافظتك دلوقتي — حدّد تخصصك عشان يوصلك اللي يناسبك أول ما ينزل." : "مفيش طلبات في تخصصك دلوقتي — بنحدّث كل ٢٠ ثانية."}</div>`;
+      </div>`).join("") : `<div class="card empty">${pp && !pp.specialty ? "مفيش طلبات في محافظتك دلوقتي — حدّد تخصصك عشان يوصلك اللي يناسبك أول ما ينزل." : "مفيش طلبات في تخصصك دلوقتي — بنحدّث كل 20 ثانية."}</div>`;
 
     const bkIds = (jobs || []).map(j => j.booking_id);
     const [threadMap, photoMap, proReviews, phaseMap] = await Promise.all([threadHtmlMap(bkIds), photoHtmlMap(bkIds), myReviewMap(), photoPhaseMap(bkIds)]);
@@ -2844,7 +2844,7 @@ async function loadPro() {
           <div class="row"><input type="number" id="lab-${j.booking_id}" placeholder="مصنعية" style="width:110px" />
           <input type="number" id="mat-${j.booking_id}" placeholder="خامات" style="width:110px" />
           <button class="ghost" data-quote="${j.booking_id}">إرسال العرض</button></div>
-          <div class="muted">رسوم المعاينة (${egp(j.inspection_fee_egp)}) بتتخصم تلقائيًا من الإجمالي، والعمولة ١٠٪ بحد أقصى ١٠٠ ج.م.</div>`;
+          <div class="muted">رسوم المعاينة (${egp(j.inspection_fee_egp)}) بتتخصم تلقائيًا من الإجمالي، والعمولة 10٪ بحد أقصى 100 ج.م.</div>`;
       if (j.current_state === "work_scheduled") actions = `<button class="primary" style="margin-top:8px" data-start="${j.booking_id}">بدأت الشغل</button>`;
       if (j.current_state === "work_in_progress") actions = `
         <div class="divider"></div>
@@ -2915,7 +2915,7 @@ async function onProAction(e) {
   try {
     if (t.dataset.saveprof) {
       const name = ($("pfName") ? $("pfName").value : "").trim();
-      if (name.length < 3) { toast("اكتب اسمك (٣ حروف على الأقل)", true); return; }
+      if (name.length < 3) { toast("اكتب اسمك (3 حروف على الأقل)", true); return; }
       const res = await rpc("rpc_update_pro_profile", {
         p_display_name: name,
         p_max_radius_km: Number(toLatinDigits($("pfRadius").value) || 0),
@@ -2956,7 +2956,7 @@ async function onProAction(e) {
     } else if (t.dataset.nophotoSend) {
       const i = document.getElementById("npr-" + t.dataset.nophotoSend);
       const reason = i ? i.value.trim() : "";
-      if (reason.length < 10) { toast("اكتب السبب بالتفصيل (١٠ حروف على الأقل).", true); if (i) i.focus(); return; }
+      if (reason.length < 10) { toast("اكتب السبب بالتفصيل (10 حروف على الأقل).", true); if (i) i.focus(); return; }
       await rpc("rpc_finish_work_no_photos", { p_booking_id: t.dataset.nophotoSend, p_reason: reason });
       toast("تم إبلاغ العميل بانتهاء العمل ✓ — الطلب اتعلم للمراجعة.");
     } else if (t.dataset.finish) {
