@@ -364,7 +364,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <div><div class="muted">أول حاجة كل يوم</div><div class="brand" style="font-size:15px">عمولات الكاش المستحقة</div></div>
         <span class="status" id="staffCommTotal">…</span>
       </div>
-      <p class="muted" style="margin:6px 0 0">سقف العمولة ٥٠ ج.م — الفني اللي يوصل للسقف بيقف عن تقديم عروض جديدة لحد ما تتسجل تسوية.</p>
+      <p class="muted" id="staffCommCapNote" style="margin:6px 0 0">سقف العمولة بيتحدد لكل فني — الفني اللي يوصل للسقف بيقف عن تقديم عروض جديدة لحد ما تتسجل تسوية.</p>
     </div>
     <div class="card">
       <div class="between"><h2 style="margin:0">نسبة العمولة</h2><span class="status" id="rateNow">…</span></div>
@@ -432,7 +432,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.62 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.63 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -2123,6 +2123,11 @@ async function loadStaff() {
       const dCount = (dues || []).length;
       const dTotal = (dues || []).reduce((a, d) => a + Number(d.owed_egp || 0), 0);
       $("staffCommTotal").textContent = dCount ? (arNum(dCount) + " فني · " + egp(dTotal)) : "مفيش حد";
+      const caps = [...new Set((dues || []).map(d => Number(d.limit_egp || 0)).filter(n => n > 0))].sort((a, b) => a - b);
+      const capNote = caps.length === 0 ? "سقف العمولة بيتحدد لكل فني"
+        : caps.length === 1 ? ("سقف العمولة " + egp(caps[0]))
+        : ("سقف العمولة من " + egp(caps[0]) + " لـ " + egp(caps[caps.length - 1]));
+      if ($("staffCommCapNote")) $("staffCommCapNote").textContent = capNote + " — الفني اللي يوصل للسقف بيقف عن تقديم عروض جديدة لحد ما تتسجل تسوية.";
       $("staffCommissions").innerHTML = dCount ? dues.map(d => `
         <div class="card">
           <div class="between"><b>${esc(d.display_name)}</b><span class="pill warn">عليه ${egp(d.owed_egp)}</span></div>
