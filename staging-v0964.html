@@ -1,0 +1,2990 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#064E3B" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="صنايعي" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+<title>صنايعي — SANAY3Y</title>
+<script>
+/* Service worker is registered relative to this page, so its scope is /sanay3y/ only.
+   Never register a worker at the origin root: this origin also hosts another app. */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+  });
+}
+window.__installPrompt = null;
+window.addEventListener('beforeinstallprompt', function (e) {
+  e.preventDefault();
+  window.__installPrompt = e;
+  var b = document.getElementById('installBtn');
+  if (b) b.classList.remove('hidden');
+});
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+<script src="./vendor/supabase.js"></script>
+<style>
+  :root{
+    --deep:#064E3B; --mint:#10B981; --soft:#D1FAE5; --ink:#0F172A; --muted:#64748B;
+    --bg:#F8FAFC; --card:#FFFFFF; --line:#E2E8F0; --warn:#B45309; --danger:#B91C1C;
+  }
+  html{scroll-padding-top:104px}
+  #custOrders .card,#proBoard .card,#proJobsList .card{scroll-margin-top:104px}
+  html.dark{
+    --deep:#10B981; --mint:#10B981; --soft:#064E3B; --ink:#E2E8F0; --muted:#94A3B8;
+    --bg:#0B1115; --card:#111A21; --line:#1F2A33; --warn:#F59E0B; --danger:#F87171;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Cairo',system-ui,sans-serif;font-size:15px;line-height:1.6}
+  header{position:sticky;top:0;z-index:1000;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 2px 6px rgba(15,23,42,.06)}
+  /* Cairo's dots merge below 12px on a phone: keep tiny notes readable */
+  .muted{-webkit-font-smoothing:antialiased}
+  .muted[style*="font-size:12px"]{font-weight:600;letter-spacing:.2px}
+  .wrap{max-width:720px;margin:0 auto;padding:0 14px}
+  .bar{display:flex;align-items:center;gap:10px;padding-block:10px}
+  .logo{width:38px;height:38px;border-radius:11px;background:var(--deep);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px}
+  html.dark .logo{color:#04120c}
+  .brand{font-weight:800;font-size:17px;color:var(--deep);line-height:1.2}
+  .sub{font-size:12px;color:var(--muted)}
+  .spacer{flex:1}
+  .iconbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:7px 10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  main{padding:14px 0 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .between{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  h2{font-size:15px;margin:0 0 10px}
+  h3{font-size:13px;margin:0 0 6px}
+  label{display:block;font-size:12px;font-weight:700;margin:8px 0 4px;color:var(--muted)}
+  input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-size:14px}
+  input[dir=ltr]{text-align:left}
+  button.primary{width:100%;padding:12px;border:0;border-radius:12px;background:var(--deep);color:#fff;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+  html.dark button.primary{color:#04120c}
+  button.ghost{padding:10px 12px;border:1px solid var(--mint);border-radius:11px;background:transparent;color:var(--deep);font-family:inherit;font-weight:700;font-size:13px;cursor:pointer}
+  button.small{padding:7px 10px;font-size:12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-family:inherit;font-weight:700;cursor:pointer}
+  button.danger{border-color:var(--danger);color:var(--danger)}
+  /* press feedback: a control answers the moment a finger lands on it, not on release */
+  button,a[href],.filebtn,label.filebtn,[role=button]{transition:transform .09s ease,background-color .09s ease,filter .09s ease;-webkit-tap-highlight-color:transparent}
+  button.pressed,a[href].pressed,.filebtn.pressed,label.filebtn.pressed,[role=button].pressed{transform:scale(.965);filter:brightness(.88)}
+  button.small.pressed,.iconbtn.pressed,.tabs button.pressed{background:var(--soft)}
+  button:disabled{opacity:.5;filter:grayscale(.45);cursor:not-allowed;transform:none}
+  .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:var(--soft);color:var(--deep)}
+  html.dark .pill{color:#CFFAEA}
+  .pill.grey{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+  .pill.warn{background:#FEF3C7;color:#92400E}
+  html.dark .pill.warn{background:#3B2A06;color:#FCD34D}
+  .cats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+  .cat{padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--card);text-align:right;font-family:inherit;cursor:pointer;color:var(--ink)}
+  .cat b{display:block;font-size:14px}
+  .cat span{font-size:12px;color:var(--muted)}
+  .kv{display:flex;justify-content:space-between;font-size:13px;padding:3px 0}
+  .kv b{font-weight:700}
+  .filebtn{position:relative;display:inline-block;overflow:hidden;border:1px solid var(--deep);background:#fff;color:var(--deep);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;cursor:pointer;text-align:center}
+  .filebtn input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}
+  .money{color:var(--deep);font-weight:800;white-space:nowrap;direction:rtl;unicode-bidi:isolate}
+  .otp{font-family:monospace;font-size:26px;letter-spacing:8px;font-weight:800;color:var(--deep);text-align:center;padding:8px;background:var(--soft);border-radius:10px}
+  .muted{color:var(--muted);font-size:12px}
+  .divider{height:1px;background:var(--line);margin:10px 0}
+  #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:700;max-width:92vw;z-index:50;display:none}
+  html.dark #toast{color:#04120c}
+  #toast.err{background:#7F1D1D;color:#fff}
+  .hidden{display:none!important}
+  .empty{text-align:center;color:var(--muted);font-size:13px;padding:18px}
+  .ver{font-size:10px;color:var(--muted);font-weight:600}
+  .ver,.iconbtn{white-space:nowrap}
+  @media (max-width:520px){
+    .bar{flex-wrap:wrap;row-gap:8px}
+    .bar .spacer{flex-basis:100%;height:0}
+    .iconbtn{padding:7px 9px}
+    #installBtn{font-size:11.5px}
+  }
+  .status{font-size:12px;font-weight:700;color:var(--mint)}
+  .status.off{color:var(--danger)}
+  .tabs{display:flex;gap:6px;background:var(--bg);padding:4px;border-radius:12px;border:1px solid var(--line)}
+  .tabs button{flex:1;padding:8px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}
+  .tabs button.on{background:var(--deep);color:#fff}
+  html.dark .tabs button.on{color:#04120c}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <div class="logo">ص</div>
+    <div>
+      <div class="brand">صنايعي</div>
+      <div class="sub" id="whoami">تطبيق واحد — عميل أو صنايعي</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="ver" id="ver"></span>
+    <button class="iconbtn" id="themeBtn">🌙</button>
+    <button class="iconbtn hidden" id="installBtn">أضف للشاشة</button>
+    <button class="iconbtn hidden" id="logoutBtn">خروج</button>
+  </div>
+</header>
+
+<div id="toast"></div>
+
+<main class="wrap">
+  <section id="pushCard" class="card hidden" style="padding:10px 12px">
+    <div class="between" style="gap:10px;align-items:center">
+      <div class="muted" id="pushState" style="font-size:12px;line-height:1.5">…</div>
+      <button class="ghost" id="pushBtn" style="padding:5px 10px;font-size:12px;white-space:nowrap">فعّل الإشعارات</button>
+    </div>
+  </section>
+  <!-- ============ AUTH ============ -->
+  <section id="authScreen">
+    <div class="card">
+      <h2>دخول التطبيق</h2>
+      <div class="tabs" id="authTabs">
+        <button data-tab="login" class="on">تسجيل الدخول</button>
+        <button data-tab="signup">حساب جديد</button>
+      </div>
+
+      <div id="loginPane">
+        <label>البريد الإلكتروني</label>
+        <input id="loginEmail" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email" />
+        <label>كلمة المرور</label>
+        <input id="loginPass" type="password" dir="ltr" autocomplete="current-password" />
+        <div style="height:10px"></div>
+        <button class="primary" id="loginBtn">دخول</button>
+        <button class="ghost" id="phoneLoginBtn" style="width:100%;margin-top:8px">دخول بالموبايل</button>
+        <div id="phoneLoginPane" class="hidden" style="margin-top:8px">
+          <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب رقمك اللي طلبت بيه، لو الحساب محفوظ على الجهاز ده هيدخل على طول.</div>
+          <input id="phoneLoginInput" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
+          <button class="primary" id="phoneLoginGo" style="width:100%;margin-top:8px">دخول</button>
+          <div class="muted" id="phoneLoginNote" style="font-size:12px;margin-top:6px"></div>
+        </div>
+        <button class="ghost" id="forgotBtn" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button>
+        <div id="forgotPane" class="hidden" style="margin-top:8px">
+          <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب إيميلك وهنبعتلك لينك تعمل بيه باسورد جديد.</div>
+          <input id="forgotEmail" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email" />
+          <button class="primary" id="sendResetBtn" style="width:100%;margin-top:8px">ابعتلي لينك</button>
+          <div class="muted" id="forgotNote" style="font-size:12px;margin-top:6px"></div>
+        </div>
+        <div class="divider"></div>
+        </div>
+      </div>
+
+      <div id="signupPane" class="hidden">
+        <label>نوع الحساب</label>
+        <select id="suRole">
+          <option value="customer">عميل — محتاج خدمة</option>
+          <option value="professional">صنايعي — بقدّم خدمة</option>
+        </select>
+        <label>الاسم</label>
+        <input id="suName" placeholder="الاسم بالكامل" />
+        <label>رقم الموبايل</label>
+        <input id="suPhone" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
+        <label>المحافظة</label>
+        <select id="suGov"><option value="">اختار المحافظة</option><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
+        <label>المنطقة</label>
+        <select id="suDistrict"><option value="">اختار المنطقة</option></select>
+        <div id="suRefWrap" class="hidden">
+          <label>مين جابك؟ (اختياري)</label>
+          <input id="suRef" placeholder="كود الفني أو اللينك اللي وصلك منه" />
+          <div class="muted" id="suRefNote" style="font-size:12px"></div>
+        </div>
+        <div id="suAuthFields">
+          <label>البريد الإلكتروني</label>
+          <input id="suEmail" type="email" dir="ltr" autocomplete="email" />
+          <label>كلمة المرور</label>
+          <input id="suPass" type="password" dir="ltr" autocomplete="new-password" />
+        </div>
+        <div style="height:10px"></div>
+        <button class="primary" id="signupBtn">إنشاء الحساب</button>
+        <p class="muted" id="signupNote" style="margin-top:8px">الحساب الواحد يفتح تجربة واحدة: العميل يشوف طلباته، والصنايعي يشوف شغله وأرباحه.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PASSWORD RESET (public) ============ -->
+  <section id="resetScreen" class="hidden">
+    <div class="card" id="resetCard"><div class="muted">لحظة…</div></div>
+  </section>
+
+  <!-- ============ REFERENCE CONFIRM (public, no login) ============ -->
+  <section id="refConfirmScreen" class="hidden">
+    <div class="card" id="refConfirmCard"><div class="muted">لحظة…</div></div>
+  </section>
+
+  <!-- ============ NOTIFICATION GATE (technicians) ============ -->
+  <section id="notifGate" class="hidden">
+    <div class="card" style="border:2px solid var(--warn)">
+      <h2 style="margin:0 0 6px">فعّل الإشعارات عشان يوصلك الشغل</h2>
+      <div class="muted" style="font-size:13px;line-height:1.7">من غير الإشعارات مش هيوصلك أي طلب — الطلبات بتنزل على طول وبتمشي على فني تاني في نفس اللحظة.</div>
+      <div id="notifGateIos" class="hidden" style="margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:9px 11px">
+        <b style="font-size:13px">على الآيفون: ضيف التطبيق للشاشة الرئيسية الأول</b>
+        <div class="muted" style="font-size:12px;line-height:1.7;margin-top:4px">
+          1. افتح الصفحة في سفاري. 2. دوس زرار المشاركة (المربع اللي فوقه سهم). 3. اختار «إضافة إلى الشاشة الرئيسية». 4. افتح التطبيق من الأيقونة اللي ظهرت، وبعدها فعّل الإشعارات من هنا.
+        </div>
+      </div>
+      <button class="primary" id="notifGateBtn" style="width:100%;margin-top:12px;font-size:16px;padding:14px">فعّل الإشعارات</button>
+      <button class="small" id="notifGateOpen" style="width:100%;margin-top:10px">افتح التطبيق من غير شغل</button>
+      <div id="notifGateHelp" class="hidden" style="margin-top:10px">
+        <div class="muted" style="font-size:13px;line-height:1.7">
+          المتصفح رفض الإشعارات. افتح إعدادات الموقع من علامة القفل جنب العنوان ← «الإشعارات» ← «سماح»، وبعدها ارجع هنا ودوس «جرّب تاني». من غير الإشعارات مش هتعرف إن فيه شغل، عشان كده التطبيق مش هيفتح لك غيره.
+        </div>
+        <button class="ghost" id="notifGateRetry" style="width:100%;margin-top:8px">جرّب تاني</button>
+        <a class="ghost hidden" id="notifGateHelpWa" href="https://wa.me/201140552854?text=%D8%A3%D9%86%D8%A7%20%D9%81%D9%86%D9%8A%20%D9%88%D9%85%D8%B3%D8%AC%D9%84%D8%B4%20%D8%A7%D9%84%D8%A5%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin-top:8px;padding:10px;border:1px solid var(--mint);border-radius:10px;color:var(--deep);font-weight:700;font-size:13px">مش عارف تفعّلها؟ كلّمنا</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CUSTOMER ============ -->
+  <section id="customerScreen" class="hidden">
+    <div class="card">
+      <div class="between">
+        <div>
+          <div class="muted">نطاق الخدمة (القاهرة والإسكندرية والشرقية)</div>
+          <div class="row" style="gap:6px;margin-top:4px">
+            <select id="cGov" style="width:auto"><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
+            <select id="cDistrict" style="width:auto"></select>
+          </div>
+        </div>
+        <span class="status" id="dbStatus">…</span>
+      </div>
+      <div class="divider"></div>
+      <h3>اطلب خدمة</h3>
+      <div class="cats" id="catGrid"></div>
+      <div class="muted" id="catFeeNote" style="font-size:12px;margin-top:6px"></div>
+      <div id="newReqForm" class="hidden">
+        <div class="between" style="margin-bottom:6px">
+          <span class="muted" id="reqStep" style="font-size:12px">خطوة 1 من 4</span>
+          <span class="muted" style="font-size:12px">4 خطوات وخلاص</span>
+        </div>
+        <label>الخدمة</label>
+        <select id="reqCat"></select>
+        <label>الاستعجال</label>
+        <select id="reqUrgency"><option value="عادي">عادي (خلال 24 ساعة)</option><option value="عاجل">عاجل (نفس اليوم)</option><option value="طوارئ">طوارئ (خلال ساعتين)</option></select>
+        <label>طريقة الدفع</label>
+        <select id="reqPay"><option value="cash">نقدي عند الإتمام</option></select>
+        <label>العنوان التفصيلي (اختياري — بتكتبيه بعد ما تقبلي عرض)</label>
+        <input id="reqAddr" placeholder="شارع، رقم العمارة، الدور، الشقة" />
+        <label>يوم الزيارة (اختياري)</label>
+        <input id="reqVisitDate" type="date" dir="ltr" />
+        <label>الميعاد اللي يناسبك</label>
+        <select id="reqVisitSlot">
+          <option value="٩ - ١١ ص">9 - 11 ص</option>
+          <option value="١١ - ١ ظ">11 - 1 ظ</option>
+          <option value="١ - ٣ م">1 - 3 م</option>
+          <option value="٣ - ٥ م">3 - 5 م</option>
+          <option value="٥ - ٧ م">5 - 7 م</option>
+          <option value="في أقرب وقت" selected>في أقرب وقت</option>
+        </select>
+        <div class="between" style="margin-top:10px">
+          <label style="margin:0">وصف المشكلة</label>
+          <button type="button" class="small" id="reqMicBtn" style="display:none">🎤 اتكلم بدل ما تكتب</button>
+        </div>
+        <textarea id="reqDesc" rows="3" placeholder="مثال: تسريب مياه أسفل حوض المطبخ ويحتاج معاينة"></textarea>
+        <p class="muted">العنوان ورقم الموبايل مخفيين عن الصنايعي لحد ما تحجز — وبعدها يتفتحوا للفني المسؤول فقط.</p>
+        <button class="primary" id="submitReqBtn">إرسال الطلب للصنايعية</button>
+      </div>
+    </div>
+    <div id="custNotice"></div>
+    <h2>طلباتي</h2>
+    <div id="custOrders"></div>
+    <div class="card" style="margin-top:14px">
+      <div class="muted">سجلت بالغلط كعميل ومحتاج تشتغل صنايعي؟ تقدر تحوّل حسابك قبل ما تعمل أي طلب.</div>
+      <button class="ghost" id="becomeProBtn" style="margin-top:8px">أنا صنايعي مش عميل — حوّل حسابي</button>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="muted" style="font-size:12px">محتاج مساعدة أو فيه مشكلة في طلب؟</div>
+      <a class="ghost" href="https://wa.me/201211464380" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:10px 14px;border:1px solid var(--mint);border-radius:11px;color:var(--deep);font-weight:700;font-size:13px;text-decoration:none">كلّمنا على واتساب</a>
+    </div>
+  </section>
+
+  <!-- ============ PROFESSIONAL ============ -->
+  <section id="proScreen" class="hidden">
+    <div class="card">
+      <div class="between">
+        <div>
+          <div class="muted">حساب الصنايعي</div>
+          <div class="brand" id="proName" style="font-size:15px">—</div>
+        </div>
+        <span class="status" id="proDbStatus">…</span>
+      </div>
+      <div class="divider"></div>
+      <div class="row">
+        <div style="flex:1;min-width:120px"><div class="muted">مستحقاتي (صافي)</div><div class="money" id="proPayable">0 ج.م</div></div>
+        <div style="flex:1;min-width:120px"><div class="muted">عمولات كاش مستحقة</div><div class="money" id="proCash">0 ج.م</div><div class="muted" id="proCashLimit" style="font-size:10px">الحد: —</div></div>
+        <div style="flex:1;min-width:120px"><div class="muted">عدد الأعمال</div><div class="money" id="proJobs">مفيش</div></div>
+      </div>
+    </div>
+
+    <div id="proSetup"></div>
+
+    <div id="proPhone"></div>
+
+    <div id="proVerification"></div>
+    <div id="proInvite"></div>
+    <div id="proProfile"></div>
+    <div id="proDues"></div>
+
+    <div id="proNotifWarn"></div>
+    <div id="proSpecBanner"></div>
+    <h2>طلبات متاحة للعرض</h2>
+    <div id="proBoard"></div>
+
+    <h2>شغلي</h2>
+    <div id="proJobsList"></div>
+    <div class="card" style="text-align:center">
+      <div class="muted" style="font-size:12px">محتاج مساعدة أو فيه مشكلة في شغل؟</div>
+      <a class="ghost" href="https://wa.me/201211464380" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:10px 14px;border:1px solid var(--mint);border-radius:11px;color:var(--deep);font-weight:700;font-size:13px;text-decoration:none">كلّمنا على واتساب</a>
+    </div>
+  </section>
+  <!-- ============ STAFF ============ -->
+  <section id="staffScreen" class="hidden">
+    <div class="card" id="monitorCard">
+      <div class="between">
+        <div><div class="muted">مراقبة الدخول</div><div class="brand" style="font-size:16px" id="monHead">…</div></div>
+        <button class="small" id="monRefresh">تحديث</button>
+      </div>
+      <div id="monTiles" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px"></div>
+      <div class="muted" id="monTestNote" style="display:none;font-size:12px;line-height:1.5;margin-top:7px;color:var(--warn)"></div>
+      <div id="monPushGaps" style="margin-top:10px"></div>
+      <div class="divider"></div>
+      <div class="between"><div class="muted">الدخول آخر 7 أيام</div><div class="muted" id="monDaysNote"></div></div>
+      <div id="monBars" style="display:flex;gap:6px;align-items:flex-end;height:62px;margin-top:8px"></div>
+      <div class="divider"></div>
+      <div class="between"><h3 style="margin:0">سجل الدخول</h3><span class="muted" id="monLogNote"></span></div>
+      <div id="monLog"></div>
+    </div>
+    <div id="staffAlerts"></div>
+
+    <div class="card" id="staffCommCard">
+      <div class="between">
+        <div><div class="muted">أول حاجة كل يوم</div><div class="brand" style="font-size:15px">عمولات الكاش المستحقة</div></div>
+        <span class="status" id="staffCommTotal">…</span>
+      </div>
+      <p class="muted" id="staffCommCapNote" style="margin:6px 0 0">سقف العمولة بيتحدد لكل فني — الفني اللي يوصل للسقف بيقف عن تقديم عروض جديدة لحد ما تتسجل تسوية.</p>
+    </div>
+    <div class="card">
+      <div class="between"><h2 style="margin:0">نسبة العمولة</h2><span class="status" id="rateNow">…</span></div>
+      <div class="muted" style="font-size:12px">النسبة بتتحسب على قيمة كل شغلانة، وبحد أقصى للسقف مهما كانت الشغلانة كبيرة. الفني اللي عليه مستحقات بيتحط هولد ومبيوصلهوش طلبات جديدة لحد ما يسدد.</div>
+      <div class="row" style="margin-top:8px;gap:6px">
+        <input id="rateInput" type="number" min="0" max="50" step="0.5" dir="ltr" style="width:80px" />
+        <span class="muted" style="align-self:center">%</span>
+        <input id="capInput" type="number" min="0" max="5000" dir="ltr" style="width:90px" />
+        <span class="muted" style="align-self:center">ج.م سقف</span>
+        <button class="ghost" id="saveRateBtn">حفظ</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="between"><h2 style="margin:0">حسابات جديدة</h2><span class="status" id="newAccCount">…</span></div>
+      <div class="muted" style="font-size:12px">اللي رقمه مطابق لمحادثة واتساب الحملة بيتأكد بضغطة من غير كود. اللي رقمه مختلف بيكمل بكود التحقق زي ما هو.</div>
+      <div id="staffNewAccounts" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="between"><h2 style="margin:0">أكواد التحقق</h2><span class="status" id="codesCount">…</span></div>
+      <div class="muted" style="font-size:12px">كل كود بيطلع لأي حساب بيظهر هنا بلحظته، وبيوصل إشعار على موبايلك. الكود بيروح لصاحب الحساب زي ما هو.</div>
+      <div id="staffCodes" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <div class="between"><h2 style="margin:0">تحويلات الفنيين المستنية</h2><span class="status" id="claimsTotal">…</span></div>
+      <div class="muted" style="font-size:12px">الفني داس «حوّلت» — راجع رقم العملية وأكد.</div>
+    </div>
+    <div id="staffClaims"></div>
+
+    <div id="staffCommissions"></div>
+
+    <div class="card" id="staffRefundCard">
+      <div class="between"><h2 style="margin:0">فلوس ترجع للعملاء</h2><span class="status" id="staffRefundTotal">…</span></div>
+      <div class="muted" style="font-size:12px">إلغاء قبل وصول الفني — رسوم المعاينة ترجع للعميل. سجّل التحويل هنا عشان يتحسب.</div>
+    </div>
+    <div id="staffRefunds"></div>
+    <div class="card">
+      <div class="between">
+        <div><div class="muted">لوحة الإدارة</div><div class="brand" style="font-size:15px">طلبات النزاع</div></div>
+        <span class="status" id="staffDbStatus">…</span>
+      </div>
+      <p class="muted" style="margin:6px 0 0">القرار بيتسجل هنا وبس. مفيش فلوس بتتحرك: الاسترداد بيتكتب كنية في الدفتر (refund intent) لحد ما بوابة الدفع الحقيقية تتنفذ.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin:0">الحجوزات النشطة وإعادة التعيين</h3>
+      <p class="muted" style="margin:6px 0 0">إعادة التعيين متاحة قبل ما الصنايعي يأكد وصوله بس. رسوم المعاينة بتتنقل مع الحجز للصنايعي الجديد، والقديم مالهوش حاجة لأنه مجاش. بعد الوصول، الحالة بتبقى نزاع في القائمة تحت.</p>
+    </div>
+    <div id="staffBookings"></div>
+    <div class="card">
+      <h3 style="margin:0">توثيق الصنايعية</h3>
+      <p class="muted" style="margin:6px 0 0">الصنايعي الجديد بيتسجل «قيد التوثيق» وميقدرش يقدّم عروض قبل ما يتوثّق من هنا.</p>
+    </div>
+    <div id="verifDetail"></div>
+    <div id="staffPros"></div>
+    <div id="staffQueue"></div>
+  </section>
+  <div id="pushMini" class="hidden" style="text-align:center;margin:26px 0 6px;opacity:.7">
+    <span class="muted" style="font-size:10px">الإشعارات مفعّلة · <a href="#" id="pushOff" style="color:var(--muted);text-decoration:underline">إيقاف</a></span>
+  </div>
+</main>
+
+<script>
+/* ================= config ================= */
+const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
+const APP_VERSION = "v0.9.64 · \u200F23 ديسمبر 2026";
+/* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
+const ZONES = {
+  "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
+  "الإسكندرية": ["سموحة","سيدي جابر","رشدي","لوران","العجمي","المنتزه","سيدي بشر","كليوباترا","سبورتنج","محرم بك","العطارين","كرموز","الدخيلة","العصافرة","أبو قير","برج العرب"],
+  "الشرقية": ["الزقازيق","بلبيس","منيا القمح","العاشر من رمضان","أبو حماد","أبو كبير","فاقوس","ههيا","ديرب نجم","كفر صقر","أولاد صقر","مشتول السوق","الإبراهيمية","القنايات","القرين","الحسينية","صان الحجر","الصالحية الجديدة","10 رمضان"]
+};
+const CATS = [ {n:"سباكة",fee:100},{n:"كهرباء",fee:100},{n:"تكييف وثلاجات",fee:100},{n:"مش عارفة — فني يبص",fee:100},{n:"أجهزة منزلية",fee:100},{n:"نجارة",fee:100},{n:"ألوميتال",fee:100} ];
+// one trade covers air conditioning and fridges; old «تكييف» / «تبريد وتكييف» stay matched in the database
+const PRO_SPECIALTIES = [ {n:"سباكة"},{n:"كهرباء"},{n:"تكييف وثلاجات"},{n:"أجهزة منزلية"},{n:"نجارة"},{n:"ألوميتال"} ];
+const STATES = {
+  draft:"مسودة", submitted:"تم الإرسال", matching:"جاري الترشيح", offers_available:"عروض متاحة",
+  professional_selected:"تم اختيار الصنايعي", booking_pending:"جاري تأكيد الحجز", inspection_scheduled:"معاينة مجدولة",
+  inspection_confirmed:"تم تأكيد الوصول", inspection_completed:"تمت المعاينة", quotation_submitted:"عرض السعر جاهز",
+  quotation_revision_requested:"تعديل مطلوب على العرض", quotation_approved:"تم اعتماد العرض", payment_pending:"بانتظار الدفع",
+  payment_confirmed:"تم الدفع", work_scheduled:"التنفيذ مجدول", work_started:"الصنايعي في الموقع",
+  additional_approval_pending:"موافقة على عمل إضافي", work_in_progress:"جاري التنفيذ",
+  work_completed_by_professional:"الصنايعي أنهى العمل", customer_confirmation_pending:"بانتظار تأكيدك",
+  completed:"مكتمل", dispute_open:"نزاع مفتوح", cancelled:"ملغي", refunded:"مسترد", closed:"مغلق"
+};
+const CANCELABLE = ["draft","submitted","matching","offers_available","professional_selected","booking_pending","inspection_scheduled","inspection_confirmed","inspection_completed","quotation_submitted","payment_pending","work_scheduled"];
+const VERIF = { incomplete:"ناقص البيانات", under_review:"قيد التوثيق", verified:"موثق", rejected:"مرفوض", resubmission_required:"محتاج يبعت تاني" };
+// detectSessionInUrl must stay false: the library would swallow the recovery
+// link's tokens on load and drop the user straight into the app. We read them
+// ourselves in handleRecovery() and stop on the "new password" screen.
+const db = (typeof supabase !== "undefined") ? supabase.createClient(SUPABASE_URL, SUPABASE_ANON, { auth: {
+  persistSession: true,        // الجلسة تفضل محفوظة على الجهاز بعد قفل التطبيق أو المتصفح
+  autoRefreshToken: true,      // التوكن بيتجدد لوحده قبل ما ينتهي
+  storage: window.localStorage,
+  storageKey: "sanay3y-auth",
+  detectSessionInUrl: false,
+  // تجديد التوكن واحد في المرة على مستوى المتصفح كله. من غيره، لو التطبيق فاتح
+  // في تابين، الاتنين بيجددوا بنفس التوكن، والسيرفر بيعتبر التاني إعادة استخدام
+  // ويلغي العيلة كلها — وساعتها الدخول بيضيع من الجهاز.
+  ...(navigator.locks && supabase.navigatorLock ? { lock: supabase.navigatorLock } : {})
+} }) : null;
+let ME = null;
+let REFRESH = null;
+function startRefresh() {
+  if (REFRESH) clearInterval(REFRESH);
+  REFRESH = setInterval(() => {
+    if (document.hidden) return;
+    const a = document.activeElement;
+    if (a && ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName)) return;   // never wipe typing
+    if (!ME) return;
+    if (ME.role === "staff") loadStaff(); else if (ME.role === "professional") loadPro(); else loadCustomer();
+  }, 20000);
+}
+function stopRefresh() { if (REFRESH) { clearInterval(REFRESH); REFRESH = null; } }
+
+/* ================= helpers ================= */
+const $ = (id) => document.getElementById(id);
+const egp = (n) => (n == null ? "—" : Number(n).toLocaleString("ar-EG-u-nu-latn", { maximumFractionDigits: 2 }) + "\u00A0ج.م");
+const LEDGER_LABEL = {
+  customer_clearing: "دفتر تسوية العملاء",
+  platform_commission_revenue: "دفتر عمولة المنصة",
+  provider_payable: "دفتر مستحقات الصنايعية"
+};
+const REFUND_LABEL = {
+  pending_psp: "مستنية بوابة الدفع",
+  pending: "قيد التنفيذ",
+  executed: "اتنفذت",
+  cancelled: "اتلغت"
+};
+const ERR_AR = {
+  NAME_REQUIRED: "اكتب اسمك (3 حروف على الأقل).",
+  RADIUS_OUT_OF_RANGE: "نطاق الشغل لازم يكون بين 1 و 60 كم.",
+  INSPECTION_FEE_OUT_OF_RANGE: "رسوم المعاينة لازم تكون بين 0 و 1000 ج.م.",
+  PRO_PROFILE_MISSING: "مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.",
+  PROFESSIONAL_ONLY: "الحساب ده مش حساب صنايعي.",
+  STAFF_ONLY: "الخطوة دي للإدارة بس.",
+  PROFESSIONAL_NOT_VERIFIED: "حسابك لسه قيد التوثيق — العروض بتفتح بعد التوثيق.",
+  NOTE_REQUIRED: "اكتب سبب الرفض الأول (5 حروف على الأقل).",
+  PRO_PROFILE_NOT_FOUND: "الصنايعي ده مش موجود."
+};
+const ERR_HINTS = [
+  ["profiles_phone_key", "رقم الموبايل ده متسجل قبل كده — جرّب رقم تاني أو سجّل دخول."],
+  ["already registered", "الإيميل ده متسجل قبل كده — جرّب تسجيل الدخول."],
+  ["profiles_pkey", "الإيميل ده متسجل قبل كده — جرّب تسجيل الدخول."],
+  ["INVALID_EGYPTIAN_MOBILE", "رقم الموبايل لازم يكون مصري صحيح (01 و11 رقم)."],
+  ["REQUEST_NOT_OPEN_FOR_OFFERS", "الطلب ده مش متاح للعروض خلاص."],
+  ["CANNOT", "العملية دي مش متاحة في الحالة الحالية — كلّم الإدارة."],
+  ["invalid login credentials", "البريد الإلكتروني أو كلمة المرور غلط — راجعهم وجرّب تاني."],
+  ["email not confirmed", "لازم تأكد بريدك من الرسالة اللي وصلتك الأول، وبعدها سجّل الدخول."],
+  ["rate limit", "محاولات كتير في وقت قصير — استنى دقيقة وجرّب تاني."],
+  ["too many requests", "محاولات كتير في وقت قصير — استنى دقيقة وجرّب تاني."],
+  ["password should be at least", "كلمة المرور لازم 6 حروف أو أرقام على الأقل."],
+  ["invalid email", "اكتب بريد إلكتروني صحيح."],
+  ["user not found", "مفيش حساب بالبريد ده — اعمل حساب جديد."],
+  ["PAYMENT_ALREADY_CONFIRMED", "الدفعة دي متأكد إنها اتستلمت قبل كده."],
+  ["NOTIFICATIONS_OFF", "فعّل الإشعارات الأول — من غيرها مش هيوصلك شغل."],
+  ["PAYMENT_REFERENCE_USED", "رقم العملية ده متسجل قبل كده على دفعة تانية — راجع رقم التحويل."],
+  ["REFERENCE_REQUIRED", "اكتب رقم عملية التحويل الأول."],
+  ["NOT_A_WALLET_PAYMENT", "الدفعة دي مش تحويل محفظة."],
+  ["NOT_A_CASH_PAYMENT", "الدفعة دي مش كاش ولا محفظة."],
+  ["NOT_YOUR_BOOKING", "الحجز ده مش بتاعك."],
+  ["PAYMENT_NOT_FOUND", "الدفعة دي مش موجودة."],
+  ["INVALID_WALLET_PROVIDER", "اختار نوع المحفظة من القايمة."],
+  ["network", "النت فصل — راجع الاتصال وجرّب تاني."]
+];
+function humanErr(msg) {
+  const m = String(msg || "");
+  if (ERR_AR[m]) return ERR_AR[m];
+  const low = m.toLowerCase();
+  for (const [needle, ar] of ERR_HINTS) if (low.includes(needle.toLowerCase())) return ar;
+  return m;
+}
+function toast(msg, isErr) {
+  if (isErr) msg = humanErr(msg);
+  const t = $("toast"); t.textContent = msg; t.className = isErr ? "err" : ""; t.style.display = "block";
+  clearTimeout(window.__tt); window.__tt = setTimeout(() => (t.style.display = "none"), 4200);
+}
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+function arNum(n){ return String(n); }
+function toLatinDigits(v){ return String(v == null ? "" : v).replace(/[0-9]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9.]/g, ""); }
+/* ================= visit log ================= */
+function visitorId() {
+  try {
+    let v = localStorage.getItem("sanay3y-vid");
+    if (!v) {
+      v = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+            const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 0x3 | 0x8)).toString(16);
+          });
+      localStorage.setItem("sanay3y-vid", v);
+    }
+    return v;
+  } catch (e) { return null; }
+}
+function deviceLabel() {
+  const ua = navigator.userAgent || "";
+  const device = /iPad|Tablet/i.test(ua) ? "تابلت" : /Mobi|Android|iPhone/i.test(ua) ? "موبايل" : "كمبيوتر";
+  const os = /Android/i.test(ua) ? "Android" : /iPhone|iPad|iOS/i.test(ua) ? "iOS"
+    : /Windows/i.test(ua) ? "Windows" : /Mac OS X/i.test(ua) ? "Mac"
+    : /Linux/i.test(ua) ? "Linux" : "غير معروف";
+  const browser = /Edg\//i.test(ua) ? "Edge" : /OPR\//i.test(ua) ? "Opera" : /SamsungBrowser/i.test(ua) ? "Samsung"
+    : /Chrome\//i.test(ua) ? "Chrome" : /Firefox\//i.test(ua) ? "Firefox"
+    : /Safari\//i.test(ua) ? "Safari" : "غير معروف";
+  return { device, os, browser };
+}
+/* fire-and-forget: monitoring must never slow down or break the app */
+function logVisit(screen) {
+  try {
+    const v = visitorId(); if (!v) return;
+    const d = deviceLabel();
+    rpc("rpc_log_visit", { p_visitor: v, p_device: d.device, p_os: d.os, p_browser: d.browser, p_screen: screen || "app" }).catch(() => {});
+  } catch (e) { /* ignore */ }
+}
+
+async function rpc(name, args) {
+  const { data, error } = await db.rpc(name, args || {});
+  if (error) throw new Error(error.message || String(error));
+  return data;
+}
+function fillDistricts(govSel, distSel) {
+  distSel.innerHTML = (ZONES[govSel.value] || []).map(d => `<option>${d}</option>`).join("");
+}
+
+/* العميل يشوف نطاقه هو (اللي سجل بيه) بدل ما كل طلب يروح على القاهرة/مدينة نصر بالغلط */
+function applyMyScope() {
+  if (!ME || !ME.governorate || !ZONES[ME.governorate]) return;
+  $("cGov").value = ME.governorate;
+  fillDistricts($("cGov"), $("cDistrict"));
+  if (ME.district && (ZONES[ME.governorate] || []).includes(ME.district)) $("cDistrict").value = ME.district;
+}
+
+/* ================= theme ================= */
+const savedTheme = localStorage.getItem("sanay3y-theme");
+if (savedTheme === "dark") document.documentElement.classList.add("dark");
+$("themeBtn").onclick = () => {
+  document.documentElement.classList.toggle("dark");
+  localStorage.setItem("sanay3y-theme", document.documentElement.classList.contains("dark") ? "dark" : "light");
+};
+$("ver").textContent = APP_VERSION;
+$("installBtn").onclick = async () => {
+  if (!window.__installPrompt) { toast("التثبيت مش متاح دلوقتي — افتح القايمة في كروم واختار تثبيت التطبيق", true); return; }
+  try {
+    window.__installPrompt.prompt();
+    const choice = await window.__installPrompt.userChoice;
+    window.__installPrompt = null;
+    if (choice && choice.outcome === "accepted") toast("تم تثبيت صنايعي على جهازك ✓");
+    else toast("معلش، التثبيت ماتمّش — تقدر تثبّت من قايمة كروم ← «تثبيت التطبيق»");
+  } catch (err) {
+    window.__installPrompt = null;
+    toast("التثبيت مش متاح دلوقتي — افتح القايمة في كروم واختار تثبيت التطبيق", true);
+  }
+};
+if (window.matchMedia("(display-mode: standalone)").matches) {
+  document.documentElement.dataset.standalone = "1";
+}
+
+/* ================= auth ================= */
+$("authTabs").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  [...$("authTabs").children].forEach(x => x.classList.toggle("on", x === b));
+  $("loginPane").classList.toggle("hidden", b.dataset.tab !== "login");
+  $("signupPane").classList.toggle("hidden", b.dataset.tab !== "signup");
+};
+function fillSuDistricts() {
+  const gov = $("suGov").value;
+  $("suDistrict").innerHTML = `<option value="">اختار المنطقة</option>` +
+    (gov ? (ZONES[gov] || []).map(d => `<option>${d}</option>`).join("") : "");
+}
+$("suGov").onchange = fillSuDistricts;
+fillSuDistricts();
+
+function inviteCodeFrom(text) {
+  const raw = String(text || "").trim();
+  if (!raw) return "";
+  const m = raw.match(/[?&]ref=([A-Za-z0-9]{4,12})/) || raw.match(/([A-Za-z0-9]{6})\s*$/);
+  return (m ? m[1] : raw.replace(/[^A-Za-z0-9]/g, "")).toUpperCase();
+}
+function toggleRefField() {
+  const isPro = $("suRole").value === "professional";
+  $("suRefWrap").classList.toggle("hidden", !isPro);
+  if (!isPro) { $("suRefNote").textContent = ""; }
+}
+$("suRole").onchange = toggleRefField;
+toggleRefField();
+let refCheckTimer = null;
+async function checkInviteCode() {
+  const code = inviteCodeFrom($("suRef").value);
+  const note = $("suRefNote");
+  if (!code) { note.textContent = ""; return; }
+  try {
+    const r = await rpc("rpc_check_invite_code", { p_code: code });
+    note.textContent = r && r.valid ? `الكود بتاع ${r.name} ✓` : "الكود مش موجود — راجع الحروف أو سيبه فاضي.";
+    note.style.color = r && r.valid ? "var(--deep)" : "var(--warn)";
+  } catch (e) { note.textContent = ""; }
+}
+$("suRef").oninput = () => { clearTimeout(refCheckTimer); refCheckTimer = setTimeout(checkInviteCode, 500); };
+(function prefillRef() {
+  const m = location.search.match(/[?&]ref=([A-Za-z0-9]{4,12})/);
+  if (!m) return;
+  $("suRole").value = "professional";
+  toggleRefField();
+  $("suRef").value = m[1].toUpperCase();
+  checkInviteCode();
+})();
+
+async function signIn(email, pass) {
+  const { error } = await db.auth.signInWithPassword({ email, password: pass });
+  if (error) throw new Error(error.message);
+  await boot();
+}
+$("forgotBtn").onclick = () => {
+  const pane = $("forgotPane");
+  pane.classList.toggle("hidden");
+  const fe = $("forgotEmail");
+  if (fe && !fe.value) fe.value = $("loginEmail").value || "";
+};
+$("sendResetBtn").onclick = async () => {
+  const email = ($("forgotEmail").value || "").trim();
+  const note = $("forgotNote");
+  if (!email || !/.+@.+\..+/.test(email)) { note.textContent = "اكتب إيميل صحيح الأول."; return; }
+  const btn = $("sendResetBtn"); btn.disabled = true; note.textContent = "بيبعت…";
+  try {
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: APP_URL });
+    note.textContent = error
+      ? humanErr(error.message)
+      : "لو الإيميل ده مسجل عندنا، اللينك في الطريق. بص في الوارد والسبام كمان.";
+  } catch (e) { note.textContent = humanErr(e.message || String(e)); }
+  btn.disabled = false;
+};
+$("loginBtn").onclick = async () => {
+  const email = $("loginEmail").value.trim();
+  const pass = $("loginPass").value;
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("اكتب بريد إلكتروني صحيح الأول.", true); $("loginEmail").focus(); return; }
+  if (!pass) { toast("اكتب كلمة المرور الأول.", true); $("loginPass").focus(); return; }
+  try { await signIn(email, pass); }
+  catch (e) { toast(humanErr(e.message), true); }
+};
+function custEmail(phone) { return phone.replace(/\D/g, "") + "@customers.sanay3y.app"; }
+function custKey(phone) { return "sanay3y-cust-" + phone.replace(/\D/g, ""); }
+/* الحساب اللي دخل على الجهاز ده آخر مرة — الرقم بس، مش الباسورد.
+   لما الجلسة تضيع، التطبيق بيرجّع صاحب الجهاز لوحده بدل ما يطلب منه يدخل تاني. */
+function rememberPhoneLogin(phone) {
+  try { localStorage.setItem("sanay3y-last-login", JSON.stringify({ kind: "phone", phone: phone.replace(/\D/g, "") })); } catch (e) {}
+}
+function rememberedPhone() {
+  try {
+    const v = JSON.parse(localStorage.getItem("sanay3y-last-login") || "null");
+    return (v && v.kind === "phone" && /^01[0-9]{9}$/.test(v.phone)) ? v.phone : "";
+  } catch (e) { return ""; }
+}
+async function restoreRememberedLogin() {
+  const phone = rememberedPhone();
+  if (!phone) return null;
+  const pass = localStorage.getItem(custKey(phone));
+  if (!pass) return null;
+  try {
+    const { data } = await db.auth.signInWithPassword({ email: custEmail(phone), password: pass });
+    return (data && data.session) ? data.session : null;
+  } catch (e) { return null; }
+}
+function randomPass() {
+  const a = new Uint8Array(18);
+  crypto.getRandomValues(a);
+  return btoa(String.fromCharCode(...a)).replace(/[+/=]/g, "").slice(0, 24) + "Aa1";
+}
+function syncSignupMode() {
+  const isCust = $("suRole").value === "customer";
+  if ($("suAuthFields")) $("suAuthFields").classList.add("hidden");
+  if ($("suRefWrap") && isCust) $("suRefWrap").classList.add("hidden");
+  if ($("signupBtn")) $("signupBtn").textContent = isCust ? "اطلبي الخدمة" : "سجّل كصنايعي";
+  if ($("signupNote")) $("signupNote").textContent = isCust
+    ? "مش محتاجة إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك."
+    : "4 خانات بس — من غير إيميل ولا باسورد. رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.";
+}
+async function customerQuickSignup(name, phone, gov, district, role, refCode) {
+  const email = custEmail(phone), key = custKey(phone);
+  let pass = localStorage.getItem(key);
+  // 1) a device that already signed this number in
+  if (pass) {
+    const { data: si } = await db.auth.signInWithPassword({ email, password: pass });
+    if (si && si.session) { await boot(); return; }
+  }
+  // 2) brand new number
+  pass = pass || randomPass();
+  const { data, error } = await db.auth.signUp({ email, password: pass });
+  if (error) throw new Error(error.message);
+  if (!data || !data.session) {
+    const msg = "الرقم ده مسجل قبل كده على جهاز تاني. كلّمنا على واتساب وإحنا نرجّعلك حسابك.";
+    toast(msg, true);
+    if ($("phoneLoginNote")) $("phoneLoginNote").textContent = msg;
+    return;
+  }
+  localStorage.setItem(key, pass);
+  rememberPhoneLogin(phone);
+  await rpc("rpc_register", { p_full_name: name, p_phone: phone, p_role: role || "customer",
+    p_governorate: gov, p_district: district, p_invite_code: refCode || null });
+  toast((role === "professional") ? "أهلاً بيك ✓ حسابك جاهز — خلّص خطواتك عشان تستقبل طلبات." : "أهلاً بيك ✓ حسابك جاهز، اطلبي الخدمة دلوقتي.");
+  await boot();
+}
+if ($("suRole")) $("suRole").onchange = syncSignupMode;
+syncSignupMode();
+
+$("signupBtn").onclick = async () => {
+  const role = $("suRole").value;
+  const name = $("suName").value.trim();
+  const phone = $("suPhone").value.trim();
+  const email = $("suEmail").value.trim();
+  const pass = $("suPass").value;
+  if (name.length < 3) { toast("اكتب اسمك بالكامل (3 حروف على الأقل).", true); $("suName").focus(); return; }
+  if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (01 و11 رقم).", true); $("suPhone").focus(); return; }
+  if (!$("suGov").value) { toast("اختار المحافظة الأول.", true); $("suGov").focus(); return; }
+  if (!$("suDistrict").value) { toast("اختار المنطقة الأول.", true); $("suDistrict").focus(); return; }
+  if (role === "customer" || role === "professional") {
+    const refCode = role === "professional" ? inviteCodeFrom($("suRef") ? $("suRef").value : "") : "";
+    try { await customerQuickSignup(name, phone, $("suGov").value, $("suDistrict").value, role, refCode); }
+    catch (e) { toast(humanErr(e.message), true); }
+    return;
+  }
+  if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { toast("اكتب بريد إلكتروني صحيح الأول.", true); $("suEmail").focus(); return; }
+  if (!pass || pass.length < 6) { toast("كلمة المرور لازم 6 حروف أو أرقام على الأقل.", true); $("suPass").focus(); return; }
+  try {
+    const { data, error } = await db.auth.signUp({ email, password: pass });
+    if (error) throw new Error(error.message);
+    if (!data.session) {
+      toast("تم إنشاء الحساب. افتح بريدك لتأكيد الحساب ثم سجّل الدخول.", false);
+      return;
+    }
+    const refCode = role === "professional" ? inviteCodeFrom($("suRef").value) : "";
+    await rpc("rpc_register", { p_full_name: name, p_phone: phone,
+      p_role: role, p_governorate: $("suGov").value, p_district: $("suDistrict").value,
+      p_invite_code: refCode || null });
+    toast("تم إنشاء الحساب ✓");
+    await boot();
+  } catch (e) {
+    // the auth user may exist already while registration failed: remove it so the
+    // person is not locked out of their own email, then show the reason
+    try {
+      const sess = (await db.auth.getSession()).data.session;
+      if (sess) {
+        const { error: abErr } = await db.rpc("rpc_abandon_signup");
+        if (!abErr) { await db.auth.signOut(); toast(humanErr(e.message) + " — اتشال الحساب المعلّق، جرّب تاني.", true); return; }
+      }
+    } catch (_) {}
+    toast(e.message, true);
+  }
+};
+$("logoutBtn").onclick = async () => {
+  stopRefresh();
+  // «خروج» معناه خروج: من غير السطر ده الصفحة بترجع تحمّل وتلاقي الجهاز بيدخل لوحده تاني
+  try { localStorage.removeItem("sanay3y-last-login"); } catch (e) {}
+  await db.auth.signOut();
+  location.reload();
+};
+if ($("phoneLoginBtn")) $("phoneLoginBtn").onclick = () => {
+  $("phoneLoginPane").classList.toggle("hidden");
+};
+if ($("phoneLoginGo")) $("phoneLoginGo").onclick = async () => {
+  const phone = $("phoneLoginInput").value.trim();
+  const note = $("phoneLoginNote");
+  if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (01 و11 رقم).", true); return; }
+  const pass = localStorage.getItem(custKey(phone));
+  if (!pass) {
+    note.innerHTML = `الحساب مش محفوظ على الجهاز ده. <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a> وإحنا نرجّعهولك.`;
+    return;
+  }
+  const { data, error } = await db.auth.signInWithPassword({ email: custEmail(phone), password: pass });
+  if (error || !data.session) {
+    note.innerHTML = `معرفناش ندخّل الرقم ده. <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a> وإحنا نرجّعهولك.`;
+    return;
+  }
+  rememberPhoneLogin(phone);
+  await boot();
+};
+
+/* ================= boot ================= */
+const VAPID_PUBLIC_KEY = "BG6cxBRr6guUawIfY-kuqc2dOapl0P58MWWjUtHVsEFCtfIxHLuKyoaXlu17cLHiiPQmAFGYbuLyI-I1uis8Krw";
+function urlB64ToUint8Array(b64) {
+  const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+  const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function pushSupported() {
+  return ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+}
+async function currentPushSub() {
+  try { const reg = await navigator.serviceWorker.ready; return await reg.pushManager.getSubscription(); } catch (e) { return null; }
+}
+function showPush(on) {
+  $("pushCard").classList.toggle("hidden", !on);
+  $("pushMini").classList.toggle("hidden", on);
+}
+async function pushSubscribed() {
+  if (!pushSupported()) return false;
+  const sub = await currentPushSub();
+  return !!sub;
+}
+function isIosNotInstalled() {
+  const ua = navigator.userAgent || "";
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+  return ios && !standalone;
+}
+function notifTries() { return Number(localStorage.getItem("sanay3y-notif-tries") || 0); }
+function bumpNotifTries() { const n = notifTries() + 1; localStorage.setItem("sanay3y-notif-tries", String(n)); return n; }
+function paintNotifEscape() {
+  const wa = $("notifGateHelpWa");
+  if (wa) wa.classList.toggle("hidden", notifTries() < 2);
+}
+async function showNotifGate() {
+  const sec = $("notifGate");
+  if (!sec) return;
+  const iosNotInstalled = isIosNotInstalled();
+  if ($("notifGateIos")) $("notifGateIos").classList.toggle("hidden", !iosNotInstalled);
+  // على الآيفون قبل «أضف للشاشة الرئيسية» الزرار مش هينفع — نعرض الخطوات بس
+  if ($("notifGateBtn")) {
+    $("notifGateBtn").classList.toggle("hidden", iosNotInstalled);
+    $("notifGateBtn").textContent = "فعّل الإشعارات";
+  }
+  if (iosNotInstalled && $("notifGateHelp")) $("notifGateHelp").classList.remove("hidden");
+  ["customerScreen","proScreen","staffScreen","authScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  sec.classList.remove("hidden");
+  $("notifGateHelp").classList.add("hidden");
+  paintNotifEscape();
+  window.scrollTo(0, 0);
+}
+async function enablePushNow() {
+  const btn = $("notifGateBtn");
+  if (btn) { btn.disabled = true; btn.textContent = "بنفعّل…"; }
+  try {
+    if (!pushSupported()) throw new Error("المتصفح ده مش بيدعم الإشعارات");
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      bumpNotifTries(); paintNotifEscape();
+      if ($("notifGateHelp")) $("notifGateHelp").classList.remove("hidden");
+      toast("لازم تسمح بالإشعارات من المتصفح.", true);
+      return false;
+    }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    await rpc("rpc_save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
+    toast("الإشعارات اتفعّلت ✓");
+    localStorage.removeItem("sanay3y-notif-tries");
+    await boot();
+    return true;
+  } catch (e) {
+    bumpNotifTries(); paintNotifEscape();
+    if ($("notifGateHelp")) $("notifGateHelp").classList.remove("hidden");
+    toast(humanErr(e.message || String(e)), true);
+    return false;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "فعّل الإشعارات"; }
+  }
+}
+if ($("notifGateBtn")) $("notifGateBtn").onclick = enablePushNow;
+if ($("notifGateRetry")) $("notifGateRetry").onclick = enablePushNow;
+if ($("notifGateOpen")) $("notifGateOpen").onclick = async () => {
+  $("notifGate").classList.add("hidden");
+  $("proScreen").classList.remove("hidden");
+  await loadPro();
+  toast("التطبيق مفتوح — بس تقديم العروض مقفول لحد ما الإشعارات تتفعّل.", true);
+};
+
+async function refreshPushCard() {
+  if (!ME || !pushSupported()) { $("pushCard").classList.add("hidden"); $("pushMini").classList.add("hidden"); return; }
+  // a customer is asked for notification permission only after her first request
+  if (ME.role === "customer" && !window.__CUST_HAS_REQ) {
+    $("pushCard").classList.add("hidden"); $("pushMini").classList.add("hidden"); return;
+  }
+  const btn = $("pushBtn"), st = $("pushState");
+  if (Notification.permission === "denied") {
+    showPush(true);
+    st.textContent = "الإشعارات مقفولة من إعدادات المتصفح — افتح إعدادات الموقع وفعّلها عشان تعرف بالطلب أول ما يجي.";
+    btn.textContent = "إعادة التفعيل"; btn.dataset.mode = "blocked"; return;
+  }
+  const sub = await currentPushSub();
+  if (sub) { showPush(false); return; }
+  showPush(true);
+  st.textContent = ME.role === "customer"
+    ? "فعّلي الإشعارات عشان تعرفي أول ما يجي عرض على طلبك."
+    : "مش مفعّلة — فعّلها عشان تعرف بالطلب أو العرض أول ما يجي.";
+  btn.textContent = "فعّل الإشعارات"; btn.dataset.mode = "on";
+}
+async function pushOff() {
+  const sub = await currentPushSub();
+  if (!sub) { toast("الإشعارات مش مفعّلة أصلاً."); await refreshPushCard(); return; }
+  const ep = sub.endpoint;
+  await sub.unsubscribe();
+  try { await rpc("rpc_delete_push_subscription", { p_endpoint: ep }); } catch (e) {}
+  toast("الإشعارات اتوقفت.");
+  await refreshPushCard();
+}
+$("pushOff").onclick = async (e) => { e.preventDefault(); try { await pushOff(); } catch (err) { toast(humanErr(err.message || String(err)), true); } };
+$("pushBtn").onclick = async () => {
+  const btn = $("pushBtn"), mode = btn.dataset.mode;
+  if (mode === "blocked") { toast("الإشعارات مقفولة من إعدادات المتصفح للموقع ده — افتح إعدادات الموقع وفعّلها.", true); return; }
+  btn.disabled = true;
+  try {
+    if (mode === "off") { await pushOff(); return; }
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { toast("لازم تسمح بالإشعارات من المتصفح الأول.", true); await refreshPushCard(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    await rpc("rpc_save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_user_agent: navigator.userAgent });
+    toast("الإشعارات اتفعّلت ✓");
+    await refreshPushCard();
+  } catch (e) {
+    toast(humanErr(e.message || String(e)), true);
+  } finally { btn.disabled = false; }
+};
+function showFatal(msg) {
+  const host = $("authScreen");
+  if (!host) return;
+  host.classList.remove("hidden");
+  document.body.style.paddingTop = "34px";   // room for the fixed banner, demo view only
+  const hdr = document.querySelector("header");
+  if (hdr) hdr.style.top = "34px";           // the app header sticks under the banner, not behind it
+  host.innerHTML = `<div class="card" style="border:1px solid var(--warn)">
+    <h2>التطبيق محتاج يعيد التحميل</h2>
+    <p class="muted">${esc(msg || "ملف أساسي ماجاش مع الصفحة — غالبًا النت قطع في نص التحميل.")}</p>
+    <button class="primary" id="fatalRetry">إعادة المحاولة</button>
+  </div>`;
+  const b = $("fatalRetry");
+  if (b) b.onclick = () => location.reload();
+}
+
+const APP_URL = location.origin + location.pathname;
+
+function showResetScreen() {
+  ["authScreen", "customerScreen", "proScreen", "staffScreen", "refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["pushCard", "pushMini", "logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  $("whoami").textContent = "باسورد جديد";
+  $("resetScreen").classList.remove("hidden");
+}
+
+function renderNewPassword(problem) {
+  const card = $("resetCard");
+  if (problem) {
+    card.innerHTML = `<h2>اللينك مش شغال</h2>
+      <p class="muted">${esc(problem)}</p>
+      <button class="primary" id="resetBack" style="width:100%;margin-top:8px">اطلب لينك جديد</button>`;
+    $("resetBack").onclick = () => { history.replaceState(null, "", APP_URL); location.reload(); };
+    return;
+  }
+  card.innerHTML = `<h2>اكتب باسورد جديد</h2>
+    <p class="muted" style="margin:0 0 8px">6 حروف على الأقل. اكتبه مرتين عشان نتأكد.</p>
+    <label>الباسورد الجديد</label>
+    <input id="newPass1" type="password" dir="ltr" autocomplete="new-password" />
+    <label>تأكيد الباسورد</label>
+    <input id="newPass2" type="password" dir="ltr" autocomplete="new-password" />
+    <div class="muted" id="newPassNote" style="font-size:12px;margin-top:6px"></div>
+    <button class="primary" id="savePassBtn" style="width:100%;margin-top:8px">احفظ الباسورد وادخل</button>`;
+  $("savePassBtn").onclick = async () => {
+    const a = $("newPass1").value, b = $("newPass2").value, note = $("newPassNote");
+    if (a.length < 6) { note.textContent = "الباسورد قصير — 6 حروف على الأقل."; return; }
+    if (a !== b) { note.textContent = "الباسوردين مش زي بعض."; return; }
+    const btn = $("savePassBtn"); btn.disabled = true; note.textContent = "بيتحفظ…";
+    const { error } = await db.auth.updateUser({ password: a });
+    btn.disabled = false;
+    if (error) { note.textContent = humanErr(error.message); return; }
+    toast("الباسورد اتغير ✓");
+    history.replaceState(null, "", APP_URL);
+    $("resetScreen").classList.add("hidden");
+    await boot();
+  };
+}
+
+async function handleRecovery() {
+  const hash = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+  const qs = new URLSearchParams(location.search);
+  const errDesc = hash.get("error_description") || qs.get("error_description");
+  if (errDesc) { showResetScreen(); renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد."); return true; }
+
+  const tokenHash = qs.get("token_hash");
+  const type = qs.get("type") || hash.get("type");
+  if (tokenHash) {
+    showResetScreen();
+    const { error } = await db.auth.verifyOtp({ token_hash: tokenHash, type: type || "recovery" });
+    if (error) renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد.");
+    else renderNewPassword(null);
+    return true;
+  }
+  if (hash.get("access_token")) {
+    const isRecovery = (type === "recovery");
+    if (isRecovery) showResetScreen();
+    const { data, error } = await db.auth.setSession({
+      access_token: hash.get("access_token"), refresh_token: hash.get("refresh_token") || ""
+    });
+    const ok = !error && data && data.session;
+    if (isRecovery) {
+      if (!ok) renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد.");
+      else renderNewPassword(null);
+      return true;
+    }
+    // a non-recovery link (magic link): let the normal boot continue
+    return !ok ? (showResetScreen(), renderNewPassword("اللينك انتهى أو مستخدم قبل كده. اطلب واحد جديد."), true) : false;
+  }
+  return false;
+}
+
+async function resumeSession() {
+  if (!db) return;
+  try {
+    const { data } = await db.auth.getSession();
+    if (!data || !data.session) return;
+    const exp = (data.session.expires_at || 0) * 1000;
+    if (exp && exp - Date.now() < 120000) await db.auth.refreshSession();
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && window.__APP_READY) resumeSession();
+});
+window.addEventListener("online", () => { if (window.__APP_READY) resumeSession(); });
+
+
+/* ================= demo mode (for filming) =================
+   ?demo=login|signup|request|submitted|requests|offers|address|quote|progress|payment|confirm|rating
+        |tech|offer|jobs|verify|wallet|invite|notif|profile
+   One sample job runs through every screen so a sequence of stills reads as one story:
+   plumbing, urgent, cash, Cairo — Nasr City, 100 inspection fee, 600 labour + 350 materials,
+   total 850, platform commission 85 (10% capped at 100), technician net 765.
+   Nothing here touches the database, sends a notification, takes a payment or moves a job:
+   every control is inert and the banner on top says the data is illustrative. */
+const DEMO_JOB = {
+  no: "12", cat: "سباكة", gov: "القاهرة", dist: "مدينة نصر",
+  urgency: "عاجل (نفس اليوم)", pay: "نقدي عند الإتمام",
+  problem: "تسريب مياه أسفل حوض المطبخ، والحنفية بتنقط باستمرار",
+  fee: 100, labor: 600, materials: 350, total: 850, commission: 85, net: 765,
+  pro: "محمود — سباكة", rating: "4.8", otp: "4821"
+};
+const DEMO_TITLES = {
+  login:"تسجيل الدخول", signup:"حساب جديد", request:"طلب خدمة جديد", submitted:"تم إرسال الطلب",
+  requests:"طلباتي", offers:"عروض متاحة", address:"العنوان وكود الوصول", quote:"مراجعة عرض السعر",
+  progress:"الشغل جاري", payment:"الدفع قبل التأكيد", confirm:"تأكيد إن العمل خلص", rating:"تقييم الصنايعي",
+  tech:"لوحة الصنايعي", offer:"تقديم عرض سعر", jobs:"شغل الصنايعي", verify:"توثيق الصنايعي",
+  wallet:"المحفظة والمستحقات", invite:"كود الدعوة", notif:"تفعيل الإشعارات", profile:"ملف الصنايعي"
+};
+const DEMO_PRO_STATES = ["tech","offer","jobs","verify","wallet","invite","notif","profile"];
+function demoMode() {
+  try { const v = new URLSearchParams(location.search).get("demo"); return v === null ? "" : (v || "request"); } catch (e) { return ""; }
+}
+function demoBanner() {
+  // fixed, so it is in every frame of a recording no matter where the page is scrolled
+  return `<div id="demoBanner" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--warn);color:#fff;text-align:center;font-weight:800;font-size:12px;padding:7px 10px;box-shadow:0 1px 4px rgba(0,0,0,.25)">بيانات توضيحية — مش طلب حقيقي</div>`;
+}
+function demoHead(isPro) {
+  return `<div class="card" style="padding:10px 12px;border:1px dashed var(--warn)">
+    <div class="between"><b style="font-size:13px">${isPro ? "صنايعي تجريبي" : "عميل تجريبي"}</b><span class="muted" style="font-size:11px">وضع العرض التجريبي</span></div></div>`;
+}
+function demoReqHead(state, extra) {
+  return `<div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">${esc(STATES[state] || state)}</span></div>
+      <span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
+    <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
+    <div style="margin-top:6px">${DEMO_JOB.problem}</div>${extra || ""}`;
+}
+function demoQuote() {
+  return `<div class="divider"></div><h3>عرض السعر (نسخة 1)</h3>
+    <div class="kv"><span>مصنعية</span><b>${egp(DEMO_JOB.labor)}</b></div>
+    <div class="kv"><span>خامات</span><b>${egp(DEMO_JOB.materials)}</b></div>
+    <div class="kv"><span>خصم رسوم المعاينة</span><b>- ${egp(DEMO_JOB.fee)}</b></div>
+    <div class="kv"><span>الإجمالي</span><b class="money">${egp(DEMO_JOB.total)}</b></div>
+    <div class="muted">منها عمولة المنصة ${egp(DEMO_JOB.commission)} (10٪ بحد أقصى ${egp(100)}) — مستحق الصنايعي ${egp(DEMO_JOB.net)}</div>`;
+}
+function demoBody(state) {
+  if (state === "login") return `<div class="card"><h2>دخول التطبيق</h2>
+      <div class="tabs"><button class="on">تسجيل الدخول</button><button>حساب جديد</button></div>
+      <label>البريد الإلكتروني</label><input type="email" dir="ltr" placeholder="you@example.com" />
+      <label>كلمة المرور</label><input type="password" dir="ltr" />
+      <button class="primary" style="width:100%;margin-top:10px">دخول</button>
+      <button class="ghost" style="width:100%;margin-top:8px">دخول بالموبايل</button>
+      <button class="ghost" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button></div>`;
+  if (state === "signup") return `<div class="card"><h2>دخول التطبيق</h2>
+      <div class="tabs"><button>تسجيل الدخول</button><button class="on">حساب جديد</button></div>
+      <label>نوع الحساب</label><select><option>عميل — محتاج خدمة</option><option>صنايعي — بقدّم خدمة</option></select>
+      <label>الاسم</label><input placeholder="الاسم بالكامل" />
+      <label>رقم الموبايل</label><input dir="ltr" placeholder="01xxxxxxxxx" />
+      <label>المحافظة</label><select><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
+      <label>المنطقة</label><select><option>مدينة نصر</option><option>المعادي</option><option>مصر الجديدة</option></select>
+      <button class="primary" style="width:100%;margin-top:10px">اطلبي الخدمة</button>
+      <p class="muted" style="margin-top:8px">مش محتاجة إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.</p></div>`;
+  if (state === "request") return `<div class="card">
+      <div class="between"><b>اطلب خدمة</b><span class="muted">خطوة 3 من 4</span></div>
+      <label>الخدمة</label>
+      <select><option selected>سباكة</option><option>كهرباء</option><option>تكييف وثلاجات</option><option>مش عارفة — فني يبص</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
+      <label>الاستعجال</label>
+      <select><option>عادي (خلال 24 ساعة)</option><option selected>عاجل (نفس اليوم)</option><option>طوارئ (خلال ساعتين)</option></select>
+      <label>طريقة الدفع</label>
+      <select><option selected>نقدي عند الإتمام</option><option>محفظة إلكترونية</option></select>
+      <label>العنوان التفصيلي (اختياري — بتكتبيه بعد ما تقبلي عرض)</label>
+      <input value="مدينة نصر — الحي العاشر" />
+      <label>يوم الزيارة (اختياري)</label><input type="date" value="2026-12-23" />
+      <label>الميعاد اللي يناسبك</label>
+      <select><option>9 - 11 ص</option><option selected>1 - 3 م</option><option>3 - 5 م</option><option>في أقرب وقت</option></select>
+      <label>وصف المشكلة</label>
+      <textarea rows="3">${DEMO_JOB.problem}</textarea>
+      <div class="muted" style="font-size:12px;margin-top:6px">العنوان ورقم الموبايل مخفيين عن الصنايعي لحد ما تحجز — وبعدها يتفتحوا للفني المسؤول فقط.</div>
+      <button class="primary" data-demo-next="submitted" style="width:100%;margin-top:8px">إرسال الطلب للصنايعية</button></div>`;
+  if (state === "submitted") return `<div class="card" style="border:1px solid var(--mint)">
+      <div class="between"><b style="font-size:15px">طلبك وصل ✓</b><span class="pill">${esc(STATES["matching"])}</span></div>
+      <div class="muted" style="margin-top:6px">هيوصلك إشعار أول ما يجي عرض من فني في منطقتك. تقدر تقفل التطبيق وتفتحه وقت ما تحب.</div>
+      <div class="divider"></div>
+      <div class="between"><b>${DEMO_JOB.cat}</b><span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
+      <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
+      <div style="margin-top:6px">${DEMO_JOB.problem}</div></div>`;
+  if (state === "requests") return `<div class="card">
+      <div class="between"><b>طلباتي</b><span class="muted">0 طلب</span></div>
+      <div class="muted" style="margin-top:6px">لا توجد طلبات بعد.</div>
+      <div class="muted" style="font-size:12px;margin-top:10px">أول ما تطلب خدمة، الطلب بيظهر هنا بحالته، وبتشوف العروض اللي توصلك وتختار منها.</div></div>`;
+  if (state === "offers") return `<div class="card">${demoReqHead("offers_available")}
+      <div class="divider"></div><h3>العروض (1)</h3>
+      <div class="card" style="background:var(--bg)">
+        <div class="between"><b>${DEMO_JOB.pro}</b><span class="muted">★ ${DEMO_JOB.rating}</span></div>
+        <div class="kv"><span>رسوم المعاينة</span><b>${egp(DEMO_JOB.fee)}</b></div>
+        <div class="muted">معاينة النهاردة، وخامات أصلية وضمان سنة على الشغل.</div>
+        <button class="ghost" style="width:100%;margin-top:8px">اقبلي العرض واحجزي</button></div></div>`;
+  if (state === "address") return `<div class="card">${demoReqHead("inspection_scheduled")}
+      <div class="divider"></div><h3>العنوان التفصيلي</h3>
+      <div class="muted">المسجل: مدينة نصر — الحي العاشر</div>
+      <input value="مدينة نصر — الحي العاشر" />
+      <button class="ghost" style="width:100%;margin-top:8px">احفظي العنوان للفني</button>
+      <div class="muted" style="font-size:12px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>
+      <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${DEMO_JOB.otp}</div>
+      <div class="divider"></div><div class="muted">رسوم المعاينة مدفوعة ✓ (${egp(DEMO_JOB.fee)}) — مضمونة للصنايعي</div></div>`;
+  if (state === "quote") return `<div class="card">${demoReqHead("quotation_submitted")}${demoQuote()}
+      <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1">اعتماد العرض</button>
+      <button class="small danger">طلب تعديل</button></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">اعتمادك للعرض هو اللي بيفتح خطوة الدفع — مفيش أي مبلغ بيتسحب من غير موافقتك.</div></div>`;
+  if (state === "progress") return `<div class="card">${demoReqHead("work_in_progress")}${demoQuote()}
+      <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${DEMO_JOB.otp}</div>
+      <div class="divider"></div><h3>الرسائل</h3>
+      <div style="margin:4px 0;padding:7px 9px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
+        <div class="muted" style="font-size:10px">الصنايعي · 1:20 م</div>
+        <div style="font-size:13px">وصلت، بفك الحوض دلوقتي وبعدها هقولك على النتيجة.</div></div>
+      <div style="margin:4px 0;padding:7px 9px;border-radius:10px;background:var(--soft);border:1px solid var(--line)">
+        <div class="muted" style="font-size:10px">العميل · 1:22 م</div>
+        <div style="font-size:13px">تمام، أنا في البيت.</div></div>
+      <div class="divider"></div><h3>مدفوعاتي</h3>
+      <div class="kv"><span>رسوم معاينة · نقدي</span><b>${egp(DEMO_JOB.fee)}</b></div></div>`;
+  if (state === "payment") return `<div class="card">${demoReqHead("payment_pending")}${demoQuote()}
+      <div class="divider"></div><h3>الدفع</h3>
+      <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
+      <div style="margin-top:8px"><label>رقم عملية التحويل</label>
+        <input dir="ltr" style="width:100%" />
+        <div class="row" style="margin-top:8px"><button class="small" style="flex:1">دفعت كاش</button>
+          <button class="small" style="flex:1">حوّلت محفظة</button></div></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">الإجمالي المستحق ${egp(DEMO_JOB.total)} — منها ${egp(DEMO_JOB.commission)} عمولة المنصة (10٪ بحد أقصى ${egp(100)}).</div></div>`;
+  if (state === "confirm") return `<div class="card">${demoReqHead("customer_confirmation_pending")}${demoQuote()}
+      <div class="divider"></div><button class="primary" style="width:100%">أكد إن العمل خلص</button>
+      <input placeholder="اكتب المشكلة باختصار قبل ما تفتح نزاع" style="margin-top:8px" />
+      <button class="small danger" style="margin-top:6px;width:100%">في مشكلة — افتح نزاع</button></div>`;
+  if (state === "rating") return `<div class="card">${demoReqHead("completed")}${demoQuote()}
+      <div class="divider"></div><h3>قيّم الصنايعي</h3>
+      <div class="muted">تقييمك بيبني سمعة الفني وبيظهر في العروض الجاية.</div>
+      <div style="font-size:26px;letter-spacing:6px;color:var(--mint);margin-top:8px">★★★★★</div>
+      <div class="divider"></div><h3>الإيصال</h3>
+      <div class="kv"><span>تنفيذ · نقدي · 23 ديسمبر</span><b>${egp(DEMO_JOB.total)}</b></div></div>`;
+  if (state === "tech") return `<div class="card">
+      <div class="between"><b>${DEMO_JOB.cat}</b><span class="pill">${esc(STATES["offers_available"])}</span></div>
+      <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · طلب رقم ${DEMO_JOB.no}</div>
+      <div style="margin:6px 0">${DEMO_JOB.problem}</div>
+      <div class="muted">${DEMO_JOB.dist} — العنوان يظهر بعد الحجز</div>
+      <label style="margin-top:8px">رسوم المعاينة (ج.م)</label>
+      <div class="row"><input type="number" min="0" value="${DEMO_JOB.fee}" style="width:100px" />
+        <button class="ghost">قدّم عرض</button><button class="small danger">رفض</button></div></div>`;
+  if (state === "offer") return `<div class="card">
+      <div class="between"><b>${DEMO_JOB.cat}</b><span class="pill">تم اختيارك</span></div>
+      <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · طلب رقم ${DEMO_JOB.no} · معاينة اتعملت</div>
+      <div style="margin:6px 0">${DEMO_JOB.problem}</div>
+      <div class="divider"></div><h3>عرض السعر</h3>
+      <div class="row">
+        <div style="flex:1"><div class="muted" style="font-size:12px">المصنعية</div><input type="number" style="width:100%" value="${DEMO_JOB.labor}" /></div>
+        <div style="flex:1"><div class="muted" style="font-size:12px">الخامات</div><input type="number" style="width:100%" value="${DEMO_JOB.materials}" /></div></div>
+      <div class="muted" style="margin-top:6px">خصم رسوم المعاينة ${egp(DEMO_JOB.fee)} بيتحسب لوحده — الإجمالي ${egp(DEMO_JOB.total)}، منها عمولة المنصة ${egp(DEMO_JOB.commission)} (10٪ بحد أقصى ${egp(100)})، وصافي مستحقك ${egp(DEMO_JOB.net)}.</div>
+      <button class="ghost" style="width:100%;margin-top:8px">إرسال العرض</button></div>`;
+  if (state === "jobs") return `<div class="card">
+      <div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">${esc(STATES["work_in_progress"])}</span></div><span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
+      <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency}</div>
+      <div style="margin:6px 0">${DEMO_JOB.problem}</div>
+      <div class="divider"></div><div class="muted">كود الوصول اللي العميل هيقوله</div><div class="otp">${DEMO_JOB.otp}</div>
+      <div class="divider"></div><h3>صور قبل وبعد</h3>
+      <div class="row"><button class="ghost" style="flex:1">صورة قبل</button><button class="ghost" style="flex:1">صورة بعد</button></div>
+      <div class="divider"></div><button class="primary" style="width:100%">إنهاء العمل</button>
+      <div class="muted" style="font-size:12px;margin-top:6px">صافي مستحقك من الطلب ده ${egp(DEMO_JOB.net)} بعد عمولة المنصة ${egp(DEMO_JOB.commission)}.</div></div>`;
+  if (state === "verify") return `<div class="card" style="border:1px solid var(--mint)">
+      <div class="between"><b>توثيق الحساب</b><span class="pill">قيد التوثيق</span></div>
+      <div class="muted" style="margin-top:6px">التوثيق هو اللي بيفتح تقديم العروض. صورتين شغل حقيقيين والإدارة بتراجعهم.</div>
+      <div class="divider"></div><h3>الخطوة 1 — ارفع صورتين شغل (2/2)</h3>
+      <div class="row"><div class="ghost" style="flex:1;text-align:center;padding:22px 0">صورة 1 ✓</div><div class="ghost" style="flex:1;text-align:center;padding:22px 0">صورة 2 ✓</div></div>
+      <button class="primary" style="width:100%;margin-top:10px">ابعت التوثيق للمراجعة</button></div>`;
+  if (state === "wallet") return `<div class="card">
+      <div class="between"><b>مستحقاتي</b><span class="muted">حساب تجريبي</span></div>
+      <div class="kv"><span>صافي مستحق من الشغل</span><b class="money">${egp(DEMO_JOB.net)}</b></div>
+      <div class="kv"><span>عمولات كاش مستحقة</span><b>${egp(120)}</b></div>
+      <div class="divider"></div><h3>محفظتك (عشان العميل يحوّل عليها)</h3>
+      <input dir="ltr" style="width:100%" /><button class="primary" style="width:100%;margin-top:8px">حفظ</button>
+      <div class="divider"></div><button class="primary" style="width:100%">حوّلت ${egp(120)}</button>
+      <div class="muted" style="font-size:12px;margin-top:6px">الإدارة بتراجع التحويل وتفتح العروض تاني.</div></div>`;
+  if (state === "invite") return `<div class="card">
+      <div class="between"><b>كود الدعوة</b><span class="muted">لكل صنايعي تجيبه</span></div>
+      <div style="font-size:24px;font-weight:800;letter-spacing:4px;text-align:center;margin:12px 0" dir="ltr">SNY4K7</div>
+      <div class="muted">الفني اللي يسجل بالكود ده بياخد أولوية في الطلبات، وإنت بتاخد مكافأة على أول شغل يكمله.</div>
+      <div class="row" style="margin-top:10px"><button class="primary" style="flex:1">شارك الكود على واتساب</button><button class="ghost">انسخ الكود</button></div></div>`;
+  if (state === "notif") return `<div class="card" style="border:1px solid var(--warn)">
+      <h3 style="margin-top:0">فعّل الإشعارات عشان يوصلك شغل</h3>
+      <div class="muted">من غير الإشعارات مش هيوصلك طلب، وعشان كده مش هتقدر تقدّم عرض.</div>
+      <button class="primary" style="width:100%;margin-top:10px">فعّل الإشعارات</button>
+      <div class="muted" style="font-size:12px;margin-top:8px">لو مش لاقيها: من إعدادات المتصفح، فعّل الإشعارات للتطبيق ده، وبعدها ارجع هنا.</div></div>`;
+  if (state === "profile") return `<div class="card">
+      <div class="between"><b>ملف الصنايعي</b><span class="pill">موثق</span></div>
+      <label>الاسم اللي يظهر للعميل</label><input value="${DEMO_JOB.pro}" />
+      <label>التخصص</label><select><option selected>سباكة</option><option>كهرباء</option><option>تكييف وثلاجات</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
+      <label>المحافظة</label><select><option selected>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
+      <label>المنطقة</label><select><option selected>مدينة نصر</option><option>المعادي</option><option>مصر الجديدة</option></select>
+      <label>رسوم المعاينة الافتراضية</label><input type="number" value="${DEMO_JOB.fee}" />
+      <button class="primary" style="width:100%;margin-top:10px">حفظ</button></div>`;
+  return "";
+}
+function renderDemo(state) {
+  const key = DEMO_TITLES[state] ? state : "request";
+  const isPro = DEMO_PRO_STATES.indexOf(key) > -1;
+  ["authScreen","customerScreen","proScreen","staffScreen","resetScreen","refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["pushCard","pushMini","logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  $("whoami").textContent = isPro ? "صنايعي تجريبي · عرض توضيحي" : "عميل تجريبي · عرض توضيحي";
+  let host = $("demoScreen");
+  if (!host) { host = document.createElement("section"); host.id = "demoScreen"; document.querySelector("main").appendChild(host); }
+  host.classList.remove("hidden");
+  host.innerHTML = demoBanner() + `<div id="demoContent" style="max-width:520px;margin:0 auto;padding:10px 12px 40px">` + demoHead(isPro) + demoBody(key) + `</div>`;
+  // the banner is fixed and its height grows when the text wraps on a narrow phone, so
+  // measure it and push the page and the sticky header down by exactly that much.
+  const syncDemoOffset = () => {
+    const db = $("demoBanner");
+    const h = db ? db.offsetHeight : 0;
+    document.body.style.paddingTop = h + "px";
+    const hd = document.querySelector("header");
+    if (hd) hd.style.top = h + "px";
+  };
+  syncDemoOffset();
+  if (!window.__demoOffsetBound) { window.__demoOffsetBound = 1; addEventListener("resize", () => { const db = $("demoBanner"); if (db) { const h = db.offsetHeight; document.body.style.paddingTop = h + "px"; const hd = document.querySelector("header"); if (hd) hd.style.top = h + "px"; } }); }
+  // the only thing a tap does in the demo view: step to the next screen locally, so a
+  // recording can show the flow. Nothing is sent, written or notified.
+  host.onclick = (e) => {
+    const next = e.target.closest("[data-demo-next]");
+    if (next) {
+      const box = $("demoContent");
+      if (box) { box.style.transition = "opacity .25s"; box.style.opacity = "0.25";
+        setTimeout(() => { box.innerHTML = demoHead(isPro) + demoBody(next.dataset.demoNext); box.style.opacity = "1"; }, 250); }
+    }
+    if (e.target.closest("button, a")) e.preventDefault();
+  };
+  host.onsubmit = (e) => e.preventDefault();
+  document.title = "صنايعي — عرض توضيحي";
+}
+async function boot() {
+  const demo = demoMode();
+  if (demo) { renderDemo(demo); return; }   // عرض توضيحي: مفيش أي قراءة أو كتابة على قاعدة البيانات
+  if (!db) { showFatal("ملف الاتصال بالسيرفر ماجاش مع الصفحة."); return; }
+  if (await handleRecovery()) return;
+  const refToken = new URLSearchParams(location.search).get("ref_confirm");
+  if (refToken) { await showRefConfirm(refToken); return; }
+  let session = null;
+  try { session = (await db.auth.getSession()).data.session; } catch (e) { session = null; }
+  if (!session) {
+    // شبكة بتقطّع: فرصة تانية قبل ما نطلب منه يسجّل دخول من جديد
+    await new Promise(r => setTimeout(r, 1500));
+    try { session = (await db.auth.getSession()).data.session; } catch (e) { session = null; }
+  }
+  // الجهاز ده دخل قبل كده برقم موبايل: نرجّعه لوحده بدل ما نشوف شاشة الدخول
+  if (!session) session = await restoreRememberedLogin();
+  if (!session) { showAuth(); logVisit("auth"); return; }
+  const { data: prof, error } = await db.from("profiles").select("id,full_name,role,phone,governorate,district,phone_verified_at").eq("id", session.user.id).maybeSingle();
+  if (error) {
+    // النت اللي قطع مش تسجيل خروج: بنحاول تاني قبل ما نعرض شاشة الدخول
+    boot.tries = (boot.tries || 0) + 1;
+    if (boot.tries <= 3) {
+      $("authScreen").classList.add("hidden");
+      toast("النت بيتقطع — بنحاول ندخلك تاني…", false);
+      setTimeout(() => boot(), 2500 * boot.tries);
+      return;
+    }
+    boot.tries = 0;
+    $("authScreen").classList.remove("hidden");
+    toast("مش قادرين نوصل للسيرفر — جرّب تاني.", true);
+    return;
+  }
+  boot.tries = 0;
+  if (!prof) {
+    // signed up but registration RPC not completed yet
+    ME = { id: session.user.id, role: "customer", full_name: session.user.email };
+    showAuth(); toast("الحساب مش مكتمل — سجّل من تبويب حساب جديد.", true); return;
+  }
+  ME = prof;
+  window.__APP_READY = true;
+  logVisit(prof.role);
+  $("authScreen").classList.add("hidden");
+  $("logoutBtn").classList.remove("hidden");
+  $("whoami").textContent = prof.full_name + " · " + (prof.role === "professional" ? "صنايعي" : prof.role === "staff" ? "إدارة" : "عميل");
+  startRefresh();
+  if (prof.role === "staff") {
+    $("customerScreen").classList.add("hidden");
+    $("proScreen").classList.add("hidden");
+    $("staffScreen").classList.remove("hidden");
+    await loadStaff();
+  } else if (prof.role === "professional") {
+    if (pushSupported()) {
+      const hasSub = await pushSubscribed();
+      // البوابة بترجع كل مرة الفني يفتح التطبيق وهو مش مفعّل الإشعارات — مفيش «بعدين»
+      if (!hasSub) { await showNotifGate(); return; }
+    }
+    $("customerScreen").classList.add("hidden");
+    $("proScreen").classList.remove("hidden");
+    await loadPro();
+  } else {
+    $("proScreen").classList.add("hidden");
+    $("customerScreen").classList.remove("hidden");
+    applyMyScope();
+    await loadCustomer();
+  }  await refreshPushCard();
+}
+/* ================= public reference confirmation ================= */
+async function showRefConfirm(token) {
+  ["authScreen", "customerScreen", "proScreen", "staffScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  $("refConfirmScreen").classList.remove("hidden");
+  ["pushCard", "pushMini", "logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  $("whoami").textContent = "تأكيد مرجع";
+  const card = $("refConfirmCard");
+  let d = null;
+  try { d = await rpc("rpc_reference_lookup", { p_token: token }); } catch (e) { d = null; }
+  if (!d || !d.valid) {
+    card.innerHTML = `<h2>اللينك مش شغال</h2><p class="muted">${d && d.reason === "EXPIRED" ? "اللينك ده انتهت صلاحيته — قول للفني يبعتلك واحد جديد." : "اللينك مش موجود أو اتغيّر."}</p>`;
+    return;
+  }
+  if (d.decided) {
+    card.innerHTML = `<h2>${d.accepted ? "شكرًا ✓" : "اتسجل ردك"}</h2><p class="muted">${d.accepted ? "إنت أكدت إن " + esc(d.professional_name) + " اشتغل عندك." : "سجلنا إنك مش عارف " + esc(d.professional_name) + "."}</p>`;
+    return;
+  }
+  card.innerHTML = `
+    <h2>تأكيد مرجع</h2>
+    <p><b>${esc(d.professional_name)}</b> بيقول إنه اشتغل عندك وإنك تقدر تشهد عليه.</p>
+    <p class="muted">لو ده صحيح، دوس «أيوة أعرفه» — ده بيساعده يتوثق على صنايعي ويستقبل شغل.</p>
+    <div class="row" style="margin-top:10px">
+      <button class="primary" id="refYes" style="flex:1">أيوة أعرفه</button>
+      <button class="ghost" id="refNo">لأ، مش عارفه</button>
+    </div>`;
+  const decide = async (accept) => {
+    try {
+      const res = await rpc("rpc_reference_decide", { p_token: token, p_accept: accept });
+      card.innerHTML = accept
+        ? `<h2>شكرًا ✓</h2><p class="muted">إنت أكدت إن ${esc((res && res.professional_name) || d.professional_name)} اشتغل عندك.</p>`
+        : `<h2>اتسجل ردك</h2><p class="muted">شكرًا — مش هنستخدم الرقم ده كمرجع.</p>`;
+    } catch (e) { toast(humanErr(e.message), true); }
+  };
+  $("refYes").onclick = () => decide(true);
+  $("refNo").onclick = () => decide(false);
+}
+
+function showAuth() {
+  $("authScreen").classList.remove("hidden");
+  $("refConfirmScreen").classList.add("hidden");
+  $("customerScreen").classList.add("hidden");
+  $("proScreen").classList.add("hidden");
+  $("staffScreen").classList.add("hidden");
+  $("logoutBtn").classList.add("hidden");
+  $("whoami").textContent = "تطبيق واحد — عميل أو صنايعي";
+  $("pushCard").classList.add("hidden");
+  $("pushMini").classList.add("hidden");
+}
+
+/* ================= messages ================= */
+const ROLE_LABEL = { customer: "العميل", professional: "الصنايعي", staff: "الإدارة" };
+async function threadPanel(bookingId) {
+  let rows = [];
+  try { rows = await rpc("rpc_thread", { p_booking_id: bookingId }); } catch (e) { return ""; }
+  const list = (rows || []).map(m => `
+    <div style="margin:4px 0;padding:7px 9px;border-radius:10px;background:${m.role === "staff" ? "var(--soft)" : "var(--bg)"};border:1px solid var(--line)">
+      <div class="muted" style="font-size:10px">${esc(ROLE_LABEL[m.role] || m.role)} · ${new Date(m.at).toLocaleString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" })}${m.flagged ? " · تنبيه مخالفة" : ""}</div>
+      <div style="font-size:13px">${esc(m.body)}</div>
+    </div>`).join("");
+  return `<div class="divider"></div>
+    <h3>الرسائل</h3>
+    ${list ? `<div style="max-height:180px;overflow-y:auto">${list}</div>` : '<div class="muted">لا رسائل بعد.</div>'}
+    <div class="row" style="margin-top:6px">
+      <input id="msg-${bookingId}" placeholder="اكتب رسالة..." style="flex:1;min-width:140px" />
+      <button class="ghost" data-sendmsg="${bookingId}">إرسال</button>
+    </div>`;
+}
+async function onSendMessage(e) {
+  const t = e.target.closest("button[data-sendmsg]"); if (!t) return;
+  const f = document.getElementById("msg-" + t.dataset.sendmsg);
+  const body = f ? f.value.trim() : "";
+  if (!body) { toast("اكتب رسالة الأول", true); return; }
+  try {
+    const res = await rpc("rpc_send_message", { p_booking_id: t.dataset.sendmsg, p_body: body });
+    if (res.flagged) toast(res.warning, true); else toast("تم إرسال الرسالة ✓");
+    if (ME.role === "staff") await loadStaff();
+    else if (ME.role === "professional") await loadPro();
+    else await loadCustomer();
+  } catch (err) { toast(err.message, true); }
+}
+
+/* ================= ratings ================= */
+function starsRow(bookingId, prefix) {
+  return `<div class="row" style="gap:4px;margin-top:6px">` +
+    [1,2,3,4,5].map(n => `<button class="small" data-rate="${bookingId}:${n}" data-prefix="${prefix}" style="min-width:38px">${n} ★</button>`).join("") +
+    `</div><input id="${prefix}-${bookingId}" placeholder="تعليق (اختياري)" style="margin-top:6px" />`;
+}
+async function myReviewMap() {
+  const { data } = await db.from("reviews").select("booking_id,rating,ratee_id").eq("rater_id", ME.id);
+  const m = {};
+  (data || []).forEach(r => { m[r.booking_id] = r.rating; });
+  return m;
+}
+async function onRateClick(e) {
+  const t = e.target.closest("button[data-rate]"); if (!t) return;
+  const [bid, val] = t.dataset.rate.split(":");
+  const prefix = t.dataset.prefix || "rcomment";
+  const f = document.getElementById(prefix + "-" + bid);
+  try {
+    await rpc("rpc_submit_review", { p_booking_id: bid, p_rating: Number(val), p_comment: f ? f.value.trim() : null });
+    toast("تم تسجيل تقييمك ✓ " + val + " من 5");
+    if (ME.role === "professional") await loadPro(); else await loadCustomer();
+  } catch (err) { toast(err.message, true); }
+}
+
+/* ================= photos ================= */
+const MEDIA_BUCKET = "sanay3y-request-media";
+const KYC_BUCKET = "sanay3y-kyc-private";
+const VERIF_LABEL = { under_review: "قيد التوثيق", verified: "موثق", rejected: "مرفوض", resubmission_required: "محتاج يبعت تاني" };
+async function photoStrip(bookingId) {
+  try {
+    const { data } = await db.from("job_photos").select("phase,storage_path").eq("booking_id", bookingId);
+    if (!data || !data.length) return "";
+    const items = [];
+    for (const p of data) {
+      const { data: s } = await db.storage.from(MEDIA_BUCKET).createSignedUrl(p.storage_path, 3600);
+      if (s) items.push(`<a href="${s.signedUrl}" target="_blank" rel="noopener"><img src="${s.signedUrl}" alt="${esc(p.phase)}" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" /></a>`);
+    }
+    return items.length ? `<div class="muted" style="margin-top:6px">صور العمل (${items.length})</div><div class="row" style="gap:6px">${items.join("")}</div>` : "";
+  } catch (e) { return ""; }
+}
+async function onPhotoPicked(e) {
+  const inp = e.target.closest("input[type=file]");
+  if (!inp || !inp.files || !inp.files.length) return;
+  const bid = inp.dataset.bid;
+  const phase = inp.dataset.phase === "after" ? "after" : "before";
+  try {
+    const file = inp.files[0];
+    const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+    const path = `${bid}/${phase}-${Date.now()}.${ext}`;
+    const { error } = await db.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: file.type || "image/jpeg" });
+    if (error) throw new Error(error.message);
+    await rpc("rpc_add_job_photo", { p_booking_id: bid, p_phase: phase, p_storage_path: path });
+    toast("تم رفع الصورة ✓");
+    await loadPro();
+  } catch (err) { toast(err.message, true); }
+}
+
+/* ================= customer ================= */
+fillDistricts($("cGov"), $("cDistrict"));
+$("cGov").onchange = () => { fillDistricts($("cGov"), $("cDistrict")); loadCustomer(); };
+$("cDistrict").onchange = () => loadCustomer();
+
+$("catGrid").innerHTML = CATS.map(c => `<button class="cat" data-cat="${esc(c.n)}"><b>${esc(c.n)}</b></button>`).join("");
+$("reqCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)}</option>`).join("");
+
+/* --- step counter (خطوة X من 4) + mic for the problem description --- */
+(function () {
+  const STEP_OF = { reqCat: 1, reqUrgency: 2, reqPay: 2, reqAddr: 3, reqVisitDate: 3, reqVisitSlot: 3, reqDesc: 4 };
+  let done = new Set();
+  const paint = () => {
+    const el = $("reqStep");
+    if (!el) return;
+    let x = 1;
+    while (x < 4 && done.has(x)) x++;
+    el.textContent = "خطوة " + arNum(x) + " من 4";
+  };
+  window.__resetReqStep = () => { done = new Set([1]); paint(); };
+  const form = $("newReqForm");
+  if (form) {
+    const onEdit = (e) => {
+      const k = STEP_OF[e.target && e.target.id];
+      if (!k) return;
+      done.add(k);
+      paint();
+    };
+    form.addEventListener("input", onEdit);
+    form.addEventListener("change", onEdit);
+  }
+  paint();
+
+  const ta = $("reqDesc"), mic = $("reqMicBtn");
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (ta && mic && SR) {
+    mic.style.display = "";
+    let rec = null, on = false;
+    mic.onclick = () => {
+      if (on) { try { rec.stop(); } catch (e) {} return; }
+      rec = new SR();
+      rec.lang = "ar-EG";
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.onresult = (ev) => {
+        const txt = Array.from(ev.results).map(r => r[0].transcript).join(" ").trim();
+        if (txt) {
+          ta.value = (ta.value ? ta.value.trim() + " " : "") + txt;
+          ta.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      };
+      rec.onerror = () => { toast("المايك مش شغال — اكتب عادي.", true); };
+      rec.onend = () => { on = false; mic.textContent = "🎤 اتكلم بدل ما تكتب"; };
+      try { rec.start(); on = true; mic.textContent = "⏹ وقّف التسجيل"; } catch (e) { on = false; }
+    };
+  }
+})();
+if ($("catFeeNote")) $("catFeeNote").textContent = "رسوم المعاينة بيحددها الفني في عرضه، وبتتخصم من تمن الشغل.";
+$("catGrid").onclick = (e) => {
+  const b = e.target.closest(".cat"); if (!b) return;
+  $("reqCat").value = b.dataset.cat;
+  $("newReqForm").classList.remove("hidden");
+  if (window.__resetReqStep) window.__resetReqStep();
+  $("reqDesc").focus();
+};
+let becomeProArmed = false;
+$("becomeProBtn").onclick = async () => {
+  const btn = $("becomeProBtn");
+  if (!becomeProArmed) {
+    becomeProArmed = true;
+    btn.textContent = "متأكد؟ اضغط تاني للتحويل";
+    setTimeout(() => { becomeProArmed = false; if (btn) btn.textContent = "أنا صنايعي مش عميل — حوّل حسابي"; }, 8000);
+    return;
+  }
+  becomeProArmed = false;
+  btn.disabled = true; btn.textContent = "بيتم التحويل…";
+  const { data, error } = await db.rpc("rpc_become_professional");
+  if (error) {
+    btn.disabled = false; btn.textContent = "أنا صنايعي مش عميل — حوّل حسابي";
+    const m = (error.message || "");
+    if (m.includes("HAS_BOOKINGS")) toast("عندك طلبات مسجلة على حساب العميل، مش ممكن التحويل. كلّم الدعم.", true);
+    else if (m.includes("ALREADY_PROFESSIONAL")) toast("حسابك صنايعي بالفعل.", true);
+    else toast("مش عارف أحوّل الحساب دلوقتي: " + m, true);
+    return;
+  }
+  toast("تم التحويل لحساب صنايعي. كمّل بياناتك وارفع شغلك.");
+  await boot();
+};
+
+$("submitReqBtn").onclick = async () => {
+  try {
+    await rpc("rpc_submit_request", {
+      p_category: $("reqCat").value, p_governorate: $("cGov").value, p_district: $("cDistrict").value,
+      p_full_address: $("reqAddr").value.trim(), p_urgency: $("reqUrgency").value,
+      p_payment_method: $("reqPay").value, p_description: $("reqDesc").value.trim(),
+      p_visit_date: ($("reqVisitDate") && $("reqVisitDate").value) ? $("reqVisitDate").value : null,
+      p_visit_slot: $("reqVisitSlot") ? $("reqVisitSlot").value : null
+    });
+    toast("تم إرسال الطلب ✓ الصنايعية هيشوفوه بعنوان مخفي");
+    window.__CUST_HAS_REQ = true;
+    try { await refreshPushCard(); } catch (e) {}
+    $("reqDesc").value = ""; $("reqAddr").value = "";
+    $("newReqForm").classList.add("hidden");
+    await loadCustomer();
+  } catch (e) { toast(e.message, true); }
+};
+
+async function threadHtmlMap(bkIds) {
+  const m = {};
+  await Promise.all((bkIds || []).map(async id => { try { m[id] = await threadPanel(id); } catch (e) { m[id] = ""; } }));
+  return m;
+}
+async function photoPhaseMap(bkIds) {
+  const m = {};
+  if (!bkIds || !bkIds.length) return m;
+  try {
+    const { data } = await db.from("job_photos").select("booking_id,phase").in("booking_id", bkIds);
+    (data || []).forEach(r => {
+      const o = m[r.booking_id] = m[r.booking_id] || { before: 0, after: 0 };
+      if (r.phase === "after") o.after++; else o.before++;
+    });
+  } catch (e) {}
+  return m;
+}
+async function photoHtmlMap(bkIds) {
+  const m = {};
+  if (!bkIds || !bkIds.length) return m;
+  try {
+    const { data } = await db.from("job_photos").select("booking_id,phase,storage_path").in("booking_id", bkIds);
+    if (!data || !data.length) return m;
+    let signed = {};
+    try {
+      const { data: s } = await db.storage.from(MEDIA_BUCKET).createSignedUrls(data.map(p => p.storage_path), 3600);
+      (s || []).forEach(x => { if (x && x.signedUrl) signed[x.path] = x.signedUrl; });
+    } catch (e) {}
+    const byBk = {};
+    data.forEach(p => { (byBk[p.booking_id] = byBk[p.booking_id] || []).push(p); });
+    Object.keys(byBk).forEach(bid => {
+      const items = byBk[bid].map(p => signed[p.storage_path]
+        ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="${esc(p.phase)}" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" /></a>` : "").filter(Boolean);
+      if (items.length) {
+        const bef = byBk[bid].filter(p => p.phase !== "after").map(p => signed[p.storage_path]
+          ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="قبل" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" /></a>` : "").filter(Boolean);
+        const aft = byBk[bid].filter(p => p.phase === "after").map(p => signed[p.storage_path]
+          ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="بعد" style="width:74px;height:74px;object-fit:cover;border-radius:10px;border:1px solid var(--line)" /></a>` : "").filter(Boolean);
+        m[bid] = `<div class="muted" style="margin-top:8px;font-size:12px">صور الشغل من الفني</div>`
+          + (bef.length ? `<div class="muted" style="font-size:12px;margin-top:4px">قبل الشغل</div><div class="row" style="gap:6px">${bef.join("")}</div>` : "")
+          + (aft.length ? `<div class="muted" style="font-size:12px;margin-top:6px">بعد الشغل</div><div class="row" style="gap:6px">${aft.join("")}</div>` : "");
+      } else m[bid] = "";
+    });
+  } catch (e) {}
+  return m;
+}
+
+const CANCEL_ARMED = new Set();
+const CANCEL_REASON = {};
+document.addEventListener("input", (e) => {
+  const id = e.target && e.target.id;
+  if (id && id.indexOf("creason-") === 0) CANCEL_REASON[id.slice(8)] = e.target.value;
+});
+async function loadCustomer() {
+  const box = $("custOrders");
+  box.innerHTML = `<div class="card empty">بيتم تحميل طلباتك…</div>`;
+  try {
+    const { data: reqs, error } = await db.from("service_requests")
+      .select("id,request_code,category,governorate,district,full_address,urgency,payment_method,problem_description,current_state,created_at,cancel_reason,visit_date,visit_slot")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    $("dbStatus").textContent = "التطبيق شغال ✓";
+    if (!reqs || !reqs.length) { box.innerHTML = `<div class="card empty">لا توجد طلبات بعد.</div>`; return; }
+    const reqIds = reqs.map(r => r.id);
+
+    // one round-trip per table instead of one per request
+    const [bkRes, ofRes, myReviews] = await Promise.all([
+      db.from("bookings").select("id,request_id,arrival_otp,pii_unlocked,professional_id,offer_id,created_at").in("request_id", reqIds).order("created_at", { ascending: false }),
+      db.from("offers").select("id,request_id,inspection_fee_egp,notes,status,professional_profiles(display_name,rating_avg,user_id,is_test)").in("request_id", reqIds),
+      myReviewMap()
+    ]);
+    const bkByReq = {}; (bkRes.data || []).forEach(b => { if (!bkByReq[b.request_id]) bkByReq[b.request_id] = b; });
+    const offerById = {}; (ofRes.data || []).forEach(o => { offerById[o.id] = o; });
+    const pendingByReq = {};
+    (ofRes.data || []).forEach(o => {
+      if (o.status !== "pending") return;
+      if (o.professional_profiles && o.professional_profiles.is_test === true) return; // حساب تجربة مايظهرش لعميل حقيقي
+      (pendingByReq[o.request_id] = pendingByReq[o.request_id] || []).push(o);
+    });
+    window.__CUST_HAS_REQ = true;
+    const noticeBox = $("custNotice");
+    if (noticeBox) {
+      const latestOpen = reqs.find(r => ["matching", "offers_available"].includes(r.current_state));
+      const noOffersYet = latestOpen && !((pendingByReq[latestOpen.id] || []).length);
+      const ageMin = latestOpen ? (Date.now() - new Date(latestOpen.created_at).getTime()) / 60000 : 0;
+      if (latestOpen && noOffersYet && ageMin < 30) {
+        noticeBox.innerHTML = `<div class="card" style="border:1px solid var(--mint);padding:10px 12px">
+          <b style="font-size:14px">طلبك وصل ✓</b>
+          <div class="muted" style="font-size:12px;margin-top:4px">هيوصلك إشعار أول ما يجي عرض من فني في منطقتك. تقدر تقفل التطبيق وتفتحه وقت ما تحب.</div>
+        </div>`;
+      } else if (latestOpen && noOffersYet) {
+        noticeBox.innerHTML = `<div class="card" style="border:1px solid var(--warn);padding:10px 12px">
+          <b style="font-size:14px">لسه مفيش فني شايف الطلب</b>
+          <div class="muted" style="font-size:12px;margin-top:4px">لو مفيش فني متاح في التخصص ده في منطقتك، كلّمنا على واتساب وإحنا نرتّبها.</div>
+          <a class="ghost" href="https://wa.me/201211464380" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:8px 12px;border:1px solid var(--mint);border-radius:10px;color:var(--deep);font-weight:700;font-size:12px;text-decoration:none">كلّمنا على واتساب</a>
+        </div>`;
+      } else {
+        noticeBox.innerHTML = "";
+      }
+    }
+    const bkIds = Object.values(bkByReq).map(b => b.id);
+
+    const [payRes, qRes, photoHtml, threadMap] = await Promise.all([
+      bkIds.length ? db.from("payments").select("booking_id,amount_egp,method,status,created_at,purpose,psp_ref,pro_confirmed_at").in("booking_id", bkIds) : Promise.resolve({ data: [] }),
+      bkIds.length ? db.from("quotes").select("id,booking_id,version_num,labor_egp,materials_egp,inspection_deduction_egp,commission_rate,commission_egp,grand_total_egp,status,approved_at").in("booking_id", bkIds).order("version_num", { ascending: false }) : Promise.resolve({ data: [] }),
+      photoHtmlMap(bkIds),
+      threadHtmlMap(bkIds)
+    ]);
+    const paysByBk = {}; (payRes.data || []).forEach(p => { (paysByBk[p.booking_id] = paysByBk[p.booking_id] || []).push(p); });
+    const quoteByBk = {}; (qRes.data || []).forEach(q => { if (!quoteByBk[q.booking_id]) quoteByBk[q.booking_id] = q; });
+
+    const parts = [];
+    for (const r of reqs) {
+      let html = `<div class="card">
+        <div class="between"><div><b>${esc(r.category)}</b> <span class="pill">${esc(STATES[r.current_state] || r.current_state)}</span></div>
+        <span class="muted">طلب رقم ${arNum(reqNo(r.id))}</span></div>
+        <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${r.payment_method === "cash" ? "نقدي" : "إلكتروني"}</div>
+        ${visitLine(r)}
+        <div style="margin-top:6px">${esc(r.problem_description)}</div>`;
+
+      const bk = bkByReq[r.id];
+
+      if (r.current_state === "offers_available") {
+        const offers = pendingByReq[r.id] || [];
+        html += `<div class="divider"></div><h3>العروض (${offers.length})</h3>`;
+        if (!offers.length) html += `<div class="muted">لا عروض لسه — الصنايعية بيشوفوا الطلب الآن.</div>`;
+        offers.forEach(o => {
+          const pro = o.professional_profiles || {};
+          html += `<div class="card" style="background:var(--bg)">
+            <div class="between"><b>${esc(pro.display_name || "صنايعي")}</b><span class="muted">${Number(pro.rating_avg) > 0 ? "★ " + esc(pro.rating_avg) : "جديد"}</span></div>
+            <div class="kv"><span>رسوم المعاينة</span><b>${egp(o.inspection_fee_egp)}</b></div>
+            ${o.notes ? `<div class="muted">${esc(o.notes)}</div>` : ""}
+            <button class="ghost" style="width:100%;margin-top:8px" data-accept="${o.id}">اقبلي العرض واحجزي</button>
+          </div>`;
+        });
+      }
+
+      if (bk) {
+        if (["professional_selected", "inspection_scheduled", "inspection_confirmed"].includes(r.current_state)) {
+          const hasAddr = !!(r.full_address && r.full_address.trim());
+          html += `<div class="divider"></div><h3>العنوان التفصيلي</h3>
+            ${hasAddr ? `<div class="muted">المسجل: ${esc(r.full_address)}</div>` : `<div class="muted" style="color:var(--warn)">اكتبي العنوان عشان الفني يعرف يوصل.</div>`}
+            <input id="addr-${r.id}" placeholder="شارع، رقم العمارة، الدور، الشقة" value="${esc(r.full_address || "")}" />
+            <button class="ghost" style="width:100%;margin-top:8px" data-saveaddr="${r.id}">احفظي العنوان للفني</button>
+            <div class="muted" style="font-size:12px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>`;
+        }
+        // inspection fee: its own captured payment, so the technician is paid for the trip
+        let feeDue = null;
+        if (bk.offer_id && offerById[bk.offer_id]) feeDue = Number(offerById[bk.offer_id].inspection_fee_egp);
+        const myPays = paysByBk[bk.id] || [];
+        const feePaid = myPays.some(p => p.purpose === "inspection");
+        if (feeDue && !feePaid && !["completed","cancelled","closed","refunded"].includes(r.current_state)) {
+          html += `<div class="divider"></div><h3>رسوم المعاينة</h3>
+            <div class="kv"><span>مستحقة للصنايعي عن زيارة الموقع</span><b class="money">${egp(feeDue)}</b></div>
+            <p class="muted">بتتحول للصنايعي بالكامل، وبتتخصم من قيمة التنفيذ لو وافقت على العرض.</p>
+            <div class="row">
+              <div class="muted" style="font-size:12px;margin-bottom:6px">الدفع بيتم على محفظة الصنايعي أو كاش بإيده، والتطبيق بيسجل الدفعة ورقم العملية — مش بوابة دفع.</div>
+              <button class="ghost" style="flex:1" data-inspect="${bk.id}" data-method="cash">دفعت نقدي للصنايعي</button>
+            </div>`;
+        } else if (feePaid) {
+          html += `<div class="divider"></div><div class="muted">رسوم المعاينة مدفوعة ✓ (${egp(feeDue)}) — مضمونة للصنايعي</div>`;
+        }
+
+        if (["inspection_scheduled","inspection_confirmed"].includes(r.current_state)) {
+          html += `<div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${esc(bk.arrival_otp)}</div>`;
+        }
+        const q = quoteByBk[bk.id];
+        if (q) {
+          html += `<div class="divider"></div><h3>عرض السعر (نسخة ${q.version_num})</h3>
+            <div class="kv"><span>مصنعية</span><b>${egp(q.labor_egp)}</b></div>
+            <div class="kv"><span>خامات</span><b>${egp(q.materials_egp)}</b></div>
+            <div class="kv"><span>خصم رسوم المعاينة</span><b>- ${egp(q.inspection_deduction_egp)}</b></div>
+            <div class="kv"><span>الإجمالي</span><b class="money">${egp(q.grand_total_egp)}</b></div>
+            <div class="muted">منها عمولة المنصة ${egp(q.commission_egp)} (${Math.round(Number(q.commission_rate) * 100)}%) — مستحق الصنايعي ${egp(Number(q.grand_total_egp) - Number(q.commission_egp))}</div>`;
+          if (r.current_state === "quotation_submitted" && q.status === "submitted") {
+            html += `<div class="row" style="margin-top:8px">
+              <button class="ghost" style="flex:1" data-approve="${q.id}">اعتماد العرض</button>
+              <button class="small danger" data-revision="${q.id}">طلب تعديل</button></div>`;
+          }
+        }
+        if (r.current_state === "payment_pending" && q) {
+          html += `<div class="divider"></div><h3>الدفع</h3>
+            <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
+            <div style="margin-top:8px">
+              <label for="wref-${bk.id}" style="margin-bottom:4px">رقم عملية التحويل</label>
+              <input id="wref-${bk.id}" dir="ltr" style="width:100%" />
+              <div class="row" style="margin-top:8px">
+                <button class="small" style="flex:1" data-pay="${bk.id}" data-method="cash">دفعت كاش</button>
+                <button class="small" style="flex:1" data-pay="${bk.id}" data-method="ewallet">حوّلت محفظة</button>
+              </div>
+            </div>`;
+        }
+        const execPays = myPays.filter(p => p.purpose === "execution");
+        if (execPays.length) {
+          html += `<div class="divider"></div><h3>الإيصال</h3>` + execPays.map(payLine).join("");
+        }
+        if (r.current_state === "customer_confirmation_pending") {
+          html += `<div class="divider"></div><button class="primary" data-confirm="${bk.id}">أكد إن العمل خلص</button>
+            <input id="dreason-${bk.id}" placeholder="اكتب المشكلة باختصار قبل ما تفتح نزاع" style="margin-top:8px" />
+            <button class="small danger" style="margin-top:6px;width:100%" data-dispute="${bk.id}">في مشكلة — افتح نزاع</button>`;
+        }
+        html += photoHtml[bk.id] || "";
+        html += threadMap[bk.id] || "";
+        if (["completed","closed"].includes(r.current_state)) {
+          if (myReviews[bk.id]) {
+            html += `<div class="divider"></div><div class="muted">تقييمك: ${"★".repeat(myReviews[bk.id])} (${myReviews[bk.id]}/5)</div>`;
+          } else {
+            html += `<div class="divider"></div><h3>قيّم الصنايعي</h3><div class="muted">تقييمك بيبني سمعة الفني وبيظهر في العروض الجاية.</div>` + starsRow(bk.id, "crev");
+          }
+        }
+        if (myPays.length) {
+          html += `<div class="divider"></div><h3>مدفوعاتي</h3>` + myPays.map(p =>
+            `<div class="kv"><span>${p.purpose === "inspection" ? "رسوم معاينة" : "تنفيذ"} · ${p.method === "cash" ? "نقدي" : "إلكتروني"} · ${new Date(p.created_at).toLocaleDateString("ar-EG-u-nu-latn")}</span><b>${egp(p.amount_egp)}</b></div>`).join("");
+        }
+      }
+      if (CANCELABLE.includes(r.current_state)) {
+        const armed = CANCEL_ARMED.has(r.id);
+        html += `<div class="divider"></div>
+          <input id="creason-${r.id}" class="${armed ? "" : "hidden"}" placeholder="سبب الإلغاء (اختياري)" style="margin-bottom:6px" value="${esc(CANCEL_REASON[r.id] || "")}" />
+          <div class="muted" style="font-size:12px;margin-bottom:6px">الإلغاء مجاني لحد ما الفني يوصل، ورسوم المعاينة بترجع لك. بعد وصول الفني الرسوم مش بترجع لأن الزيارة حصلت.</div>
+          <button class="small danger" style="width:100%" data-cancel="${r.id}" ${armed ? 'data-armed="1"' : ""}>${armed ? "متأكد؟ اضغط تاني للإلغاء" : "إلغاء الطلب"}</button>`;
+      } else if (r.current_state === "cancelled") {
+        html += `<div class="divider"></div><div class="muted">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
+      }
+      html += `</div>`;
+      parts.push(html);
+    }
+    box.innerHTML = parts.join("");
+    box.onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onCustomerAction(e); };
+  } catch (e) { $("dbStatus").textContent = "خطأ في الاتصال"; toast(e.message, true); }
+}
+
+async function onCustomerAction(e) {
+  const t = e.target.closest("button"); if (!t) return;
+  try {
+    if (t.dataset.accept) {
+      const res = await rpc("rpc_accept_offer", { p_offer_id: t.dataset.accept });
+      toast("تم الحجز ✓ كود الوصول: " + res.arrival_otp);
+    } else if (t.dataset.saveaddr) {
+      const el = $("addr-" + t.dataset.saveaddr);
+      const addr = el ? el.value.trim() : "";
+      if (addr.length < 8) { toast("اكتبي العنوان بالتفصيل (8 حروف على الأقل).", true); return; }
+      await rpc("rpc_set_request_address", { p_request_id: t.dataset.saveaddr, p_address: addr });
+      toast("العنوان اتحفظ ✓ الفني هيشوفه بعد الحجز.");
+    } else if (t.dataset.approve) {
+      const res = await rpc("rpc_approve_quote", { p_quote_id: t.dataset.approve });
+      toast("تم اعتماد العرض — المطلوب دفعه: " + egp(res.amount_due_egp));
+    } else if (t.dataset.revision) {
+      const notes = prompt("اكتبي المطلوب تعديله في العرض:");
+      if (!notes) return;
+      await rpc("rpc_request_quote_revision", { p_quote_id: t.dataset.revision, p_notes: notes });
+      toast("تم إرسال طلب التعديل للصنايعي");
+    } else if (t.dataset.inspect) {
+      const res = await rpc("rpc_pay_inspection_fee", { p_booking_id: t.dataset.inspect, p_method: t.dataset.method,
+        p_idempotency_key: "insp-" + t.dataset.inspect.slice(0, 8) + "-" + Date.now() });
+      toast("تم تسجيل رسوم المعاينة ✓ " + egp(res.amount_egp));
+    } else if (t.dataset.pay) {
+      let ref = null;
+      if (t.dataset.method === "ewallet") {
+        const rf = document.getElementById("wref-" + t.dataset.pay);
+        ref = rf ? rf.value.trim() : "";
+        if (ref.length < 4) { toast("اكتب رقم عملية التحويل الأول.", true); if (rf) rf.focus(); return; }
+      }
+      const res = await rpc("rpc_record_payment", { p_booking_id: t.dataset.pay, p_method: t.dataset.method,
+        p_idempotency_key: "pay-" + t.dataset.pay.slice(0, 8) + "-" + Date.now() });
+      if (ref) {
+        await rpc("rpc_set_payment_reference", { p_payment_id: res.payment_id, p_ref: ref });
+        toast("تم تسجيل الدفعة ✓ ورقم العملية اتحفظ");
+      } else {
+        toast("تم تسجيل الدفعة ✓ عمولة المنصة " + egp(res.commission_egp));
+      }
+    } else if (t.dataset.cancel) {
+      if (!CANCEL_ARMED.has(t.dataset.cancel)) {
+        CANCEL_ARMED.add(t.dataset.cancel);
+        t.dataset.armed = "1";
+        t.textContent = "متأكد؟ اضغط تاني للإلغاء";
+        const cf0 = document.getElementById("creason-" + t.dataset.cancel);
+        if (cf0) { cf0.classList.remove("hidden"); cf0.focus(); }
+        toast("اضغط الزرار تاني لو فعلاً عايز تلغي. لو الفني لسه ما وصلش، رسوم المعاينة ترجعلك.");
+        return;
+      }
+      const cf = document.getElementById("creason-" + t.dataset.cancel);
+      const reason = cf ? cf.value.trim() : (CANCEL_REASON[t.dataset.cancel] || "");
+      const res = await rpc("rpc_cancel_request", { p_request_id: t.dataset.cancel, p_reason: reason || null });
+      CANCEL_ARMED.delete(t.dataset.cancel);
+      delete CANCEL_REASON[t.dataset.cancel];
+      toast(Number(res.refund_egp || 0) > 0
+        ? "تم إلغاء الطلب ✓ — رسوم المعاينة " + egp(res.refund_egp) + " هترجعلك."
+        : "تم إلغاء الطلب ✓");
+    } else if (t.dataset.dispute) {
+      const f = document.getElementById("dreason-" + t.dataset.dispute);
+      const reason = f ? f.value.trim() : "";
+      if (reason.length < 5) { toast("اكتب المشكلة الأول", true); if (f) f.focus(); return; }
+      await rpc("rpc_open_dispute", { p_booking_id: t.dataset.dispute, p_reason: reason });
+      toast("تم فتح نزاع — الإدارة هتراجعه");
+    } else if (t.dataset.confirm) {
+      await rpc("rpc_confirm_completion", { p_booking_id: t.dataset.confirm });
+      toast("تم إغلاق الطلب كمكتمل ✓");
+    } else return;
+    await loadCustomer();
+  } catch (err) { toast(err.message, true); }
+}
+
+/* ================= monitoring (staff) ================= */
+const MON_ROLE = { guest: "زائر", customer: "عميل", professional: "صنايعي", staff: "إدارة" };
+function timeAgo(iso) {
+  if (!iso) return "—";
+  const d = new Date(iso), diff = Date.now() - d.getTime();
+  if (diff < 60000) return "دلوقتي";
+  const m = Math.floor(diff / 60000);
+  if (m < 60) return "من " + arNum(m) + " دقيقة";
+  const h = Math.floor(m / 60);
+  if (h < 24) return "من " + arNum(h) + " ساعة";
+  const days = Math.floor(h / 24);
+  if (days === 1) return "امبارح " + d.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
+  if (days < 7) return "من " + arNum(days) + " أيام";
+  return d.toLocaleDateString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit" });
+}
+function monTile(n, label, sub) {
+  return `<div style="border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center;background:var(--bg)">
+    <div class="money" style="font-size:19px">${n}</div>
+    <div class="muted" style="font-size:10px;line-height:1.3">${label}</div>
+    ${sub ? `<div class="muted" style="font-size:9px;opacity:.8">${sub}</div>` : ""}
+  </div>`;
+}
+function renderMonitor(d) {
+  const t = d.today || {}, tot = d.totals || {}, acc = d.accounts || {}, req = d.requests || {};
+  const any = Number(t.visitors || 0) > 0;
+  $("monHead").textContent = any
+    ? `أيوه، دخل ${arNum(t.visitors)} ${Number(t.visitors) === 1 ? "شخص" : "أشخاص"} النهاردة`
+    : "لسه محدش دخل النهاردة";
+  $("monHead").style.color = any ? "var(--deep)" : "var(--warn)";
+  $("monTiles").innerHTML = [
+    monTile(arNum(t.visitors || 0), "دخلوا النهاردة"),
+    monTile(arNum(t.visits || 0), "مرات الدخول", "النهاردة"),
+    monTile(arNum(acc.pros || 0), "فنيين مسجلين", Number(acc.pros_today || 0) ? "+" + arNum(acc.pros_today) + " النهاردة" : null),
+    monTile(arNum(acc.customers || 0), "عملاء مسجلين", Number(acc.customers_today || 0) ? "+" + arNum(acc.customers_today) + " النهاردة" : null),
+    monTile(arNum(req.total || 0), "طلبات", Number(req.today || 0) ? "+" + arNum(req.today) + " النهاردة" : null),
+    monTile(tot.last_visit_at ? timeAgo(tot.last_visit_at) : "—", "آخر دخول")
+  ].join("");
+
+  const testAcc = Number(acc.test_pros || 0) + Number(acc.test_customers || 0);
+  const testVis = Number(t.test_visitors || 0);
+  const testReq = Number(req.test_total || 0);
+  const testNote = $("monTestNote");
+  if (testNote) {
+    const bits = [];
+    if (testAcc) bits.push(arNum(testAcc) + (testAcc === 1 ? " حساب" : " حسابات"));
+    if (testVis) bits.push(arNum(testVis) + (testVis === 1 ? " زائر" : " زوار"));
+    if (testReq) bits.push(arNum(testReq) + (testReq === 1 ? " طلب" : " طلبات"));
+    if (bits.length) {
+      testNote.style.display = "block";
+      testNote.textContent = "منهم بيانات اختبار: " + bits.join(" · ") + " — مش عملاء حقيقيين.";
+    } else {
+      testNote.style.display = "none";
+      testNote.textContent = "";
+    }
+  }
+
+  const days = (d.days || []).slice().reverse();   // newest first in RTL
+  const max = Math.max(1, ...days.map(x => Number(x.visitors || 0)));
+  $("monBars").innerHTML = days.map(x => {
+    const v = Number(x.visitors || 0);
+    const h = v ? Math.max(8, Math.round(44 * v / max)) : 3;
+    const isToday = x.day === new Date().toLocaleDateString("en-CA");
+    const label = isToday ? "النهاردة" : new Date(x.day + "T12:00:00").toLocaleDateString("ar-EG-u-nu-latn", { weekday: "short" });
+    return `<div style="flex:1;text-align:center">
+      <div class="muted" style="font-size:9px;margin-bottom:2px">${v ? arNum(v) : ""}</div>
+      <div style="height:${h}px;background:${v ? "var(--mint)" : "var(--line)"};border-radius:4px"></div>
+      <div class="muted" style="font-size:9px;margin-top:3px">${label}</div>
+    </div>`;
+  }).join("");
+  $("monDaysNote").textContent = "الإجمالي: " + arNum(tot.visitors || 0) + " زائر · " + arNum(tot.visits || 0) + " دخول";
+
+  const rows = d.recent || [];
+  $("monLogNote").textContent = rows.length ? "آخر " + arNum(rows.length) : "";
+  $("monLog").innerHTML = rows.length ? rows.map(r => `
+    <div class="kv" style="border-bottom:1px solid var(--line);padding:7px 0;align-items:flex-start;gap:8px">
+      <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <span class="pill ${r.role === "staff" ? "" : "grey"}">${MON_ROLE[r.role] || esc(r.role)}</span>
+        <span class="muted">${esc(r.device || "—")} · ${esc(r.os || "—")} · ${esc(r.browser || "—")}</span>
+      </span>
+      <b style="font-size:12px;white-space:nowrap">${timeAgo(r.at)}</b>
+    </div>`).join("") : `<div class="empty">مفيش دخول متسجل لسه.</div>`;
+}
+async function loadPushGaps() {
+  const box = $("monPushGaps");
+  if (!box) return;
+  try {
+    const rows = await rpc("rpc_staff_push_gaps");
+    if (!rows || !rows.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `<div class="card" style="border:1px solid var(--danger);padding:9px 12px">
+      <div class="between"><b style="font-size:13px;color:var(--danger)">فنيين من غير إشعارات (${arNum(rows.length)})</b></div>
+      <div class="muted" style="font-size:12px;margin-top:4px">دول مش هيوصلهم أي طلب — كلّمهم يفتحوا التطبيق ويفعّلوا الإشعارات.</div>
+      ${rows.map(r => `<div class="kv" style="margin-top:6px"><span>${esc(r.name)} · ${esc(r.specialty || "مفيش تخصص")} · ${esc(r.status)}</span><b dir="ltr">${esc(r.phone)}</b></div>`).join("")}
+    </div>`;
+  } catch (e) { box.innerHTML = ""; }
+}
+async function loadMonitor() {
+  loadPushGaps();
+  try {
+    const d = await rpc("rpc_staff_monitor", { p_days: 7 });
+    renderMonitor(d || {});
+  } catch (e) {
+    $("monHead").textContent = "المراقبة مش متاحة";
+    $("monTiles").innerHTML = "";
+    if ($("monTestNote")) $("monTestNote").style.display = "none";
+    $("monBars").innerHTML = "";
+    $("monLog").innerHTML = `<div class="empty">${esc(humanErr(e.message))}</div>`;
+  }
+}
+if ($("monRefresh")) $("monRefresh").onclick = loadMonitor;
+
+/* ================= staff ================= */
+async function loadStaff() {
+  loadMonitor();
+  try {
+    const rows = await rpc("rpc_staff_dispute_queue");
+    const bookings = await rpc("rpc_staff_active_bookings");
+    const { data: techs } = await db.from("professional_profiles")
+      .select("user_id,display_name,verification_status").eq("verification_status", "verified");
+    const pros = await rpc("rpc_staff_pro_queue");
+    $("staffDbStatus").textContent = "متصل ✓";
+    const bthreads = {};
+    for (const b of (bookings || [])) bthreads[b.booking_id] = await threadPanel(b.booking_id);
+    $("staffBookings").innerHTML = (bookings || []).length ? bookings.map(b => `
+      <div class="card">
+        <div class="between">
+          <b>${esc(b.category)} · ${esc(b.request_code)}</b>
+          <span class="pill ${b.reassignable ? "" : "grey"}">${esc(STATES[b.current_state] || b.current_state)}</span>
+        </div>
+        <div class="muted">${esc(b.governorate)} — ${esc(b.district)} · العميل ${esc(b.customer_name || "")}</div>
+        <div class="kv"><span>الصنايعي الحالي</span><b>${esc(b.professional_name || "")}</b></div>
+        <div class="kv"><span>رسوم المعاينة</span><b>${egp(b.inspection_fee_egp)} ${b.inspection_fee_paid ? "(مدفوعة — بتتنقل مع الحجز)" : "(لسه متدفعتش)"}</b></div>
+        ${bthreads[b.booking_id] || ""}
+        ${b.reassignable ? `
+          <label>الصنايعي الجديد</label>
+          <select id="newpro-${b.booking_id}">
+            ${(techs || []).filter(t => t.user_id !== b.professional_id)
+              .map(t => `<option value="${t.user_id}">${esc(t.display_name)}</option>`).join("")}
+          </select>
+          <label>سبب إعادة التعيين (مطلوب)</label>
+          <input id="rreason-${b.booking_id}" placeholder="مثال: الصنايعي اعتذر عن الحضور" />
+          <button class="ghost" style="margin-top:8px;width:100%" data-reassign="${b.booking_id}">إعادة تعيين الصنايعي</button>`
+          : `<div class="muted" style="margin-top:6px">مش متاح إعادة تعيين: ${b.arrived ? "الصنايعي أكد وصوله والرسوم استحقت" : "الحالة الحالية مش من ضمن حالات ما قبل الوصول"}</div>`}
+      </div>`).join("") : `<div class="card empty">لا حجوزات نشطة.</div>`;
+    $("staffPros").innerHTML = (pros || []).length ? pros.map(pp => `
+      <div class="card">
+        <div class="between"><b>${esc(pp.display_name)}</b><span class="pill warn">${esc(VERIF[pp.verification_status] || pp.verification_status)}</span></div>
+        <div class="muted">${esc(pp.phone || "")} · ${esc(pp.governorate || "")} — ${esc(pp.district || "")}</div>
+        ${pp.priority_review ? `<div class="muted" style="color:var(--deep);font-weight:700">جاي بكود دعوة من ${esc(pp.referred_by_name || "—")} (${esc(pp.referred_by_code || "")}) — أولوية في المراجعة</div>` : ""}
+        <div class="kv"><span>رسوم المعاينة الافتراضية</span><b>${egp(pp.inspection_fee_default)}</b></div>
+        <div class="kv"><span>نطاق الشغل</span><b>${arNum(pp.max_radius_km)} كم</b></div>
+        <div class="kv"><span>حجوزات سابقة</span><b>${pp.jobs_count ? arNum(pp.jobs_count) + " حجز" : "مفيش"}</b></div>
+        <div class="kv"><span>صور الشغل</span><b>${arNum(pp.photos_count || 0)} من 2</b></div>
+        <div class="kv"><span>الرقم</span><b dir="ltr">${esc(pp.phone || "")}</b></div>
+        <div class="row" style="margin:4px 0 8px;gap:6px">
+          ${pp.phone_verified ? `<span class="pill" style="align-self:center">الرقم متأكد ✓</span>`
+            : `<span class="pill warn" style="align-self:center">الرقم لسه${pp.phone_code ? " · الكود " + esc(pp.phone_code) : ""}</span>
+               <button class="small" data-confirmphone="${pp.user_id}">الرقم اتأكد</button>`}
+        </div>
+        <div class="divider"></div>
+        <div class="muted" style="font-weight:700">مراجع التأكيد — كلّمه الأول</div>
+        ${(pp.references || []).length ? (pp.references || []).map(r => `
+          <div class="kv"><span>${esc(r.full_name)}</span><span><b dir="ltr">${esc(r.phone)}</b></span></div>
+          <div class="row" style="margin:4px 0 8px;gap:6px">
+            <a class="ghost" style="flex:1;text-align:center;text-decoration:none;padding:8px" target="_blank" rel="noopener"
+               href="https://wa.me/2${esc(r.phone)}?text=${encodeURIComponent("السلام عليكم، أنا من صنايعي. صنايعي اسمه " + (pp.display_name || "") + " حط رقمك كمرجع إنه اشتغل عندك. ممكن تأكدلنا إن ده صحيح؟")}">كلّمه واتساب</a>
+            ${r.confirmed ? `<span class="pill" style="align-self:center">متأكد ✓</span>`
+              : (r.rejected ? `<span class="pill warn" style="align-self:center">مرفوض</span>`
+              : `<button class="small" data-confirmref="${r.id}">أكدته بنفسي</button>`)}
+          </div>`).join("") : `<div class="muted">لسه مضافش مراجع.</div>`}
+        <input id="vnote-${pp.user_id}" placeholder="ملاحظة (مطلوبة عند الرفض)" />
+        <div class="row" style="margin-top:8px">
+          <button class="small" data-detail="${pp.user_id}">الأوراق والبيانات</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="ghost" style="flex:1" data-verify="${pp.user_id}">توثيق الصنايعي</button>
+          <button class="small" data-resubmit="${pp.user_id}">محتاج يبعت تاني</button>
+          <button class="small danger" data-reject="${pp.user_id}">رفض</button>
+        </div>
+      </div>`).join("") : `<div class="card empty">مفيش صنايعية مستنيين التوثيق.</div>`;
+    $("staffPros").onclick = onStaffAction;
+    $("staffAlerts").onclick = onStaffAction;
+
+    try {
+      const dues = await rpc("rpc_staff_commission_dues");
+      const dCount = (dues || []).length;
+      const dTotal = (dues || []).reduce((a, d) => a + Number(d.owed_egp || 0), 0);
+      $("staffCommTotal").textContent = dCount ? (arNum(dCount) + " فني · " + egp(dTotal)) : "مفيش حد";
+      const caps = [...new Set((dues || []).map(d => Number(d.limit_egp || 0)).filter(n => n > 0))].sort((a, b) => a - b);
+      const capNote = caps.length === 0 ? "سقف العمولة بيتحدد لكل فني"
+        : caps.length === 1 ? ("سقف العمولة " + egp(caps[0]))
+        : ("سقف العمولة من " + egp(caps[0]) + " لـ " + egp(caps[caps.length - 1]));
+      if ($("staffCommCapNote")) $("staffCommCapNote").textContent = capNote + " — الفني اللي يوصل للسقف بيقف عن تقديم عروض جديدة لحد ما تتسجل تسوية.";
+      $("staffCommissions").innerHTML = dCount ? dues.map(d => `
+        <div class="card">
+          <div class="between"><b>${esc(d.display_name)}</b><span class="pill warn">عليه ${egp(d.owed_egp)}</span></div>
+          <div class="muted">سقف العمولة ${egp(d.limit_egp)}${d.wallet_number ? " · محفظته: " + esc(d.wallet_provider === "instapay" ? "إنستاباي" : d.wallet_provider === "vodafone_cash" ? "فودافون كاش" : "محفظة") + " " + esc(d.wallet_number) : ""}</div>
+          <div class="row" style="margin-top:8px">
+            <button class="ghost" style="flex:1" data-settle="${d.user_id}">تم استلام ${egp(d.owed_egp)}</button>
+          </div>
+        </div>`).join("") : `<div class="card empty">مفيش عمولات مستحقة على حد.</div>`;
+      $("staffCommissions").onclick = onStaffAction;
+    } catch (e) { $("staffCommissions").innerHTML = ""; }
+
+    try {
+      const refunds = await rpc("rpc_staff_refund_queue");
+      const rCount = (refunds || []).length;
+      const rTotal = (refunds || []).reduce((a, r) => a + Number(r.amount_egp || 0), 0);
+      $("staffRefundTotal").textContent = rCount ? (arNum(rCount) + " · " + egp(rTotal)) : "مفيش حد";
+      $("staffRefunds").innerHTML = rCount ? refunds.map(r => `
+        <div class="card">
+          <div class="between"><b>${esc(r.customer_name || "عميل")}</b><span class="pill warn">${egp(r.amount_egp)}</span></div>
+          <div class="muted">${esc(r.request_code || "")} · ${esc(r.note || "")}</div>
+          <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-refund="${r.id}">تم تحويل المبلغ</button></div>
+        </div>`).join("") : `<div class="card empty">مفيش فلوس مطلوب ردها.</div>`;
+    } catch (e) { $("staffRefundTotal").textContent = "—"; $("staffRefunds").innerHTML = ""; }
+
+    try {
+      const alerts = await rpc("rpc_staff_alerts");
+      $("staffAlerts").innerHTML = (alerts || []).length ? alerts.map(a => `
+        <div class="card" style="border:1px solid var(--warn)">
+          <div class="between"><b>${esc(a.title)}</b><span class="muted" style="font-size:12px">${esc(a.request_code || "")}</span></div>
+          <div class="muted" style="font-size:12px">${esc(a.body || "")}</div>
+          <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-ackalert="${a.id}">تم الاطلاع</button></div>
+        </div>`).join("") : "";
+    } catch (e) { $("staffAlerts").innerHTML = ""; }
+
+    try {
+      const rate = await rpc("rpc_pro_dues").catch(() => null);
+      const setting = await db.from("platform_settings").select("value").eq("key", "commission_rate").maybeSingle();
+      const pct = Math.round(Number((setting && setting.data && setting.data.value) || 0) * 100);
+      const capRow = await db.from("platform_settings").select("value").eq("key", "commission_cap_egp").maybeSingle();
+      const capNow = Number((capRow && capRow.data && capRow.data.value) || 100);
+      $("rateNow").textContent = arNum(pct) + "% · سقف " + egp(capNow);
+      $("rateInput").value = pct;
+      if ($("capInput")) $("capInput").value = capNow;
+      $("saveRateBtn").onclick = async () => {
+        const v = Number($("rateInput").value);
+        try {
+          await rpc("rpc_staff_set_commission_rate", { p_rate: v / 100 });
+          if ($("capInput")) await rpc("rpc_staff_set_commission_cap", { p_cap: Number($("capInput").value) || 0 });
+          toast("النسبة بقت " + arNum(v) + "% · السقف " + egp(Number($("capInput") ? $("capInput").value : 100)));
+          await loadStaff();
+        } catch (err) { toast(humanErr(err.message), true); }
+      };
+
+      const claims = await rpc("rpc_staff_settlement_claims");
+      const cCount = (claims || []).length;
+      const cTotal = (claims || []).reduce((a, c) => a + Number(c.amount_egp || 0), 0);
+      $("claimsTotal").textContent = cCount ? (arNum(cCount) + " · " + egp(cTotal)) : "مفيش حد";
+      $("staffClaims").innerHTML = cCount ? claims.map(c => `
+        <div class="card">
+          <div class="between"><b>${esc(c.pro_name || "فني")}</b><span class="pill warn">${egp(c.amount_egp)}</span></div>
+          <div class="muted">${esc(c.pro_phone || "")} · ${esc(c.method === "instapay" ? "إنستاباي/أورانج" : "فودافون كاش")} · رقم العملية <b dir="ltr">${esc(c.reference)}</b></div>
+          <div class="muted">عليه دلوقتي ${egp(c.owed_egp || 0)}</div>
+          <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-confirmclaim="${c.id}">أكد التحويل</button></div>
+        </div>`).join("") : `<div class="card empty">مفيش تحويلات مستنية.</div>`;
+      $("staffClaims").onclick = onStaffAction;
+    } catch (e) { $("claimsTotal").textContent = "—"; }
+
+    try {
+      const codes = await rpc("rpc_staff_phone_codes", { p_limit: 10 });
+      const list = codes || [];
+      $("codesCount").textContent = list.length ? arNum(list.length) + " كود" : "مفيش";
+      $("staffCodes").innerHTML = list.length ? list.map(c => `
+        <div class="between" style="padding:6px 0;border-bottom:1px solid var(--line)">
+          <div><b dir="ltr" style="font-size:16px">${esc(c.code)}</b><div class="muted" style="font-size:12px">${esc(c.full_name || "")} · <span dir="ltr">${esc(c.phone || "")}</span></div></div>
+          <div class="muted" style="font-size:12px">${esc((c.created_at || "").slice(11, 16))} · ${c.verified ? "متأكد ✓" : "مستني"}</div>
+        </div>`).join("") : `<div class="muted">مفيش أكواد لسه.</div>`;
+    } catch (e) { $("codesCount").textContent = "—"; }
+
+    try {
+      const accs = await rpc("rpc_staff_new_accounts", { p_limit: 12 });
+      const list = accs || [];
+      $("newAccCount").textContent = list.length ? arNum(list.length) : "مفيش";
+      $("staffNewAccounts").innerHTML = list.length ? list.map(a => `
+        <div class="card" style="padding:10px 12px;margin-bottom:8px">
+          <div class="between"><b>${esc(a.full_name || "حساب")}</b>
+            <span class="pill ${a.phone_verified ? "" : "warn"}">${a.phone_verified ? "الرقم متأكد ✓" : (a.whatsapp_match ? "مطابق واتساب" : "كود مطلوب")}</span></div>
+          <div class="muted" style="font-size:12px"><span dir="ltr">${esc(a.phone || "")}</span> · ${esc(a.role === "professional" ? "صنايعي" : "عميل")} · ${esc(a.governorate || "")}${a.district ? " / " + esc(a.district) : ""}</div>
+          ${a.role === "professional" ? `<div class="muted" style="font-size:12px">${esc(a.specialty || "مفيش تخصص")} · ${esc(VERIF[a.verification_status] || a.verification_status || "")} · صور ${arNum(a.photos)}</div>` : ""}
+          ${!a.phone_verified && a.whatsapp_match ? `<div class="row" style="margin-top:6px"><button class="ghost" data-okphone="${a.id}">الرقم مطابق لمحادثة واتساب — تأكيد</button></div>` : ""}
+        </div>`).join("") : `<div class="muted">مفيش حسابات جديدة.</div>`;
+      $("staffNewAccounts").onclick = onStaffAction;
+    } catch (e) { $("newAccCount").textContent = "—"; }
+
+    const box = $("staffQueue");
+    if (!rows || !rows.length) {
+      box.innerHTML = `<div class="card empty">لا نزاعات مفتوحة أو مغلقة بعد.</div>`;
+      return;
+    }
+    box.innerHTML = rows.map(d => {
+      const pays = (d.payments || []).map(p => `${p.purpose === "inspection" ? "معاينة" : "تنفيذ"} ${egp(p.amount)}`).join(" · ") || "—";
+      const led = (d.ledger || []).map(l => `${LEDGER_LABEL[l.account] || "دفتر"} ${l.direction === "debit" ? "مدين" : "دائن"} ${egp(l.amount)}`).join(" · ") || "—";
+      const open = d.status === "open";
+      return `<div class="card">
+        <div class="between">
+          <b>${esc(d.category)} · ${esc(d.request_code)}</b>
+          <span class="pill ${open ? "warn" : ""}">${open ? "مفتوح" : d.status === "resolved_refund" ? "استرداد (نية مسجلة)" : "مغلق بقرار"}</span>
+        </div>
+        <div class="muted">${esc(d.governorate)} — ${esc(d.district)} · الحالة: ${esc(STATES[d.current_state] || d.current_state)}</div>
+        <div style="margin:6px 0">${esc(d.problem)}</div>
+        <div class="kv"><span>العميل</span><b>${esc(d.customer_name || "")} · ${esc(d.customer_phone || "")}</b></div>
+        <div class="kv"><span>الصنايعي</span><b>${esc(d.professional_name || "")}</b></div>
+        <div class="kv"><span>عرض السعر</span><b>${egp(d.quote_total)} (عمولة ${egp(d.quote_commission)})</b></div>
+        <div class="kv"><span>المدفوعات</span><b>${esc(pays)}</b></div>
+        <div class="kv"><span>الدفتر</span><b style="font-size:12px">${esc(led)}</b></div>
+        <div class="divider"></div>
+        <div class="muted">شكوى العميل: ${esc(d.reason)}</div>
+        ${d.outcome_note ? `<div class="muted">قرار الإدارة: ${esc(d.outcome_note)}</div>` : ""}
+        ${d.refund ? `<div class="muted">نية الاسترداد: ${egp(d.refund.amount)} · ${esc(REFUND_LABEL[d.refund.status] || "قيد التنفيذ")}</div>` : ""}
+        ${open ? `<label>سبب القرار (مطلوب وبيتسجل في الملف)</label>
+        <input id="note-${d.dispute_id}" placeholder="مثال: راجعنا صور التنفيذ والاتفاق، الشكوى غير مستحقة" />
+        <div class="row" style="margin-top:8px">
+          <button class="ghost" style="flex:1" data-resolve="${d.dispute_id}" data-outcome="refund">استرداد كامل</button>
+          <button class="small" data-resolve="${d.dispute_id}" data-outcome="closed">إغلاق بقرار</button>
+        </div>` : ""}
+      </div>`;
+    }).join("");
+    box.onclick = onStaffAction;
+    $("staffBookings").onclick = (e) => { if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onStaffAction(e); };
+  } catch (e) { $("staffDbStatus").textContent = "خطأ"; toast(e.message, true); }
+}
+async function onStaffAction(e) {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.okphone) {
+    try {
+      const r = await rpc("rpc_staff_confirm_phone", { p_user_id: t.dataset.okphone, p_note: "مطابق لمحادثة واتساب الحملة" });
+      toast("الرقم اتأكد ✓ " + (r.name || ""));
+      await loadStaff();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
+  if (t.dataset.confirmclaim) {
+    try {
+      const r = await rpc("rpc_staff_confirm_claim", { p_claim_id: t.dataset.confirmclaim });
+      toast("اتأكد ✓ — اتخصم " + egp(r.settled_egp) + " وباقي عليه " + egp(r.remaining_egp));
+      await loadStaff();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
+  if (t.dataset.ackalert) {
+    try { await rpc("rpc_staff_ack_alert", { p_id: t.dataset.ackalert }); await loadStaff(); }
+    catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
+  if (t.dataset.refund) {
+    try {
+      const r = await rpc("rpc_staff_mark_refund", { p_id: t.dataset.refund, p_status: "executed" });
+      toast("تم تسجيل رد " + egp(r.amount_egp) + " ✓");
+      await loadStaff();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
+  if (t.dataset.confirmphone) {
+    try {
+      const res = await rpc("rpc_staff_confirm_phone", { p_user_id: t.dataset.confirmphone, p_note: null });
+      toast("رقم " + res.name + " اتأكد ✓");
+      await loadStaff();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
+  if (t.dataset.confirmref) {
+    try {
+      const res = await rpc("rpc_staff_confirm_reference", { p_reference_id: t.dataset.confirmref, p_note: null });
+      toast(res.verification_status === "verified"
+        ? "المرجع اتأكد ✓ — " + res.reference_name + " اتوثق"
+        : "المرجع اتأكد ✓ — لسه ناقص صور الشغل");
+      await loadStaff();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
+  if (t.dataset.detail) { await showVerificationDetail(t.dataset.detail); return; }
+  if (t.dataset.settle) {
+    try {
+      const res = await rpc("rpc_staff_settle_commission", { p_pro: t.dataset.settle, p_amount: null });
+      toast("تم تسجيل تسوية " + egp(res.settled_egp) + " ✓ — باقي عليه " + egp(res.remaining_egp));
+      await loadStaff();
+    } catch (e) { toast(humanErr(e.message), true); }
+    return;
+  }
+  if (t.dataset.verify || t.dataset.reject || t.dataset.resubmit) {
+    const uid = t.dataset.verify || t.dataset.reject || t.dataset.resubmit;
+    const f = document.getElementById("vnote-" + uid);
+    const note = f ? f.value.trim() : "";
+    const needsNote = !t.dataset.verify;
+    if (needsNote && note.length < 5) { toast("اكتب سبب القرار الأول (5 حروف على الأقل)", true); if (f) f.focus(); return; }
+    const status = t.dataset.verify ? "verified" : (t.dataset.reject ? "rejected" : "resubmission_required");
+    try {
+      const res = await rpc("rpc_staff_set_verification", { p_user_id: uid, p_status: status, p_note: note || null });
+      toast(t.dataset.verify ? "تم توثيق " + res.display_name + " ✓ — يقدر يقدّم عروض من دلوقتي"
+        : t.dataset.reject ? "تم رفض " + res.display_name
+        : "تم إبلاغ " + res.display_name + " إنه يبعت بياناته تاني");
+      await loadStaff();
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
+  if (t.dataset.reassign) {
+    const sel = document.getElementById("newpro-" + t.dataset.reassign);
+    const f = document.getElementById("rreason-" + t.dataset.reassign);
+    const reason = f ? f.value.trim() : "";
+    if (!sel || !sel.value) { toast("اختار الصنايعي الجديد", true); return; }
+    if (reason.length < 5) { toast("اكتب سبب إعادة التعيين (5 حروف على الأقل)", true); if (f) f.focus(); return; }
+    try {
+      const res = await rpc("rpc_staff_reassign", { p_booking_id: t.dataset.reassign,
+        p_new_professional_id: sel.value, p_reason: reason });
+      toast("تم التحويل لـ " + res.new_professional_name + " ✓ كود وصول جديد: " + res.arrival_otp
+            + (res.fee_moved_egp > 0 ? " — رسوم المعاينة " + egp(res.fee_moved_egp) + " اتنقلت مع الحجز" : ""));
+      await loadStaff();
+    } catch (err) { toast(err.message, true); }
+    return;
+  }
+  if (!t.dataset.resolve) return;
+  const field = document.getElementById("note-" + t.dataset.resolve);
+  const note = field ? field.value.trim() : "";
+  if (note.length < 5) { toast("اكتب سبب القرار الأول (5 حروف على الأقل)", true); if (field) field.focus(); return; }
+  try {
+    const res = await rpc("rpc_resolve_dispute", { p_dispute_id: t.dataset.resolve, p_outcome: t.dataset.outcome, p_note: note });
+    toast(res.outcome === "refund"
+      ? "تم تسجيل قرار الاسترداد ✓ " + egp(res.refund_amount_egp) + " — نية في الدفتر، مفيش فلوس اتحركت"
+      : "تم إغلاق النزاع بقرار ✓");
+    await loadStaff();
+  } catch (err) { toast(err.message, true); }
+}
+
+/* ================= professional ================= */
+function reqNo(id) {
+  try {
+    const m = JSON.parse(localStorage.getItem("sanay3y-req-no") || "{}");
+    if (!m[id]) {
+      const next = Math.max(0, ...Object.values(m).map(Number)) + 1;
+      m[id] = next;
+      localStorage.setItem("sanay3y-req-no", JSON.stringify(m));
+    }
+    return m[id];
+  } catch (e) { return 1; }
+}
+function proSetupNotice(pp, ver, notifOk) {
+  const v = ver || {};
+  const photos = (v.photos || []).length;
+  const rows = [];
+  const row = (label, ok, hint, target, red) => `<div class="between" style="gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
+      <div style="display:flex;align-items:center;gap:8px;min-width:0">
+        <span style="font-size:15px">${ok ? "✅" : (red ? "⛔" : "⚠️")}</span>
+        <b style="font-size:13px">${label}</b>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="muted" style="font-size:12px;color:${ok ? "var(--mint)" : (red ? "var(--danger)" : "var(--warn)")}">${hint}</span>
+        ${ok ? "" : `<button class="small" data-goto="${target}">كمّل</button>`}
+      </div>
+    </div>`;
+
+  const phoneOk = !!(ME && ME.phone_verified_at);
+  rows.push(row("رقمك", phoneOk, phoneOk ? "متأكد" : "مش متأكد", "proPhone", true));
+  rows.push(row("صور شغلك", photos >= 2, photos + " / 2", "proVerification", true));
+  rows.push(row("تخصصك", !!pp.specialty, pp.specialty || "مش محدد", "proProfile", false));
+  rows.push(row("محفظتك", !!pp.wallet_number, pp.wallet_number ? "مسجلة" : "مش مسجلة", "proProfile", false));
+  rows.push(row("إشعاراتك", !!notifOk, notifOk ? "مفعّلة" : "مش مفعّلة", "notifGate", true));
+
+  const missing = rows.filter(r => r.indexOf('data-goto') > -1).length;
+  if (!missing) return "";
+  return `<div class="card" style="border:2px solid var(--warn)">
+    <div class="between"><b>كمّل بياناتك عشان تشتغل</b><span class="pill warn">${arNum(missing)} ناقص</span></div>
+    <div style="margin-top:4px">${rows.join("")}</div>
+    <div class="muted" style="font-size:12px;margin-top:6px">اللي عليه ⛔ بيمنعك تشتغل، واللي عليه ⚠️ بيضيّق شغلك.</div>
+  </div>`;
+}
+
+function proProfileCard(pp, verified) {
+  const gov = ME.governorate || "القاهرة";
+  const dist = ME.district || (ZONES[gov] || [])[0] || "";
+  const govOpts = Object.keys(ZONES).map(g => `<option ${g === gov ? "selected" : ""}>${g}</option>`).join("");
+  const distOpts = (ZONES[gov] || []).map(d => `<option ${d === dist ? "selected" : ""}>${d}</option>`).join("");
+  return `<div class="card">
+    <div class="between">
+      <h3 style="margin:0">ملفي</h3>
+      <span class="pill ${verified ? "" : "warn"}">${esc(VERIF[pp.verification_status] || pp.verification_status)}</span>
+    </div>
+    <div class="muted" style="margin:6px 0">${verified
+      ? "البيانات دي هي اللي بتظهر للعميل، وهي اللي بتحدد الطلبات اللي توصلك."
+      : "ظبّط بياناتك من هنا. أول ما ترفع صورتين شغل، التوثيق بيتم وتقدر تقدم عروض."}</div>
+    <label>الاسم اللي يظهر للعملاء</label>
+    <input id="pfName" value="${esc(pp.display_name)}" />
+    <div class="row">
+      <select id="pfGov" style="flex:1">${govOpts}</select>
+      <select id="pfDist" style="flex:1">${distOpts}</select>
+    </div>
+    <div class="row">
+      <div style="flex:1"><label>نطاق الشغل (كم)</label><input id="pfRadius" type="text" inputmode="numeric" value="${arNum(pp.max_radius_km)}" /></div>
+      <div style="flex:1"><label>رسوم المعاينة الافتراضية</label><input id="pfFee" type="text" inputmode="numeric" value="${arNum(Number(pp.inspection_fee_default))}" /></div>
+    </div>
+    <label>تخصصك (الطلبات اللي توصلك)</label>
+    <select id="pfSpecialty">
+      <option value="" ${!pp.specialty ? "selected" : ""}>كل التخصصات</option>
+      ${PRO_SPECIALTIES.map(c => `<option value="${c.n}" ${pp.specialty === c.n ? "selected" : ""}>${c.n}</option>`).join("")}
+    </select>
+    <div class="muted" style="font-size:12px;margin-top:4px">اختار تخصصك عشان تشوف طلباته بس في محافظتك. «كل التخصصات» معناها هتشوف كل الطلبات.</div>
+    <label class="row" style="align-items:center;gap:8px;margin-top:8px">
+      <input type="checkbox" id="pfAvail" ${pp.is_available ? "checked" : ""} style="width:auto" />
+      <span>متاح لاستقبال طلبات جديدة</span>
+    </label>
+    <button class="primary" style="margin-top:10px" data-saveprof="1">حفظ بياناتي</button>
+  </div>`;
+}
+async function loadProPhone() {
+  const box = $("proPhone");
+  if (!box) return;
+  let d = null;
+  try { d = await rpc("rpc_my_phone_verification"); } catch (e) { box.innerHTML = ""; return; }
+  if (!d || !d.phone) { box.innerHTML = ""; return; }
+  if (d.verified) {
+    box.innerHTML = `<div class="card" style="padding:10px 12px"><div class="muted" style="font-size:12px">رقمك <b dir="ltr">${esc(d.phone)}</b> متأكد ✓</div></div>`;
+    return;
+  }
+  const code = d.code || "";
+  const msg = `كود تأكيد رقمي على صنايعي: ${code}`;
+  const wa = "https://wa.me/201211464380?text=" + encodeURIComponent(msg);
+  box.innerHTML = `
+    <div class="card" style="border:1px solid var(--mint)">
+      <div class="between"><h2 style="margin:0">1. أكّد رقمك</h2><span class="pill warn">لسه متأكدش</span></div>
+      <p class="muted" style="margin:6px 0 0">ابعت الكود ده من واتساب رقمك <b dir="ltr">${esc(d.phone)}</b> على رقم صنايعي — كده نتأكد إن الرقم بتاعك فعلاً، وبعدها تقدر تقدم عروض.</p>
+      <div class="otp" style="letter-spacing:6px;font-size:22px;margin:8px 0">${esc(code)}</div>
+      <div class="row" style="gap:6px">
+        <button class="primary" style="flex:1" id="sendPhoneCode">ابعت الكود على واتساب</button>
+        <button class="ghost" id="copyPhoneCode">انسخ الكود</button>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:6px">مستني التأكيد؟ الإدارة بتأكده بضغطة أول ما توصلها الرسالة. <button class="small" id="newPhoneCode" style="margin-right:4px">كود جديد</button></div>
+    </div>`;
+  $("sendPhoneCode").onclick = () => window.open(wa, "_blank");
+  $("copyPhoneCode").onclick = async () => {
+    try { await navigator.clipboard.writeText(code); toast("الكود اتنسخ ✓"); } catch (e) { toast("الكود: " + code); }
+  };
+  $("newPhoneCode").onclick = async () => {
+    try { const r = await rpc("rpc_regenerate_phone_code"); toast("كود جديد: " + r.code); await loadProPhone(); }
+    catch (e) { toast(humanErr(e.message), true); }
+  };
+}
+
+function visitLine(r) {
+  if (!r) return "";
+  const d = r.visit_date, sl = r.visit_slot;
+  if (!d && !sl) return "";
+  let day = "";
+  if (d) {
+    try { day = new Date(d + "T00:00:00").toLocaleDateString("ar-EG-u-nu-latn", { weekday: "long", day: "2-digit", month: "2-digit" }); }
+    catch (e) { day = d; }
+  }
+  return `<div class="kv"><span>الزيارة</span><b>${esc(day)}${day && sl ? " · " : ""}${esc(sl || "")}</b></div>`;
+}
+
+function refConfirmLink(token) { return location.origin + location.pathname + "?ref_confirm=" + encodeURIComponent(token); }
+function waRefLink(r) {
+  const link = refConfirmLink(r.token);
+  const msg = `أهلاً ${r.full_name}، أنا ${(ME && ME.full_name) || ""}. سجلت في صنايعي وحطيت رقمك كمرجع إني اشتغلت عندك. لو سمحت دوس اللينك ده وأكد إنك تعرفني: ${link}`;
+  return "https://wa.me/2" + r.phone + "?text=" + encodeURIComponent(msg);
+}
+async function loadProVerification() {
+  const box = $("proVerification");
+  let v = {};
+  try { v = await rpc("rpc_my_verification"); }
+  catch (e) { box.innerHTML = `<div class="card"><div class="muted">${esc(humanErr(e.message))}</div></div>`; return; }
+  const photos = v.photos || [];
+  const status = v.status || "under_review";
+  const canSubmit = photos.length >= 2 && status !== "verified";
+  const signed = {};
+  if (photos.length) {
+    const { data } = await db.storage.from(KYC_BUCKET).createSignedUrls(photos.map(p => p.storage_path), 600);
+    (data || []).forEach(s => { if (s.signedUrl) signed[s.path] = s.signedUrl; });
+  }
+  const missing = [];
+  if (photos.length < 2) missing.push(arNum(2 - photos.length) + " صورة شغل");
+  const doneSteps = Math.min(photos.length, 2);
+  const pct = Math.round(doneSteps / 2 * 100);
+  const stepMark = (ok) => ok ? "✓" : "";
+  box.innerHTML = `
+    <div class="card" style="border:1px solid ${status === "verified" ? "var(--line)" : "var(--mint)"}">
+      <div class="between">
+        <h2 style="margin:0">${status === "verified" ? "توثيقك" : "كمّل توثيقك"}</h2>
+        <span class="pill ${status === "verified" ? "" : "warn"}">${esc(VERIF_LABEL[status] || status)}</span>
+      </div>
+      <p class="muted" style="margin:6px 0 0">عشان تستقبل طلبات: حرفع صورتين شغل ورقمي متأكد، وحسابي بيتوثق على طول.</p>
+      <div class="row between" style="margin-top:10px">
+        <span style="font-size:12px">صور شغل: <b>${arNum(photos.length)} من 2</b></span>
+      </div>
+      <div style="height:8px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:6px">
+        <div style="height:100%;width:${pct}%;background:var(--mint);transition:width .2s"></div>
+      </div>
+      <div class="muted" style="font-size:12px;margin-top:4px">${arNum(doneSteps)} من 2 صورتين${doneSteps >= 2 ? " · مكتمل ✓" : ""}</div>
+
+      <div class="divider"></div>
+      <h3>${stepMark(photos.length >= 2)} الخطوة 1 — ارفع صورتين شغل (${arNum(photos.length)}/2)</h3>
+      <p class="muted" style="margin:2px 0 6px">صوّر الشغل اللي عملته بنفسك: قبل وبعد، أو الحاجة اللي صلّحتها. صورة واحدة كل مرة.</p>
+      <div class="row" style="gap:8px">${photos.map(p => `
+        <div style="position:relative">
+          ${signed[p.storage_path] ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="شغل" style="width:82px;height:82px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"/></a>` : `<div class="muted">صورة</div>`}
+          <button class="small danger" style="position:absolute;top:2px;left:2px;padding:2px 6px" data-delphoto="${p.id}" data-path="${esc(p.storage_path)}">×</button>
+        </div>`).join("") || `<span class="muted">مفيش صور لسه</span>`}</div>
+      ${photos.length < 2 ? `<label style="margin-top:8px">صورة رقم ${arNum(photos.length + 1)} من 2</label><label class="filebtn">اختار صورة<input type="file" accept="image/*" id="kycPhoto" /></label>` : `<div class="muted" style="margin-top:6px">تمت الخطوة 1 ✓</div>`}
+
+      <div class="divider"></div>
+      <button class="primary" id="submitVerifBtn" ${canSubmit ? "" : "disabled"}>ابعت التوثيق للمراجعة</button>
+      ${missing.length ? `<div class="muted" style="margin-top:6px">لسه ناقص: ${missing.join(" و ")}.</div>` : ""}
+      ${status === "verified" ? `<div class="muted" style="margin-top:6px">حسابك موثق ✓ — بياناتك محفوظة عند الإدارة.</div>` : ""}
+
+    </div>`;
+  const sb = $("submitVerifBtn");
+  if (sb) sb.onclick = async () => {
+    try { const res = await rpc("rpc_submit_verification");
+      if (res && res.verification_status === "verified") { toast("حسابك اتوثق ✓ — تقدر تستقبل طلبات دلوقتي."); }
+      else { toast("استلمنا بياناتك ✓ — الإدارة هتشوف الصور وحسابك هيتوثق على طول."); }
+      await loadProVerification(); await loadPro(); }
+    catch (e) { toast(humanErr(e.message), true); }
+  };
+  const fi = $("kycPhoto");
+  if (fi) fi.onchange = async (ev) => {
+    const f = ev.target.files && ev.target.files[0]; if (!f) return;
+    if (f.size > 6 * 1024 * 1024) { toast("الصورة كبيرة — خليها أقل من 6 ميجا.", true); return; }
+    try {
+      const path = `pro/${ME.id}/work-${Date.now()}.jpg`;
+      const { error } = await db.storage.from(KYC_BUCKET).upload(path, f, { contentType: f.type || "image/jpeg" });
+      if (error) throw error;
+      await rpc("rpc_add_pro_work_photo", { p_storage_path: path, p_caption: null });
+      toast("الصورة اتضافت ✓"); await loadProVerification(); await loadPro();
+    } catch (err) { toast(humanErr(err.message || String(err)), true); }
+  };
+  const ar = $("addRefBtn");
+  if (ar) ar.onclick = async () => {
+    try { await rpc("rpc_add_pro_reference", { p_full_name: $("refName").value.trim(), p_phone: $("refPhone").value.trim() });
+      toast("المرجع اتضاف ✓"); await loadProVerification(); await loadPro(); }
+    catch (err) { toast(humanErr(err.message), true); }
+  };
+  box.onclick = async (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    try {
+      if (b.dataset.delphoto) { await rpc("rpc_delete_pro_work_photo", { p_id: b.dataset.delphoto }); await db.storage.from(KYC_BUCKET).remove([b.dataset.path]); toast("الصورة اتشالت."); await loadProVerification(); }
+      if (b.dataset.delref) { await rpc("rpc_delete_pro_reference", { p_id: b.dataset.delref }); toast("المرجع اتشال."); await loadProVerification(); }
+    } catch (err) { toast(humanErr(err.message), true); }
+  };
+}
+
+async function loadProInvite() {
+  const box = $("proInvite");
+  if (!box) return;
+  let d = null;
+  try { d = await rpc("rpc_my_invite"); } catch (e) { box.innerHTML = ""; return; }
+  if (!d || !d.code) { box.innerHTML = ""; return; }
+  const link = location.origin + location.pathname + "?ref=" + encodeURIComponent(d.code);
+  const count = d.invited === 1 ? "فني واحد" : arNum(d.invited) + " فنيين";
+  const msg = `أنا شغال صنايعي على منصة صنايعي. سجّل من اللينك ده وأنا أوصيك عندهم — وكل فني بييجي من كودي بيكسبني 50 ج.م: ${link}`;
+  const wa = "https://wa.me/?text=" + encodeURIComponent(msg);
+  box.innerHTML = `
+    <div class="card">
+      <div class="between">
+        <h2 style="margin:0">كود الدعوة</h2>
+        <span class="pill" style="letter-spacing:2px;font-size:15px">${esc(d.code)}</span>
+      </div>
+      <p class="muted" style="margin:6px 0 0">ابعت كودك لصنايعي تعرفه</p>
+      <p class="muted" style="margin:2px 0 0">اللي يسجّل بكودك بياخد أولوية في التوثيق</p>
+      <p style="margin:8px 0 0;font-weight:700;color:var(--deep)">وإنت بتاخد ${arNum(d.reward_egp || 50)} ج.م عن كل فني جبته يخلّص أول شغل</p>
+      ${d.invited_verified >= 1
+        ? (window.__PRO_VERIFIED
+            ? `<div style="margin-top:8px"><span class="pill" style="background:var(--soft);color:var(--deep)">فني موثوق ✓</span></div>`
+            : `<div class="muted" style="margin-top:8px;font-size:12px">شارة «فني موثوق» هتتفعّل لما حسابك يتوثّق.</div>`)
+        : ""}
+      <div class="kv"><span>إنت جبت</span><b>${count}</b></div>
+      <div class="kv"><span>منهم اتوثّق</span><b>${d.invited_verified === 0 ? "ولا واحد" : (d.invited_verified === 1 ? "فني واحد" : arNum(d.invited_verified) + " فنيين")}</b></div>
+      <div class="kv"><span>مكافآت اتحسبتلك</span><b>${arNum(Number(d.earned_egp || 0))} ج.م${d.rewards_count ? " (" + arNum(d.rewards_count) + ")" : ""}</b></div>
+      ${Number(d.waiting_count || 0) > 0 ? `<div class="muted" style="margin-top:4px;font-size:12px">${arNum(d.waiting_count)} فني مستني أول شغل — أول ما يخلّص، ${arNum(d.reward_egp || 50)} ج.م تتحسبلك.</div>` : ""}
+      <div class="row" style="margin-top:8px">
+        <button class="primary" id="shareCodeBtn">شارك الكود على واتساب</button>
+        <button class="ghost" id="copyCodeBtn">انسخ الكود</button>
+      </div>
+    </div>`;
+  if (d.invited_verified >= 1 && window.__PRO_VERIFIED && !/فني موثوق/.test($("proName").textContent)) {
+    $("proName").textContent += " · فني موثوق";
+  }
+  $("shareCodeBtn").onclick = () => window.open(wa, "_blank");
+  $("copyCodeBtn").onclick = async () => {
+    try { await navigator.clipboard.writeText(d.code); toast("الكود اتنسخ ✓"); }
+    catch (e) { toast("الكود بتاعك: " + d.code); }
+  };
+}
+
+async function loadProDues() {
+  const box = $("proDues");
+  let d = {};
+  try { d = await rpc("rpc_pro_dues"); } catch (e) { box.innerHTML = ""; return; }
+  const owed = Number(d.commission_owed_egp || 0), limit = Number(d.commission_limit_egp || 0);
+  const provLabel = { vodafone_cash: "فودافون كاش", instapay: "إنستاباي", other: "محفظة تانية" };
+  box.innerHTML = `
+    <div class="card">
+      <h2 style="margin:0 0 6px">حسابي</h2>
+      <div class="kv"><span>مستحقاتك عند المنصة</span><b class="money">${egp(d.payable_egp || 0)}</b></div>
+      <div class="kv"><span>عليك للمنصة (عمولات كاش)</span><b style="color:${owed > 0 ? "var(--warn)" : "inherit"}">${egp(owed)}</b></div>
+      <div class="kv"><span>حد العمولات المسموح</span><b>${egp(limit)}</b></div>
+      <div class="kv"><span>نسبة العمولة الحالية</span><b>${arNum(Math.round(Number(d.commission_rate || 0) * 100))}% · بحد أقصى ${egp(d.commission_cap_egp || 100)} للشغلانة</b></div>
+      ${d.hold_active ? `<div class="card" style="border:1px solid var(--warn);margin-top:8px;padding:10px 12px"><b>الطلبات واقفة عليك</b><div class="muted" style="margin-top:4px">عليك ${egp(d.commission_owed_egp)} عمولة كاش. حوّل المبلغ على الأرقام تحت، ولما الإدارة تأكد التحويل الطلبات ترجعلك على طول.</div></div>` : ""}
+      ${owed > 0 ? `
+      <div class="divider"></div>
+      <div class="muted" style="font-weight:700">حوّل على أرقام محمد شريف</div>
+      <div class="kv"><span>فودافون كاش</span><b dir="ltr">01061059815</b></div>
+      <div class="kv"><span>إنستاباي / أورانج كاش</span><b dir="ltr">01211464380</b></div>
+      <div class="muted" style="font-size:12px">الاسم على الحسابين: محمد شريف</div>
+      <div class="row" style="margin-top:8px;gap:6px">
+        <select id="claimMethod" style="width:auto">
+          <option value="vodafone_cash">فودافون كاش</option>
+          <option value="instapay">إنستاباي / أورانج</option>
+        </select>
+        <input id="claimRef" dir="ltr" placeholder="رقم العملية" style="width:130px" />
+      </div>
+      <button class="primary" id="claimBtn" style="width:100%;margin-top:8px">حوّلت ${egp(owed)}</button>
+      <div class="muted" id="claimNote" style="font-size:12px;margin-top:6px">${Number(d.pending_claims || 0) > 0 ? "عندك تحويل مستني تأكيد الإدارة." : "بعد التحويل دوس «حوّلت» والإدارة بتأكد."}</div>`
+      : `<p class="muted" style="margin:8px 0 0">مفيش عليك حاجة دلوقتي.</p>`}
+      <div class="divider"></div>
+      <h3>محفظتك (عشان العميل يحوّل عليها)</h3>
+      <div style="margin-top:6px">
+        <select id="walletProv" style="width:100%">
+          <option value="vodafone_cash"${d.wallet_provider === "vodafone_cash" ? " selected" : ""}>فودافون كاش</option>
+          <option value="instapay"${d.wallet_provider === "instapay" ? " selected" : ""}>إنستاباي</option>
+          <option value="other"${d.wallet_provider === "other" ? " selected" : ""}>محفظة تانية</option>
+        </select>
+        <input id="walletNum" dir="ltr" placeholder="01xxxxxxxxx" value="${esc(d.wallet_number || "")}" style="width:100%;margin-top:8px" />
+        <button class="primary" id="saveWallet" style="width:100%;margin-top:8px">حفظ</button>
+      </div>
+      ${d.wallet_number ? `<div class="muted" style="margin-top:6px">العميل بيشوف: ${esc(provLabel[d.wallet_provider] || "")} — <b dir="ltr">${esc(d.wallet_number)}</b></div>` : `<div class="muted" style="margin-top:6px">لسه مفيش رقم محفظة محفوظ.</div>`}
+    </div>`;
+  const cb = $("claimBtn");
+  if (cb) cb.onclick = async () => {
+    const note = $("claimNote");
+    const ref = ($("claimRef").value || "").trim();
+    if (ref.length < 4) { note.textContent = "اكتب رقم العملية اللي ظهر في المحفظة."; return; }
+    cb.disabled = true;
+    try {
+      await rpc("rpc_pro_claim_settlement", { p_amount: owed, p_method: $("claimMethod").value, p_reference: ref });
+      toast("وصلنا إنك حوّلت ✓ — الإدارة هتأكد.");
+      await loadProDues();
+    } catch (e) { note.textContent = humanErr(e.message); cb.disabled = false; }
+  };
+  $("saveWallet").onclick = async () => {
+    try {
+      await rpc("rpc_update_pro_wallet", { p_number: $("walletNum").value.trim(), p_provider: $("walletProv").value });
+      toast("رقم المحفظة اتحفظ ✓");
+      await loadProDues();
+    } catch (e) { toast(humanErr(e.message), true); }
+  };
+}
+
+async function showVerificationDetail(uid) {
+  const box = $("verifDetail");
+  box.innerHTML = `<div class="card"><div class="muted">بيتم التحميل…</div></div>`;
+  try {
+    const d = await rpc("rpc_staff_verification_detail", { p_user_id: uid });
+    const photos = d.photos || [];
+    const signed = {};
+    if (photos.length) {
+      const { data } = await db.storage.from(KYC_BUCKET).createSignedUrls(photos.map(p => p.storage_path), 600);
+      (data || []).forEach(s => { if (s.signedUrl) signed[s.path] = s.signedUrl; });
+    }
+    box.innerHTML = `<div class="card">
+      <div class="between"><b>${esc(d.display_name || d.full_name)}</b><span class="pill warn">${esc(VERIF_LABEL[d.verification_status] || d.verification_status)}</span></div>
+      <div class="muted">${esc(d.full_name)} · ${esc(d.phone || "")} · ${esc(d.governorate || "")} — ${esc(d.district || "")}</div>
+      <div class="kv"><span>رسوم المعاينة</span><b>${egp(d.inspection_fee_default)}</b></div>
+      <div class="kv"><span>نطاق الشغل</span><b>${esc(d.max_radius_km)} كم</b></div>
+      <div class="divider"></div>
+      <h3>صور الشغل (${photos.length}/3)</h3>
+      <div class="row" style="gap:8px">${photos.map(p => signed[p.storage_path]
+        ? `<a href="${signed[p.storage_path]}" target="_blank" rel="noopener"><img src="${signed[p.storage_path]}" alt="شغل" style="width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"/></a>`
+        : `<span class="muted">صورة مش متاحة</span>`).join("") || `<span class="muted">مفيش صور</span>`}</div>
+      <button class="small" style="margin-top:8px" id="closeVerif">قفل التفاصيل</button>
+    </div>`;
+    $("closeVerif").onclick = () => { box.innerHTML = ""; };
+  } catch (e) { box.innerHTML = `<div class="card"><div class="muted">${esc(humanErr(e.message))}</div></div>`; }
+}
+
+const METHOD_LABEL = { card: "بطاقة (تجريبي)", cash: "كاش", ewallet: "محفظة إلكترونية", fawry_ref: "فوري" };
+const PURPOSE_LABEL = { inspection: "رسوم معاينة", execution: "قيمة التنفيذ" };
+function payLine(p) {
+  const who = p.pro_confirmed_at ? `<b style="color:var(--mint)">الصنايعي أكد الاستلام ✓</b>` : `<b style="color:var(--warn)">الصنايعي لسه ما أكدش</b>`;
+  return `<div class="kv"><span>${esc(PURPOSE_LABEL[p.purpose] || p.purpose)} · ${esc(METHOD_LABEL[p.method] || p.method)}</span><b class="money">${egp(p.amount_egp)}</b></div>
+    ${p.psp_ref ? `<div class="kv"><span>رقم العملية</span><b dir="ltr">${esc(p.psp_ref)}</b></div>` : ""}
+    <div class="kv"><span>التأكيد</span>${who}</div>`;
+}
+
+async function loadPro() {
+  loadProPhone();
+  $("proJobsList").innerHTML = `<div class="card empty">بيتم تحميل شغلك…</div>`;
+  $("proBoard").innerHTML = `<div class="card empty">بيتم تحميل الطلبات المتاحة…</div>`;
+  try {
+    // one round-trip each, fired together instead of one after another
+    const [earn, ppRes, board, jobs] = await Promise.all([
+      rpc("rpc_pro_earnings"),
+      db.from("professional_profiles").select("display_name,verification_status,is_available,max_radius_km,inspection_fee_default,specialty,wallet_number").eq("user_id", ME.id).maybeSingle(),
+      rpc("get_masked_requests_for_pro"),
+      rpc("rpc_pro_my_jobs")
+    ]);
+    const pp = ppRes && ppRes.data;
+    $("proPayable").textContent = egp(earn.payable_egp);
+    $("proCash").textContent = egp(earn.cash_commission_balance_egp);
+    $("proCashLimit").textContent = "الحد: " + egp(earn.cash_credit_limit_egp);
+    $("proJobs").textContent = earn.jobs_count ? arNum(earn.jobs_count) + " عمل" : "مفيش";
+    $("proDbStatus").textContent = "متصل ✓";
+    $("proName").textContent = (pp ? pp.display_name : ME.full_name) + (pp ? " · " + (pp.verification_status === "verified" ? "موثق" : "قيد التوثيق") + (pp.specialty ? " · " + pp.specialty : "") : "");
+    const verified = !!(pp && pp.verification_status === "verified");
+    window.__PRO_VERIFIED = verified;
+    $("proProfile").innerHTML = pp ? proProfileCard(pp, verified)
+      : `<div class="card empty">لسه مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.</div>`;
+    const notifOk = await pushSubscribed();
+    let ver = {};
+    try { ver = await rpc("rpc_my_verification"); } catch (e) {}
+    const photosN = (ver.photos || []).length;
+    const canOffer = photosN >= 2;
+    if ($("proNotifWarn")) {
+      $("proNotifWarn").innerHTML = notifOk ? "" : `<div class="card" style="border:1px solid var(--danger);padding:9px 12px">
+        <div class="between"><b style="font-size:13px;color:var(--danger)">إشعاراتك مقفولة — مش هيوصلك أي طلب</b><button class="small" id="goNotif">فعّلها</button></div>
+      </div>`;
+      const gn = $("goNotif");
+      if (gn) gn.onclick = () => showNotifGate();
+    }
+    if ($("proSpecBanner")) {
+      $("proSpecBanner").innerHTML = (pp && !pp.specialty)
+        ? `<div class="card" style="border:1px solid var(--warn);padding:10px 12px">
+             <div class="between"><b style="font-size:13px">حدد تخصصك عشان يوصلك الشغل المناسب</b><span class="pill warn">مش محدد</span></div>
+             <div class="muted" style="font-size:12px;margin-top:4px">دلوقتي بتشوف كل طلبات محافظتك بكل التصنيفات. أول ما تحدد تخصصك، الطلبات هتتقصر على صنعتك.</div>
+           </div>`
+        : "";
+    }
+    if ($("proSetup")) {
+      $("proSetup").innerHTML = pp ? proSetupNotice(pp, ver, notifOk) : "";
+      $("proSetup").querySelectorAll("[data-goto]").forEach(btn => {
+        btn.onclick = async () => {
+          if (btn.dataset.goto === "notifGate") { await showNotifGate(); return; }
+          const el = $(btn.dataset.goto);
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+      });
+    }
+    if ($("pfGov")) {
+      $("pfGov").onchange = () => fillDistricts($("pfGov"), $("pfDist"));
+      $("proProfile").onclick = onProAction;
+    }
+
+    const mine = new Set((jobs || []).map(j => j.request_id));
+    const open = (board || []).filter(r => ["matching","offers_available"].includes(r.current_state) && !mine.has(r.id));
+    const capLimit = Number(earn.cash_credit_limit_egp || 0), capOwed = Number(earn.cash_commission_balance_egp || 0);
+    const capped = capLimit > 0 && capOwed >= capLimit;
+    $("proBoard").innerHTML = open.length ? open.map(r => `
+      <div class="card">
+        <div class="between"><b>${esc(r.category)}</b><span class="pill">${esc(STATES[r.current_state] || r.current_state)}</span></div>
+        <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · طلب رقم ${arNum(reqNo(r.id))}</div>
+        ${visitLine(r)}
+        <div style="margin:6px 0">${esc(r.problem_description)}</div>
+        <div class="muted">${esc(r.masked_address)}</div>
+        ${verified && capped ? `<div class="muted" style="margin-top:8px;color:var(--warn)">وصلت سقف عمولة الكاش (${egp(capOwed)} من ${egp(capLimit)}) — سدد عشان تقدّم عروض تانية.<br>حوّل على <b>فودافون كاش: <span dir="ltr">01061059815</span></b> أو إنستاباي/أورانج كاش على <span dir="ltr">01211464380</span>، والإدارة هتسجل التسوية وتفتحلك العروض تاني.</div>` : ""}
+        ${verified && !capped && canOffer && notifOk ? `<div style="margin-top:8px">
+          <label for="fee-${r.id}" style="margin-bottom:4px">رسوم المعاينة (ج.م)</label>
+          <div class="row">
+            <input type="number" min="0" value="${pp ? Number(pp.inspection_fee_default) : 100}" style="width:100px" id="fee-${r.id}" />
+            <button class="ghost" data-offer="${r.id}">قدّم عرض</button>
+            <button class="small danger" data-decline="${r.id}">رفض</button>
+          </div>
+        </div>` : ""}
+        ${verified && !notifOk ? `<div style="margin-top:8px">
+          <div class="row">
+            <button class="small" disabled style="opacity:.5;filter:grayscale(1);cursor:not-allowed">قدّم عرض</button>
+            <button class="small" data-goto="notifGate">فعّل الإشعارات</button>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:5px">الإشعارات مقفولة — من غيرها مش هيوصلك شغل، وعشان كده مش هتقدر تقدّم عرض.</div>
+        </div>` : ""}
+        ${verified && !capped && !canOffer && notifOk ? `<div style="margin-top:8px">
+          <div class="row">
+            <button class="small" disabled style="opacity:.5;filter:grayscale(1);cursor:not-allowed">قدّم عرض</button>
+            <button class="small" data-goto="proVerification">كمّل</button>
+            <button class="small danger" data-decline="${r.id}">رفض</button>
+          </div>
+          <div class="muted" style="font-size:12px;margin-top:5px">محتاج صورتين شغل — بعد ما ترفعهم تقدر تقدّم عرض.</div>
+        </div>` : ""}
+        ${verified && capped ? "" : (verified ? "" : `<div class="muted" style="margin-top:8px">تقديم العروض يفتح بعد ما الإدارة توثّق حسابك.</div>`)}
+      </div>`).join("") : `<div class="card empty">${pp && !pp.specialty ? "مفيش طلبات في محافظتك دلوقتي — حدّد تخصصك عشان يوصلك اللي يناسبك أول ما ينزل." : "مفيش طلبات في تخصصك دلوقتي — بنحدّث كل 20 ثانية."}</div>`;
+
+    const bkIds = (jobs || []).map(j => j.booking_id);
+    const [threadMap, photoMap, proReviews, phaseMap] = await Promise.all([threadHtmlMap(bkIds), photoHtmlMap(bkIds), myReviewMap(), photoPhaseMap(bkIds)]);
+    const payMap = {};
+    await Promise.all((jobs || []).map(async j => {
+      try { const r = await rpc("rpc_booking_payments", { p_booking_id: j.booking_id }); payMap[j.booking_id] = r.payments || []; } catch (e) { payMap[j.booking_id] = []; }
+    }));
+    const proMoney = (j) => {
+      const pays = (payMap[j.booking_id] || []).filter(p => ["cash", "ewallet"].includes(p.method));
+      if (!pays.length) return "";
+      return `<div class="divider"></div><h3>الفلوس</h3>` + pays.map(p => `
+        <div class="kv"><span>${esc(PURPOSE_LABEL[p.purpose] || p.purpose)} · ${esc(METHOD_LABEL[p.method] || p.method)}</span><b class="money">${egp(p.amount_egp)}</b></div>
+        ${p.psp_ref ? `<div class="kv"><span>رقم العملية</span><b dir="ltr">${esc(p.psp_ref)}</b></div>` : ""}
+        ${p.pro_confirmed_at
+          ? `<div class="muted">أكدت إنك استلمت الفلوس ✓</div>`
+          : `<button class="ghost" style="margin-top:6px" data-confirmpay="${p.id}">أكد إنك استلمت الفلوس</button>`}`).join("");
+    };
+    $("proJobsList").innerHTML = (jobs || []).length ? jobs.map(j => {
+      const photos = photoMap[j.booking_id] || "";
+      const ph = phaseMap[j.booking_id] || {};
+      const nBefore = ph.before || 0, nAfter = ph.after || 0;
+      const photosReady = nBefore >= 1 && nAfter >= 1;
+      let actions = "";
+      if (j.current_state === "inspection_scheduled")
+        actions = `<div class="row" style="margin-top:8px"><input placeholder="كود الوصول من العميل" id="otp-${j.booking_id}" style="width:150px" inputmode="numeric" />
+                   <button class="ghost" data-arrive="${j.booking_id}">تأكيد الوصول</button></div>`;
+      if (["inspection_confirmed","inspection_completed","quotation_revision_requested"].includes(j.current_state))
+        actions = `<div class="divider"></div><h3>تقديم عرض السعر</h3>
+          <div class="row"><input type="number" id="lab-${j.booking_id}" placeholder="مصنعية" style="width:110px" />
+          <input type="number" id="mat-${j.booking_id}" placeholder="خامات" style="width:110px" />
+          <button class="ghost" data-quote="${j.booking_id}">إرسال العرض</button></div>
+          <div class="muted">رسوم المعاينة (${egp(j.inspection_fee_egp)}) بتتخصم تلقائيًا من الإجمالي، والعمولة 10٪ بحد أقصى 100 ج.م.</div>`;
+      if (j.current_state === "work_scheduled") actions = `<button class="primary" style="margin-top:8px" data-start="${j.booking_id}">بدأت الشغل</button>`;
+      if (j.current_state === "work_in_progress") actions = `
+        <div class="divider"></div>
+        <h3 style="margin:0 0 6px">صور الشغل — قبل وبعد</h3>
+        <div class="muted" style="font-size:12px;margin-bottom:6px">صورة قبل ما تبدأ وصورة بعد ما تخلص. دي دليل الشغل للعميل، ومن غيرها مفيش تقييم عادل.</div>
+        <div class="row" style="gap:6px;align-items:center">
+          <span class="pill ${nBefore ? "" : "warn"}">قبل: ${nBefore ? "✓ مرفوعة" : "ناقصة"}</span>
+          <label class="filebtn" style="max-width:160px">صورة قبل<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="before" id="pfb-${j.booking_id}" /></label>
+        </div>
+        <div class="row" style="gap:6px;align-items:center;margin-top:6px">
+          <span class="pill ${nAfter ? "" : "warn"}">بعد: ${nAfter ? "✓ مرفوعة" : "ناقصة"}</span>
+          <label class="filebtn" style="max-width:160px">صورة بعد<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="after" id="pfa-${j.booking_id}" /></label>
+        </div>
+        ${photosReady
+          ? `<button class="primary" style="margin-top:10px" data-finish="${j.booking_id}">خلصت الشغل</button>`
+          : `<div style="margin-top:10px">
+               <button class="primary" disabled style="opacity:.5;filter:grayscale(1);cursor:not-allowed">خلصت الشغل</button>
+               <div class="muted" style="font-size:12px;margin-top:5px">ارفع الصورتين الأول عشان تقدر تقفل الطلب.</div>
+             </div>
+             <button class="small" style="margin-top:8px" data-nophoto="${j.booking_id}">مش قادر أصوّر — اكتب السبب</button>
+             <div id="np-${j.booking_id}" class="hidden" style="margin-top:6px">
+               <input id="npr-${j.booking_id}" placeholder="اكتب السبب (مثال: كاميرا الموبايل باظت)" />
+               <button class="small danger" style="margin-top:6px" data-nophoto-send="${j.booking_id}">اقفل الطلب بالسبب</button>
+             </div>`}`;
+      return `<div class="card">
+        <div class="between"><b>${esc(j.category)}</b><span class="pill">${esc(STATES[j.current_state] || j.current_state)}</span></div>
+        <div class="muted">طلب رقم ${arNum(reqNo(j.request_id || j.id))} · ${esc(j.governorate)} — ${esc(j.district)} · ${j.payment_method === "cash" ? "نقدي" : "إلكتروني"}</div>
+        ${visitLine(j)}
+        <div style="margin:6px 0">${esc(j.problem_description)}</div>
+        ${j.full_address ? `<div class="muted">العنوان: ${esc(j.full_address)} · العميل: ${esc(j.customer_name || "")} · ${esc(j.customer_phone || "")}</div>` : `<div class="muted">العنوان التفصيلي بيتفتح بعد تأكيد الحجز.</div>`}
+        ${photos}
+        ${j.current_state === "work_in_progress" ? "" : `<div class="row" style="margin-top:8px;gap:6px">
+          <label class="filebtn" style="max-width:150px">صورة قبل<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="before" id="pfb-${j.booking_id}" /></label>
+          <label class="filebtn" style="max-width:150px">صورة بعد<input type="file" accept="image/*" capture="environment" data-bid="${j.booking_id}" data-phase="after" id="pfa-${j.booking_id}" /></label>
+        </div>`}
+        <div class="kv"><span>رسوم المعاينة (${egp(j.inspection_fee_egp)})</span><b style="color:${j.inspection_fee_paid ? "var(--mint)" : "var(--warn)"}">${j.inspection_fee_paid ? "مدفوعة ومضمونة ✓" : "لسه متحصّلتش"}</b></div>
+        ${j.quote_id ? `<div class="kv"><span>عرض السعر (نسخة ${arNum(j.quote_version)})</span><b class="money">${egp(j.quote_total_egp)}</b></div>
+                        <div class="kv"><span>عمولة المنصة</span><b>${egp(j.quote_commission_egp)}</b></div>
+                        <div class="kv"><span>صافي مستحقك</span><b class="money">${egp(j.quote_net_egp)}</b></div>` : ""}
+        ${proMoney(j)}
+        ${threadMap[j.booking_id] || ""}
+        ${["completed","closed"].includes(j.current_state) ? (proReviews[j.booking_id]
+            ? `<div class="muted" style="margin-top:6px">تقييمك للعميل: ${"★".repeat(proReviews[j.booking_id])} (${proReviews[j.booking_id]}/5)</div>`
+            : `<div class="divider"></div><h3>قيّم العميل</h3>` + starsRow(j.booking_id, "prev")) : ""}
+        ${actions}
+      </div>`;
+    }).join("") : `<div class="card empty">لا شغل بعد.</div>`;
+
+    $("proBoard").onclick = onProAction;
+    $("proJobsList").onclick = (e) => { if (e.target.closest("button[data-rate]")) onRateClick(e); else if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onProAction(e); };
+    $("proJobsList").onchange = onPhotoPicked;
+    await loadProVerification();
+    await loadProInvite();
+    await loadProDues();
+  } catch (e) { $("proDbStatus").textContent = "خطأ"; toast(e.message, true); }
+}
+
+async function onProAction(e) {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.confirmpay) {
+    try {
+      const r = await rpc("rpc_pro_confirm_payment", { p_payment_id: t.dataset.confirmpay });
+      toast("تم تأكيد استلام " + egp(r.amount_egp) + " ✓");
+      await loadPro();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
+  try {
+    if (t.dataset.saveprof) {
+      const name = ($("pfName") ? $("pfName").value : "").trim();
+      if (name.length < 3) { toast("اكتب اسمك (3 حروف على الأقل)", true); return; }
+      const res = await rpc("rpc_update_pro_profile", {
+        p_display_name: name,
+        p_max_radius_km: Number(toLatinDigits($("pfRadius").value) || 0),
+        p_inspection_fee_default: Number(toLatinDigits($("pfFee").value) || 0),
+        p_is_available: $("pfAvail").checked,
+        p_governorate: $("pfGov").value,
+        p_district: $("pfDist").value
+      });
+      if ($("pfSpecialty")) await rpc("rpc_pro_set_specialty", { p_specialty: $("pfSpecialty").value });
+      ME.governorate = $("pfGov").value; ME.district = $("pfDist").value;
+      toast("تم حفظ بياناتك ✓");
+      await loadPro();
+      return;
+    }
+    if (t.dataset.decline) {
+      await rpc("rpc_decline_request", { p_request_id: t.dataset.decline, p_reason: "غير مناسب لي" });
+      toast("تم رفض الطلب — مش هيظهرلك تاني");
+    } else if (t.dataset.offer) {
+      const fee = Number(($("fee-" + t.dataset.offer) || {}).value || 0);
+      await rpc("rpc_submit_offer", { p_request_id: t.dataset.offer, p_inspection_fee: fee, p_notes: "معاينة خلال ساعة" });
+      toast("تم تقديم العرض ✓");
+    } else if (t.dataset.arrive) {
+      const otp = (($("otp-" + t.dataset.arrive) || {}).value || "").trim();
+      await rpc("rpc_confirm_arrival", { p_booking_id: t.dataset.arrive, p_otp: otp });
+      toast("تم تأكيد الوصول ✓");
+    } else if (t.dataset.quote) {
+      const b = t.dataset.quote;
+      const labor = Number(($("lab-" + b) || {}).value || 0), mat = Number(($("mat-" + b) || {}).value || 0);
+      if (!labor && !mat) { toast("ادخل المصنعية أو الخامات", true); return; }
+      const res = await rpc("rpc_submit_quote", { p_booking_id: b, p_labor: labor, p_materials: mat });
+      toast("تم إرسال العرض — الإجمالي " + egp(res.grand_total_egp) + " وصافي مستحقك " + egp(res.provider_net_egp));
+    } else if (t.dataset.start) {
+      await rpc("rpc_start_work", { p_booking_id: t.dataset.start }); toast("بدأ الشغل ✓");
+    } else if (t.dataset.nophoto) {
+      const box = document.getElementById("np-" + t.dataset.nophoto);
+      if (box) { box.classList.remove("hidden"); const i = document.getElementById("npr-" + t.dataset.nophoto); if (i) i.focus(); }
+      return;
+    } else if (t.dataset.nophotoSend) {
+      const i = document.getElementById("npr-" + t.dataset.nophotoSend);
+      const reason = i ? i.value.trim() : "";
+      if (reason.length < 10) { toast("اكتب السبب بالتفصيل (10 حروف على الأقل).", true); if (i) i.focus(); return; }
+      await rpc("rpc_finish_work_no_photos", { p_booking_id: t.dataset.nophotoSend, p_reason: reason });
+      toast("تم إبلاغ العميل بانتهاء العمل ✓ — الطلب اتعلم للمراجعة.");
+    } else if (t.dataset.finish) {
+      await rpc("rpc_finish_work", { p_booking_id: t.dataset.finish }); toast("تم إبلاغ العميل بانتهاء العمل ✓");
+    } else return;
+    await loadPro();
+  } catch (err) { toast(err.message, true); }
+}
+
+/* press feedback: add the pressed state on touch-down and take it off on release,
+   cancel or scroll. Disabled controls never take it. */
+(function pressFeedback() {
+  const SEL = "button,a[href],.filebtn,label.filebtn,[role=button]";
+  const clear = () => document.querySelectorAll(".pressed").forEach(el => el.classList.remove("pressed"));
+  document.addEventListener("pointerdown", (e) => {
+    const t = e.target.closest(SEL);
+    if (!t) return;
+    if (t.disabled || t.getAttribute("aria-disabled") === "true") return;
+    clear();
+    t.classList.add("pressed");
+    if (navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
+  }, { passive: true });
+  ["pointerup", "pointercancel", "pointermove", "blur"].forEach(ev =>
+    document.addEventListener(ev, (e) => { if (ev !== "pointermove" || e.buttons === 0) clear(); }, { passive: true }));
+  window.addEventListener("blur", clear);
+})();
+
+boot();
+</script>
+</body>
+</html>
