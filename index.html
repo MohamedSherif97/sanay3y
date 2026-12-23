@@ -427,7 +427,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.57 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.58 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -979,6 +979,7 @@ function showFatal(msg) {
   const host = $("authScreen");
   if (!host) return;
   host.classList.remove("hidden");
+  document.body.style.paddingTop = "34px";   // room for the fixed banner, demo view only
   host.innerHTML = `<div class="card" style="border:1px solid var(--warn)">
     <h2>التطبيق محتاج يعيد التحميل</h2>
     <p class="muted">${esc(msg || "ملف أساسي ماجاش مع الصفحة — غالبًا النت قطع في نص التحميل.")}</p>
@@ -1104,7 +1105,8 @@ function demoMode() {
   try { const v = new URLSearchParams(location.search).get("demo"); return v === null ? "" : (v || "request"); } catch (e) { return ""; }
 }
 function demoBanner() {
-  return `<div style="position:sticky;top:0;z-index:50;background:var(--warn);color:#fff;text-align:center;font-weight:800;font-size:12px;padding:7px 10px">بيانات توضيحية — مش طلب حقيقي</div>`;
+  // fixed, so it is in every frame of a recording no matter where the page is scrolled
+  return `<div style="position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--warn);color:#fff;text-align:center;font-weight:800;font-size:12px;padding:7px 10px;box-shadow:0 1px 4px rgba(0,0,0,.25)">بيانات توضيحية — مش طلب حقيقي</div>`;
 }
 function demoHead(isPro) {
   return `<div class="card" style="padding:10px 12px;border:1px dashed var(--warn)">
