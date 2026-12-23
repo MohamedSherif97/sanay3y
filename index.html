@@ -427,7 +427,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.53 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.56 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1078,177 +1078,218 @@ window.addEventListener("online", () => { if (window.__APP_READY) resumeSession(
 
 
 /* ================= demo mode (for filming) =================
-   ?demo=request | offers | progress | payment | tech | offer
-   Renders the app's own cards from fixed sample data. Nothing here talks to the
-   database, sends a notification, takes a payment or moves a job: every control
-   on these screens is inert, and the banner on top says the data is illustrative. */
-const DEMO_TITLES = {
-  request:  "طلب خدمة جديد",
-  offers:   "عروض متاحة للعميل",
-  progress: "الشغل جاري",
-  payment:  "الدفع قبل التأكيد",
-  tech:     "لوحة الصنايعي — طلبات متاحة",
-  offer:    "الصنايعي بيقدّم عرض سعر"
+   ?demo=login|signup|request|submitted|requests|offers|address|quote|progress|payment|confirm|rating
+        |tech|offer|jobs|verify|wallet|invite|notif|profile
+   One sample job runs through every screen so a sequence of stills reads as one story:
+   plumbing, urgent, cash, Cairo — Nasr City, 100 inspection fee, 600 labour + 350 materials,
+   total 850, platform commission 85 (10% capped at 100), technician net 765.
+   Nothing here touches the database, sends a notification, takes a payment or moves a job:
+   every control is inert and the banner on top says the data is illustrative. */
+const DEMO_JOB = {
+  no: "١٢", cat: "سباكة", gov: "القاهرة", dist: "مدينة نصر",
+  urgency: "عاجل (نفس اليوم)", pay: "نقدي عند الإتمام",
+  problem: "تسريب مياه أسفل حوض المطبخ، والحنفية بتنقط باستمرار",
+  fee: 100, labor: 600, materials: 350, total: 850, commission: 85, net: 765,
+  pro: "محمود — سباكة", rating: "4.8", otp: "4821"
 };
+const DEMO_TITLES = {
+  login:"تسجيل الدخول", signup:"حساب جديد", request:"طلب خدمة جديد", submitted:"تم إرسال الطلب",
+  requests:"طلباتي", offers:"عروض متاحة", address:"العنوان وكود الوصول", quote:"مراجعة عرض السعر",
+  progress:"الشغل جاري", payment:"الدفع قبل التأكيد", confirm:"تأكيد إن العمل خلص", rating:"تقييم الصنايعي",
+  tech:"لوحة الصنايعي", offer:"تقديم عرض سعر", jobs:"شغل الصنايعي", verify:"توثيق الصنايعي",
+  wallet:"المحفظة والمستحقات", invite:"كود الدعوة", notif:"تفعيل الإشعارات", profile:"ملف الصنايعي"
+};
+const DEMO_PRO_STATES = ["tech","offer","jobs","verify","wallet","invite","notif","profile"];
 function demoMode() {
   try { const v = new URLSearchParams(location.search).get("demo"); return v === null ? "" : (v || "request"); } catch (e) { return ""; }
 }
 function demoBanner() {
-  return `<div style="position:sticky;top:0;z-index:50;background:var(--warn);color:#fff;text-align:center;font-weight:800;font-size:12px;padding:7px 10px;letter-spacing:.2px">
-    بيانات توضيحية — مش طلب حقيقي</div>`;
+  return `<div style="position:sticky;top:0;z-index:50;background:var(--warn);color:#fff;text-align:center;font-weight:800;font-size:12px;padding:7px 10px">بيانات توضيحية — مش طلب حقيقي</div>`;
 }
-function demoHead(name) {
+function demoHead(isPro) {
   return `<div class="card" style="padding:10px 12px;border:1px dashed var(--warn)">
-    <div class="between"><b style="font-size:13px">${esc(name)}</b><span class="muted" style="font-size:11px">وضع العرض التجريبي</span></div>
-  </div>`;
+    <div class="between"><b style="font-size:13px">${isPro ? "صنايعي تجريبي" : "عميل تجريبي"}</b><span class="muted" style="font-size:11px">وضع العرض التجريبي</span></div></div>`;
 }
-function demoRequestCard(state) {
-  const head = `<div class="between"><div><b>سباكة</b> <span class="pill">${esc(STATES[state] || state)}</span></div>
-    <span class="muted">طلب رقم ١٢</span></div>
-    <div class="muted">الإسكندرية — سموحة · عادي (خلال ٢٤ ساعة) · نقدي</div>
-    <div style="margin-top:6px">تسريب مياه أسفل حوض المطبخ ويحتاج معاينة</div>`;
-  const quote = `<div class="divider"></div><h3>عرض السعر (نسخة ١)</h3>
-    <div class="kv"><span>مصنعية</span><b>${egp(600)}</b></div>
-    <div class="kv"><span>خامات</span><b>${egp(350)}</b></div>
-    <div class="kv"><span>خصم رسوم المعاينة</span><b>- ${egp(100)}</b></div>
-    <div class="kv"><span>الإجمالي</span><b class="money">${egp(850)}</b></div>
-    <div class="muted">منها عمولة المنصة ${egp(127.5)} (15٪) — مستحق الصنايعي ${egp(722.5)}</div>`;
-  return { head, quote };
+function demoReqHead(state, extra) {
+  return `<div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">${esc(STATES[state] || state)}</span></div>
+      <span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
+    <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
+    <div style="margin-top:6px">${DEMO_JOB.problem}</div>${extra || ""}`;
+}
+function demoQuote() {
+  return `<div class="divider"></div><h3>عرض السعر (نسخة ١)</h3>
+    <div class="kv"><span>مصنعية</span><b>${egp(DEMO_JOB.labor)}</b></div>
+    <div class="kv"><span>خامات</span><b>${egp(DEMO_JOB.materials)}</b></div>
+    <div class="kv"><span>خصم رسوم المعاينة</span><b>- ${egp(DEMO_JOB.fee)}</b></div>
+    <div class="kv"><span>الإجمالي</span><b class="money">${egp(DEMO_JOB.total)}</b></div>
+    <div class="muted">منها عمولة المنصة ${egp(DEMO_JOB.commission)} (١٠٪ بحد أقصى ${egp(100)}) — مستحق الصنايعي ${egp(DEMO_JOB.net)}</div>`;
 }
 function demoBody(state) {
-  if (state === "request") {
-    return `<div class="card">
-      <div class="between"><b>اطلب خدمة</b><span class="muted">خطوة ٢ من ٤</span></div>
+  if (state === "login") return `<div class="card"><h2>دخول التطبيق</h2>
+      <div class="tabs"><button class="on">تسجيل الدخول</button><button>حساب جديد</button></div>
+      <label>البريد الإلكتروني</label><input type="email" dir="ltr" placeholder="you@example.com" />
+      <label>كلمة المرور</label><input type="password" dir="ltr" />
+      <button class="primary" style="width:100%;margin-top:10px">دخول</button>
+      <button class="ghost" style="width:100%;margin-top:8px">دخول بالموبايل</button>
+      <button class="ghost" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button></div>`;
+  if (state === "signup") return `<div class="card"><h2>دخول التطبيق</h2>
+      <div class="tabs"><button>تسجيل الدخول</button><button class="on">حساب جديد</button></div>
+      <label>نوع الحساب</label><select><option>عميل — محتاج خدمة</option><option>صنايعي — بقدّم خدمة</option></select>
+      <label>الاسم</label><input placeholder="الاسم بالكامل" />
+      <label>رقم الموبايل</label><input dir="ltr" placeholder="01xxxxxxxxx" />
+      <label>المحافظة</label><select><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
+      <label>المنطقة</label><select><option>مدينة نصر</option><option>المعادي</option><option>مصر الجديدة</option></select>
+      <button class="primary" style="width:100%;margin-top:10px">اطلبي الخدمة</button>
+      <p class="muted" style="margin-top:8px">مش محتاجة إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.</p></div>`;
+  if (state === "request") return `<div class="card">
+      <div class="between"><b>اطلب خدمة</b><span class="muted">خطوة ٣ من ٤</span></div>
       <label>الخدمة</label>
-      <select><option>سباكة</option><option>كهرباء</option><option>تكييف</option><option>مش عارفة — فني يبص</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
+      <select><option selected>سباكة</option><option>كهرباء</option><option>تكييف</option><option>مش عارفة — فني يبص</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
       <label>الاستعجال</label>
-      <select><option>عادي (خلال 24 ساعة)</option><option>عاجل (نفس اليوم)</option><option>طوارئ (خلال ساعتين)</option></select>
+      <select><option>عادي (خلال 24 ساعة)</option><option selected>عاجل (نفس اليوم)</option><option>طوارئ (خلال ساعتين)</option></select>
       <label>طريقة الدفع</label>
-      <select><option>نقدي عند الإتمام</option><option>محفظة إلكترونية</option></select>
+      <select><option selected>نقدي عند الإتمام</option><option>محفظة إلكترونية</option></select>
       <label>العنوان التفصيلي (اختياري — بتكتبيه بعد ما تقبلي عرض)</label>
-      <input placeholder="شارع، رقم العمارة، الدور، الشقة" />
-      <label>يوم الزيارة (اختياري)</label>
-      <input type="date" />
+      <input value="مدينة نصر — الحي العاشر" />
+      <label>يوم الزيارة (اختياري)</label><input type="date" value="2026-12-23" />
       <label>الميعاد اللي يناسبك</label>
-      <select><option>٩ - ١١ ص</option><option>١١ - ١ ظ</option><option>١ - ٣ م</option><option>٣ - ٥ م</option><option>٥ - ٧ م</option><option>في أقرب وقت</option></select>
+      <select><option>٩ - ١١ ص</option><option selected>١ - ٣ م</option><option>٣ - ٥ م</option><option>في أقرب وقت</option></select>
       <label>وصف المشكلة</label>
-      <textarea rows="3" placeholder="مثال: تسريب مياه أسفل حوض المطبخ ويحتاج معاينة"></textarea>
+      <textarea rows="3">${DEMO_JOB.problem}</textarea>
       <div class="muted" style="font-size:12px;margin-top:6px">العنوان ورقم الموبايل مخفيين عن الصنايعي لحد ما تحجز — وبعدها يتفتحوا للفني المسؤول فقط.</div>
-      <button class="primary" style="width:100%;margin-top:8px">إرسال الطلب للصنايعية</button>
-    </div>`;
-  }
-  if (state === "offers") {
-    const { head } = demoRequestCard("offers_available");
-    return `<div class="card">${head}
-      <div class="divider"></div><h3>العروض (٢)</h3>
+      <button class="primary" style="width:100%;margin-top:8px">إرسال الطلب للصنايعية</button></div>`;
+  if (state === "submitted") return `<div class="card" style="border:1px solid var(--mint)">
+      <div class="between"><b style="font-size:15px">طلبك وصل ✓</b><span class="pill">${esc(STATES["matching"])}</span></div>
+      <div class="muted" style="margin-top:6px">هيوصلك إشعار أول ما يجي عرض من فني في منطقتك. تقدر تقفل التطبيق وتفتحه وقت ما تحب.</div>
+      <div class="divider"></div>
+      <div class="between"><b>${DEMO_JOB.cat}</b><span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
+      <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
+      <div style="margin-top:6px">${DEMO_JOB.problem}</div></div>`;
+  if (state === "requests") return `<div class="card">
+      <div class="between"><b>طلباتي</b><span class="muted">٠ طلب</span></div>
+      <div class="muted" style="margin-top:6px">لا توجد طلبات بعد.</div>
+      <div class="muted" style="font-size:12px;margin-top:10px">أول ما تطلب خدمة، الطلب بيظهر هنا بحالته، وبتشوف العروض اللي توصلك وتختار منها.</div></div>`;
+  if (state === "offers") return `<div class="card">${demoReqHead("offers_available")}
+      <div class="divider"></div><h3>العروض (١)</h3>
       <div class="card" style="background:var(--bg)">
-        <div class="between"><b>محمود — سباكة</b><span class="muted">★ 4.8</span></div>
-        <div class="kv"><span>رسوم المعاينة</span><b>${egp(100)}</b></div>
+        <div class="between"><b>${DEMO_JOB.pro}</b><span class="muted">★ ${DEMO_JOB.rating}</span></div>
+        <div class="kv"><span>رسوم المعاينة</span><b>${egp(DEMO_JOB.fee)}</b></div>
         <div class="muted">معاينة النهاردة، وخامات أصلية وضمان سنة على الشغل.</div>
-        <button class="ghost" style="width:100%;margin-top:8px">اقبلي العرض واحجزي</button>
-      </div>
-      <div class="card" style="background:var(--bg)">
-        <div class="between"><b>كريم — سباكة</b><span class="muted">★ 4.6</span></div>
-        <div class="kv"><span>رسوم المعاينة</span><b>${egp(150)}</b></div>
-        <div class="muted">أقرب فني ليك، ويقدر يبص النهاردة بالليل.</div>
-        <button class="ghost" style="width:100%;margin-top:8px">اقبلي العرض واحجزي</button>
-      </div>
-    </div>`;
-  }
-  if (state === "progress") {
-    const { head, quote } = demoRequestCard("work_in_progress");
-    return `<div class="card">${head}${quote}
-      <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">4821</div>
+        <button class="ghost" style="width:100%;margin-top:8px">اقبلي العرض واحجزي</button></div></div>`;
+  if (state === "address") return `<div class="card">${demoReqHead("inspection_scheduled")}
+      <div class="divider"></div><h3>العنوان التفصيلي</h3>
+      <div class="muted">المسجل: مدينة نصر — الحي العاشر</div>
+      <input value="مدينة نصر — الحي العاشر" />
+      <button class="ghost" style="width:100%;margin-top:8px">احفظي العنوان للفني</button>
+      <div class="muted" style="font-size:12px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>
+      <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${DEMO_JOB.otp}</div>
+      <div class="divider"></div><div class="muted">رسوم المعاينة مدفوعة ✓ (${egp(DEMO_JOB.fee)}) — مضمونة للصنايعي</div></div>`;
+  if (state === "quote") return `<div class="card">${demoReqHead("quotation_submitted")}${demoQuote()}
+      <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1">اعتماد العرض</button>
+      <button class="small danger">طلب تعديل</button></div>
+      <div class="muted" style="font-size:12px;margin-top:6px">اعتمادك للعرض هو اللي بيفتح خطوة الدفع — مفيش أي مبلغ بيتسحب من غير موافقتك.</div></div>`;
+  if (state === "progress") return `<div class="card">${demoReqHead("work_in_progress")}${demoQuote()}
+      <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${DEMO_JOB.otp}</div>
       <div class="divider"></div><h3>الرسائل</h3>
       <div style="margin:4px 0;padding:7px 9px;border-radius:10px;background:var(--bg);border:1px solid var(--line)">
-        <div class="muted" style="font-size:10px">الصنايعي · ١١:٢٠ ص</div>
-        <div style="font-size:13px">وصلت، بفك الحوض دلوقتي وبعدها هقولك على النتيجة.</div>
-      </div>
+        <div class="muted" style="font-size:10px">الصنايعي · ١:٢٠ م</div>
+        <div style="font-size:13px">وصلت، بفك الحوض دلوقتي وبعدها هقولك على النتيجة.</div></div>
       <div style="margin:4px 0;padding:7px 9px;border-radius:10px;background:var(--soft);border:1px solid var(--line)">
-        <div class="muted" style="font-size:10px">العميل · ١١:٢٢ ص</div>
-        <div style="font-size:13px">تمام، أنا في البيت.</div>
-      </div>
+        <div class="muted" style="font-size:10px">العميل · ١:٢٢ م</div>
+        <div style="font-size:13px">تمام، أنا في البيت.</div></div>
       <div class="divider"></div><h3>مدفوعاتي</h3>
-      <div class="kv"><span>رسوم معاينة · نقدي</span><b>${egp(100)}</b></div>
-    </div>`;
-  }
-  if (state === "payment") {
-    const { head, quote } = demoRequestCard("payment_pending");
-    return `<div class="card">${head}${quote}
+      <div class="kv"><span>رسوم معاينة · نقدي</span><b>${egp(DEMO_JOB.fee)}</b></div></div>`;
+  if (state === "payment") return `<div class="card">${demoReqHead("payment_pending")}${demoQuote()}
       <div class="divider"></div><h3>الدفع</h3>
       <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
-      <div class="row">
-        <button class="small">دفعت كاش</button>
+      <div class="row"><button class="small">دفعت كاش</button>
         <input placeholder="رقم عملية التحويل" dir="ltr" style="width:150px" />
-        <button class="small">حوّلت محفظة</button>
-      </div>
-      <div class="muted" style="font-size:12px;margin-top:8px">الإجمالي المستحق ${egp(850)} — منها ${egp(127.5)} عمولة المنصة.</div>
-    </div>`;
-  }
-  if (state === "tech") {
-    return `<div class="card">
-      <div class="between"><b>سباكة</b><span class="pill">عروض متاحة</span></div>
-      <div class="muted">الإسكندرية — سموحة · عادي (خلال ٢٤ ساعة) · طلب رقم ١٢</div>
-      <div style="margin:6px 0">تسريب مياه أسفل حوض المطبخ ويحتاج معاينة</div>
-      <div class="muted">سموحة — العنوان يظهر بعد الحجز</div>
-      <div class="row" style="margin-top:8px">
-        <input type="number" min="0" value="100" style="width:100px" />
-        <button class="ghost">قدّم عرض</button>
-        <button class="small danger">رفض</button>
-      </div>
-    </div>
-    <div class="card">
-      <div class="between"><b>كهرباء</b><span class="pill">عروض متاحة</span></div>
-      <div class="muted">الإسكندرية — سيدي جابر · عاجل (نفس اليوم) · طلب رقم ١٣</div>
-      <div style="margin:6px 0">مفتاح الكهرباء بيرمي كل شوية في الشقة</div>
-      <div class="muted">سيدي جابر — العنوان يظهر بعد الحجز</div>
-      <div class="row" style="margin-top:8px">
-        <input type="number" min="0" value="100" style="width:100px" />
-        <button class="ghost">قدّم عرض</button>
-        <button class="small danger">رفض</button>
-      </div>
-    </div>`;
-  }
-  if (state === "offer") {
-    return `<div class="card">
-      <div class="between"><b>سباكة</b><span class="pill">تم اختيارك</span></div>
-      <div class="muted">الإسكندرية — سموحة · طلب رقم ١٢ · معاينة اتعملت</div>
-      <div style="margin:6px 0">تسريب مياه أسفل حوض المطبخ — محتاج تغيير وصلة الصرف</div>
+        <button class="small">حوّلت محفظة</button></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">الإجمالي المستحق ${egp(DEMO_JOB.total)} — منها ${egp(DEMO_JOB.commission)} عمولة المنصة (١٠٪ بحد أقصى ${egp(100)}).</div></div>`;
+  if (state === "confirm") return `<div class="card">${demoReqHead("customer_confirmation_pending")}${demoQuote()}
+      <div class="divider"></div><button class="primary" style="width:100%">أكد إن العمل خلص</button>
+      <input placeholder="اكتب المشكلة باختصار قبل ما تفتح نزاع" style="margin-top:8px" />
+      <button class="small danger" style="margin-top:6px;width:100%">في مشكلة — افتح نزاع</button></div>`;
+  if (state === "rating") return `<div class="card">${demoReqHead("completed")}${demoQuote()}
+      <div class="divider"></div><h3>قيّم الصنايعي</h3>
+      <div class="muted">تقييمك بيبني سمعة الفني وبيظهر في العروض الجاية.</div>
+      <div style="font-size:26px;letter-spacing:6px;color:var(--mint);margin-top:8px">★★★★★</div>
+      <div class="divider"></div><h3>الإيصال</h3>
+      <div class="kv"><span>تنفيذ · نقدي · ٢٣ ديسمبر</span><b>${egp(DEMO_JOB.total)}</b></div></div>`;
+  if (state === "tech") return `<div class="card">
+      <div class="between"><b>${DEMO_JOB.cat}</b><span class="pill">${esc(STATES["offers_available"])}</span></div>
+      <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · طلب رقم ${DEMO_JOB.no}</div>
+      <div style="margin:6px 0">${DEMO_JOB.problem}</div>
+      <div class="muted">${DEMO_JOB.dist} — العنوان يظهر بعد الحجز</div>
+      <div class="row" style="margin-top:8px"><input type="number" min="0" value="${DEMO_JOB.fee}" style="width:100px" />
+        <button class="ghost">قدّم عرض</button><button class="small danger">رفض</button></div></div>`;
+  if (state === "offer") return `<div class="card">
+      <div class="between"><b>${DEMO_JOB.cat}</b><span class="pill">تم اختيارك</span></div>
+      <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · طلب رقم ${DEMO_JOB.no} · معاينة اتعملت</div>
+      <div style="margin:6px 0">${DEMO_JOB.problem}</div>
       <div class="divider"></div><h3>عرض السعر</h3>
-      <div class="row"><input type="number" placeholder="مصنعية" style="width:110px" value="600" />
-        <input type="number" placeholder="خامات" style="width:110px" value="350" /></div>
-      <div class="muted" style="margin-top:6px">خصم رسوم المعاينة ${egp(100)} بيتحسب لوحده — الإجمالي ${egp(850)}، منها عمولة المنصة ${egp(127.5)}.</div>
-      <button class="ghost" style="width:100%;margin-top:8px">إرسال العرض</button>
-    </div>`;
-  }
+      <div class="row">
+        <div style="flex:1"><div class="muted" style="font-size:12px">المصنعية</div><input type="number" style="width:100%" value="${DEMO_JOB.labor}" /></div>
+        <div style="flex:1"><div class="muted" style="font-size:12px">الخامات</div><input type="number" style="width:100%" value="${DEMO_JOB.materials}" /></div></div>
+      <div class="muted" style="margin-top:6px">خصم رسوم المعاينة ${egp(DEMO_JOB.fee)} بيتحسب لوحده — الإجمالي ${egp(DEMO_JOB.total)}، منها عمولة المنصة ${egp(DEMO_JOB.commission)} (١٠٪ بحد أقصى ${egp(100)})، وصافي مستحقك ${egp(DEMO_JOB.net)}.</div>
+      <button class="ghost" style="width:100%;margin-top:8px">إرسال العرض</button></div>`;
+  if (state === "jobs") return `<div class="card">
+      <div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">${esc(STATES["work_in_progress"])}</span></div><span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
+      <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency}</div>
+      <div style="margin:6px 0">${DEMO_JOB.problem}</div>
+      <div class="divider"></div><div class="muted">كود الوصول اللي العميل هيقوله</div><div class="otp">${DEMO_JOB.otp}</div>
+      <div class="divider"></div><h3>صور قبل وبعد</h3>
+      <div class="row"><button class="ghost" style="flex:1">صورة قبل</button><button class="ghost" style="flex:1">صورة بعد</button></div>
+      <div class="divider"></div><button class="primary" style="width:100%">إنهاء العمل</button>
+      <div class="muted" style="font-size:12px;margin-top:6px">صافي مستحقك من الطلب ده ${egp(DEMO_JOB.net)} بعد عمولة المنصة ${egp(DEMO_JOB.commission)}.</div></div>`;
+  if (state === "verify") return `<div class="card" style="border:1px solid var(--mint)">
+      <div class="between"><b>توثيق الحساب</b><span class="pill">قيد التوثيق</span></div>
+      <div class="muted" style="margin-top:6px">التوثيق هو اللي بيفتح تقديم العروض. صورتين شغل حقيقيين والإدارة بتراجعهم.</div>
+      <div class="divider"></div><h3>الخطوة ١ — ارفع صورتين شغل (٢/٢)</h3>
+      <div class="row"><div class="ghost" style="flex:1;text-align:center;padding:22px 0">صورة ١ ✓</div><div class="ghost" style="flex:1;text-align:center;padding:22px 0">صورة ٢ ✓</div></div>
+      <button class="primary" style="width:100%;margin-top:10px">ابعت التوثيق للمراجعة</button></div>`;
+  if (state === "wallet") return `<div class="card">
+      <div class="between"><b>مستحقاتي</b><span class="muted">حساب تجريبي</span></div>
+      <div class="kv"><span>صافي مستحق من الشغل</span><b class="money">${egp(DEMO_JOB.net)}</b></div>
+      <div class="kv"><span>عمولات كاش مستحقة</span><b>${egp(120)}</b></div>
+      <div class="divider"></div><h3>محفظتك (عشان العميل يحوّل عليها)</h3>
+      <input dir="ltr" placeholder="01xxxxxxxxx" /><button class="small" style="margin-top:6px">حفظ</button>
+      <div class="divider"></div><button class="primary" style="width:100%">حوّلت ${egp(120)}</button>
+      <div class="muted" style="font-size:12px;margin-top:6px">الإدارة بتراجع التحويل وتفتح العروض تاني.</div></div>`;
+  if (state === "invite") return `<div class="card">
+      <div class="between"><b>كود الدعوة</b><span class="muted">لكل صنايعي تجيبه</span></div>
+      <div style="font-size:24px;font-weight:800;letter-spacing:4px;text-align:center;margin:12px 0" dir="ltr">SNY4K7</div>
+      <div class="muted">الفني اللي يسجل بالكود ده بياخد أولوية في الطلبات، وإنت بتاخد مكافأة على أول شغل يكمله.</div>
+      <div class="row" style="margin-top:10px"><button class="primary" style="flex:1">شارك الكود على واتساب</button><button class="ghost">انسخ الكود</button></div></div>`;
+  if (state === "notif") return `<div class="card" style="border:1px solid var(--warn)">
+      <h3 style="margin-top:0">فعّل الإشعارات عشان يوصلك شغل</h3>
+      <div class="muted">من غير الإشعارات مش هيوصلك طلب، وعشان كده مش هتقدر تقدّم عرض.</div>
+      <button class="primary" style="width:100%;margin-top:10px">فعّل الإشعارات</button>
+      <div class="muted" style="font-size:12px;margin-top:8px">لو مش لاقيها: من إعدادات المتصفح، فعّل الإشعارات للتطبيق ده، وبعدها ارجع هنا.</div></div>`;
+  if (state === "profile") return `<div class="card">
+      <div class="between"><b>ملف الصنايعي</b><span class="pill">موثق</span></div>
+      <label>الاسم اللي يظهر للعميل</label><input value="${DEMO_JOB.pro}" />
+      <label>التخصص</label><select><option selected>سباكة</option><option>كهرباء</option><option>تكييف</option><option>تبريد وتكييف</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
+      <label>المحافظة</label><select><option selected>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
+      <label>المنطقة</label><select><option selected>مدينة نصر</option><option>المعادي</option><option>مصر الجديدة</option></select>
+      <label>رسوم المعاينة الافتراضية</label><input type="number" value="${DEMO_JOB.fee}" />
+      <button class="primary" style="width:100%;margin-top:10px">حفظ</button></div>`;
   return "";
 }
 function renderDemo(state) {
   const key = DEMO_TITLES[state] ? state : "request";
-  ["authScreen", "customerScreen", "proScreen", "staffScreen", "resetScreen", "refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
-  ["pushCard", "pushMini", "logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
-  const isPro = (key === "tech" || key === "offer");
+  const isPro = DEMO_PRO_STATES.indexOf(key) > -1;
+  ["authScreen","customerScreen","proScreen","staffScreen","resetScreen","refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["pushCard","pushMini","logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   $("whoami").textContent = isPro ? "صنايعي تجريبي · عرض توضيحي" : "عميل تجريبي · عرض توضيحي";
   let host = $("demoScreen");
-  if (!host) {
-    host = document.createElement("section");
-    host.id = "demoScreen";
-    document.querySelector("main").appendChild(host);
-  }
+  if (!host) { host = document.createElement("section"); host.id = "demoScreen"; document.querySelector("main").appendChild(host); }
   host.classList.remove("hidden");
-  host.innerHTML = demoBanner() +
-    `<div style="max-width:520px;margin:0 auto;padding:10px 12px 40px">` +
-      demoHead(isPro ? "صنايعي تجريبي" : "عميل تجريبي") +
-      demoBody(key) +
-    `</div>`;
-  // nothing on a demo screen may act: every control is inert, and no handler is wired
+  host.innerHTML = demoBanner() + `<div style="max-width:520px;margin:0 auto;padding:10px 12px 40px">` + demoHead(isPro) + demoBody(key) + `</div>`;
   host.addEventListener("click", (e) => { if (e.target.closest("button, a")) e.preventDefault(); }, true);
   host.addEventListener("submit", (e) => e.preventDefault(), true);
   document.title = "صنايعي — عرض توضيحي";
-  logVisitDemo();
 }
-function logVisitDemo() { /* deliberately silent: the demo view writes nothing anywhere */ }
-
 async function boot() {
   const demo = demoMode();
   if (demo) { renderDemo(demo); return; }   // عرض توضيحي: مفيش أي قراءة أو كتابة على قاعدة البيانات
@@ -2861,7 +2902,7 @@ async function onProAction(e) {
       const b = t.dataset.quote;
       const labor = Number(($("lab-" + b) || {}).value || 0), mat = Number(($("mat-" + b) || {}).value || 0);
       if (!labor && !mat) { toast("ادخل المصنعية أو الخامات", true); return; }
-      const res = await rpc("rpc_submit_quote", { p_booking_id: b, p_labor: labor, p_materials: mat, p_commission_rate: 0.15 });
+      const res = await rpc("rpc_submit_quote", { p_booking_id: b, p_labor: labor, p_materials: mat });
       toast("تم إرسال العرض — الإجمالي " + egp(res.grand_total_egp) + " وصافي مستحقك " + egp(res.provider_net_egp));
     } else if (t.dataset.start) {
       await rpc("rpc_start_work", { p_booking_id: t.dataset.start }); toast("بدأ الشغل ✓");
