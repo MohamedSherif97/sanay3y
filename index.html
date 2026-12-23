@@ -159,6 +159,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <div id="phoneLoginPane" class="hidden" style="margin-top:8px">
           <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب رقمك اللي طلبت بيه، لو الحساب محفوظ على الجهاز ده هيدخل على طول.</div>
           <input id="phoneLoginInput" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
+          <input id="phoneLoginPass" dir="ltr" type="password" placeholder="كلمة السر (لو الإدارة باعتتلك واحدة)" autocomplete="current-password" style="margin-top:6px" />
           <button class="primary" id="phoneLoginGo" style="width:100%;margin-top:8px">دخول</button>
           <div class="muted" id="phoneLoginNote" style="font-size:12px;margin-top:6px"></div>
         </div>
@@ -432,7 +433,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.69 · \u200F23 ديسمبر 2026";
+const APP_VERSION = "v0.9.70 · \u200F23 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -519,6 +520,8 @@ const ERR_AR = {
   PRO_PROFILE_MISSING: "مفيش ملف صنايعي على الحساب ده — كلّم الإدارة.",
   PROFESSIONAL_ONLY: "الحساب ده مش حساب صنايعي.",
   STAFF_ONLY: "الخطوة دي للإدارة بس.",
+  STAFF_ACCOUNT_PROTECTED: "حساب إداري — مينفعش يتعمل له باسورد من هنا.",
+  ACCOUNT_ALREADY_REGISTERED: "الرقم ده متسجل عندنا بالفعل — سجّل دخول من شاشة الدخول بدل ما تعمل حساب جديد، ولو مش فاكر كلمة السر كلّم الإدارة.",
   PROFESSIONAL_NOT_VERIFIED: "حسابك لسه قيد التوثيق — العروض بتفتح بعد التوثيق.",
   NOTE_REQUIRED: "اكتب سبب الرفض الأول (5 حروف على الأقل).",
   PRO_PROFILE_NOT_FOUND: "الصنايعي ده مش موجود."
@@ -853,16 +856,23 @@ if ($("phoneLoginGo")) $("phoneLoginGo").onclick = async () => {
   const phone = $("phoneLoginInput").value.trim();
   const note = $("phoneLoginNote");
   if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (01 و11 رقم).", true); return; }
-  const pass = localStorage.getItem(custKey(phone));
+  /* الباسورد اللي بيكتبه المستخدم بنفسه (واحد الإدارة باعتهوله) بياخد الأولوية على
+     اللي محفوظ على الجهاز — من غيره مفيش طريقة يدخل من موبايل تاني أو بعد مسح المتصفح. */
+  const typed = ($("phoneLoginPass") && $("phoneLoginPass").value || "").trim();
+  const pass = typed || localStorage.getItem(custKey(phone));
   if (!pass) {
-    note.innerHTML = `الحساب مش محفوظ على الجهاز ده. <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a> وإحنا نرجّعهولك.`;
+    note.innerHTML = `الحساب مش محفوظ على الجهاز ده. لو الإدارة باعتتلك كلمة سر اكتبها فوق، أو <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a>.`;
     return;
   }
   const { data, error } = await db.auth.signInWithPassword({ email: custEmail(phone), password: pass });
   if (error || !data.session) {
-    note.innerHTML = `معرفناش ندخّل الرقم ده. <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a> وإحنا نرجّعهولك.`;
+    note.innerHTML = typed
+      ? `كلمة السر غلط — راجعها مع الإدارة، أو <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a>.`
+      : `معرفناش ندخّل الرقم ده. لو الإدارة باعتتلك كلمة سر اكتبها فوق، أو <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a>.`;
     return;
   }
+  /* دخل بكلمة سر كتبها بنفسه: نحفظها على الجهاز ده عشان الدخول الجاي يبقى تلقائي */
+  try { if (typed) localStorage.setItem(custKey(phone), typed); } catch (e) {}
   rememberPhoneLogin(phone);
   await boot();
 };
@@ -2179,6 +2189,7 @@ async function loadStaff() {
         <input id="vnote-${pp.user_id}" placeholder="ملاحظة (مطلوبة عند الرفض)" />
         <div class="row" style="margin-top:8px">
           <button class="small" data-detail="${pp.user_id}">الأوراق والبيانات</button>
+          <button class="small" data-resetpw="${pp.user_id}">كلمة سر جديدة</button>
         </div>
         <div class="row" style="margin-top:8px">
           <button class="ghost" style="flex:1" data-verify="${pp.user_id}">توثيق الصنايعي</button>
@@ -2330,6 +2341,26 @@ async function loadStaff() {
     $("staffBookings").onclick = (e) => { if (e.target.closest("button[data-sendmsg]")) onSendMessage(e); else onStaffAction(e); };
   } catch (e) { $("staffDbStatus").textContent = "خطأ"; toast(e.message, true); }
 }
+/* كلمة السر الجديدة بتتعرض مرة واحدة في طبقة مؤقتة — مش بتتحفظ ولا بتتكتب في اللوج */
+function showNewPassword(res) {
+  const wrap = document.createElement("div");
+  wrap.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px";
+  wrap.innerHTML = `<div class="card" style="max-width:340px;width:100%">
+    <div style="font-weight:800;margin-bottom:6px">كلمة السر الجديدة — ${esc(res.display_name || "")}</div>
+    <div class="muted" style="font-size:12px;margin-bottom:8px">هتظهر مرة واحدة بس ومش متخزنة في أي مكان. ابعتها للصنايعي دلوقتي، وهو يكتبها في خانة كلمة السر في شاشة الدخول.</div>
+    <div dir="ltr" style="font-size:20px;font-weight:800;text-align:center;letter-spacing:1px;background:var(--bg);border:1px solid var(--line);padding:10px;border-radius:10px">${esc(res.password)}</div>
+    <div class="row" style="margin-top:10px;gap:6px">
+      <button class="small" id="copyNewPw">انسخ</button>
+      <button class="ghost" style="flex:1" id="closeNewPw">قفل</button>
+    </div>
+  </div>`;
+  document.body.appendChild(wrap);
+  wrap.querySelector("#copyNewPw").onclick = async () => {
+    try { await navigator.clipboard.writeText(res.password); toast("اتنسخت ✓"); }
+    catch (e) { toast("انسخها بإيدك من فوق", true); }
+  };
+  wrap.querySelector("#closeNewPw").onclick = () => wrap.remove();
+}
 async function onStaffAction(e) {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.okphone) {
@@ -2376,6 +2407,14 @@ async function onStaffAction(e) {
         ? "المرجع اتأكد ✓ — " + res.reference_name + " اتوثق"
         : "المرجع اتأكد ✓ — لسه ناقص صور الشغل");
       await loadStaff();
+    } catch (err) { toast(humanErr(err.message), true); }
+    return;
+  }
+  if (t.dataset.resetpw) {
+    if (!confirm("هيتعمل للصنايعي ده باسورد جديد، وهتشوفه مرة واحدة بس — مش هيتخزن في أي مكان. تأكد إنك بتكلمه دلوقتي قبل ما تكمل.")) return;
+    try {
+      const res = await rpc("rpc_staff_reset_password", { p_user_id: t.dataset.resetpw });
+      showNewPassword(res);
     } catch (err) { toast(humanErr(err.message), true); }
     return;
   }
