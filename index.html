@@ -432,7 +432,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.65 · \u200F23 ديسمبر 2026";
+const APP_VERSION = "v0.9.66 · \u200F23 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -546,6 +546,14 @@ function toast(msg, isErr) {
 }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
 function arNum(n){ return String(n); }
+/* live commission figures: filled from the server payloads below, demo/known values as fallback */
+let COMM_RATE = 0.1, COMM_CAP = 100;
+function setCommission(rate, cap) {
+  const r = Number(rate || 0), c = Number(cap || 0);
+  if (r > 0 && r <= 1) COMM_RATE = r;
+  if (c > 0) COMM_CAP = c;
+}
+function commPct() { return Math.round(COMM_RATE * 100); }
 function toLatinDigits(v){ return String(v == null ? "" : v).replace(/[0-9]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^0-9.]/g, ""); }
 /* ================= visit log ================= */
 function visitorId() {
@@ -1131,7 +1139,7 @@ function demoQuote() {
     <div class="kv"><span>خامات</span><b>${egp(DEMO_JOB.materials)}</b></div>
     <div class="kv"><span>خصم رسوم المعاينة</span><b>- ${egp(DEMO_JOB.fee)}</b></div>
     <div class="kv"><span>الإجمالي</span><b class="money">${egp(DEMO_JOB.total)}</b></div>
-    <div class="muted">منها عمولة المنصة ${egp(DEMO_JOB.commission)} (10٪ بحد أقصى ${egp(100)}) — مستحق الصنايعي ${egp(DEMO_JOB.net)}</div>`;
+    <div class="muted">منها عمولة المنصة ${egp(DEMO_JOB.commission)} (${arNum(commPct())}٪ بحد أقصى ${egp(COMM_CAP)}) — مستحق الصنايعي ${egp(DEMO_JOB.net)}</div>`;
 }
 function demoBody(state) {
   if (state === "login") return `<div class="card"><h2>دخول التطبيق</h2>
@@ -1215,7 +1223,7 @@ function demoBody(state) {
         <input dir="ltr" style="width:100%" />
         <div class="row" style="margin-top:8px"><button class="small" style="flex:1">دفعت كاش</button>
           <button class="small" style="flex:1">حوّلت محفظة</button></div></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">الإجمالي المستحق ${egp(DEMO_JOB.total)} — منها ${egp(DEMO_JOB.commission)} عمولة المنصة (10٪ بحد أقصى ${egp(100)}).</div></div>`;
+      <div class="muted" style="font-size:12px;margin-top:8px">الإجمالي المستحق ${egp(DEMO_JOB.total)} — منها ${egp(DEMO_JOB.commission)} عمولة المنصة (${arNum(commPct())}٪ بحد أقصى ${egp(COMM_CAP)}).</div></div>`;
   if (state === "confirm") return `<div class="card">${demoReqHead("customer_confirmation_pending")}${demoQuote()}
       <div class="divider"></div><button class="primary" style="width:100%">أكد إن العمل خلص</button>
       <input placeholder="اكتب المشكلة باختصار قبل ما تفتح نزاع" style="margin-top:8px" />
@@ -1242,7 +1250,7 @@ function demoBody(state) {
       <div class="row">
         <div style="flex:1"><div class="muted" style="font-size:12px">المصنعية</div><input type="number" style="width:100%" value="${DEMO_JOB.labor}" /></div>
         <div style="flex:1"><div class="muted" style="font-size:12px">الخامات</div><input type="number" style="width:100%" value="${DEMO_JOB.materials}" /></div></div>
-      <div class="muted" style="margin-top:6px">خصم رسوم المعاينة ${egp(DEMO_JOB.fee)} بيتحسب لوحده — الإجمالي ${egp(DEMO_JOB.total)}، منها عمولة المنصة ${egp(DEMO_JOB.commission)} (10٪ بحد أقصى ${egp(100)})، وصافي مستحقك ${egp(DEMO_JOB.net)}.</div>
+      <div class="muted" style="margin-top:6px">خصم رسوم المعاينة ${egp(DEMO_JOB.fee)} بيتحسب لوحده — الإجمالي ${egp(DEMO_JOB.total)}، منها عمولة المنصة ${egp(DEMO_JOB.commission)} (${arNum(commPct())}٪ بحد أقصى ${egp(COMM_CAP)})، وصافي مستحقك ${egp(DEMO_JOB.net)}.</div>
       <button class="ghost" style="width:100%;margin-top:8px">إرسال العرض</button></div>`;
   if (state === "jobs") return `<div class="card">
       <div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">${esc(STATES["work_in_progress"])}</span></div><span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
@@ -2168,6 +2176,7 @@ async function loadStaff() {
       const pct = Math.round(Number((setting && setting.data && setting.data.value) || 0) * 100);
       const capRow = await db.from("platform_settings").select("value").eq("key", "commission_cap_egp").maybeSingle();
       const capNow = Number((capRow && capRow.data && capRow.data.value) || 100);
+      setCommission(Number((setting && setting.data && setting.data.value) || 0), capNow);
       $("rateNow").textContent = arNum(pct) + "% · سقف " + egp(capNow);
       $("rateInput").value = pct;
       if ($("capInput")) $("capInput").value = capNow;
@@ -2630,7 +2639,7 @@ async function loadProDues() {
       <div class="kv"><span>مستحقاتك عند المنصة</span><b class="money">${egp(d.payable_egp || 0)}</b></div>
       <div class="kv"><span>عليك للمنصة (عمولات كاش)</span><b style="color:${owed > 0 ? "var(--warn)" : "inherit"}">${egp(owed)}</b></div>
       <div class="kv"><span>حد العمولات المسموح</span><b>${egp(limit)}</b></div>
-      <div class="kv"><span>نسبة العمولة الحالية</span><b>${arNum(Math.round(Number(d.commission_rate || 0) * 100))}% · بحد أقصى ${egp(d.commission_cap_egp || 100)} للشغلانة</b></div>
+      ${setCommission(d.commission_rate, d.commission_cap_egp) || ""}<div class="kv"><span>نسبة العمولة الحالية</span><b>${arNum(Math.round(Number(d.commission_rate || 0) * 100))}% · بحد أقصى ${egp(d.commission_cap_egp || 100)} للشغلانة</b></div>
       ${d.hold_active ? `<div class="card" style="border:1px solid var(--warn);margin-top:8px;padding:10px 12px"><b>الطلبات واقفة عليك</b><div class="muted" style="margin-top:4px">عليك ${egp(d.commission_owed_egp)} عمولة كاش. حوّل المبلغ على الأرقام تحت، ولما الإدارة تأكد التحويل الطلبات ترجعلك على طول.</div></div>` : ""}
       ${owed > 0 ? `
       <div class="divider"></div>
@@ -2844,7 +2853,7 @@ async function loadPro() {
           <div class="row"><input type="number" id="lab-${j.booking_id}" placeholder="مصنعية" style="width:110px" />
           <input type="number" id="mat-${j.booking_id}" placeholder="خامات" style="width:110px" />
           <button class="ghost" data-quote="${j.booking_id}">إرسال العرض</button></div>
-          <div class="muted">رسوم المعاينة (${egp(j.inspection_fee_egp)}) بتتخصم تلقائيًا من الإجمالي، والعمولة 10٪ بحد أقصى 100 ج.م.</div>`;
+          <div class="muted">رسوم المعاينة (${egp(j.inspection_fee_egp)}) بتتخصم تلقائيًا من الإجمالي، والعمولة ${arNum(commPct())}٪ بحد أقصى ${egp(COMM_CAP)}.</div>`;
       if (j.current_state === "work_scheduled") actions = `<button class="primary" style="margin-top:8px" data-start="${j.booking_id}">بدأت الشغل</button>`;
       if (j.current_state === "work_in_progress") actions = `
         <div class="divider"></div>
