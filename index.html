@@ -432,7 +432,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.66 · \u200F23 ديسمبر 2026";
+const APP_VERSION = "v0.9.67 · \u200F23 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -468,6 +468,22 @@ const db = (typeof supabase !== "undefined") ? supabase.createClient(SUPABASE_UR
   // ويلغي العيلة كلها — وساعتها الدخول بيضيع من الجهاز.
   ...(navigator.locks && supabase.navigatorLock ? { lock: supabase.navigatorLock } : {})
 } }) : null;
+/* بنسمع لخروج الجلسة وبنسجّل سببه بس. مش بنقرر حاجة هنا، ومفيش أي انتظار:
+   السبب بيتحدد من حاجة واحدة — هل الجهاز لسه فيه جلسة مخزنة وقت الخروج ولا لأ. */
+if (db) {
+  try {
+    db.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_OUT") return;
+      let why = "logout";
+      if (!window.__LOGOUT_ASKED) {
+        let had = false;
+        try { had = !!localStorage.getItem("sanay3y-auth"); } catch (e) {}
+        why = had ? "server" : "storage";
+      }
+      setTimeout(() => { try { logVisit("signed_out_" + why); } catch (e) {} }, 0);
+    });
+  } catch (e) { /* لو الإصدار مش بيدعمها، التطبيق بيكمل عادي */ }
+}
 let ME = null;
 let REFRESH = null;
 function startRefresh() {
@@ -822,6 +838,7 @@ $("signupBtn").onclick = async () => {
   }
 };
 $("logoutBtn").onclick = async () => {
+  window.__LOGOUT_ASKED = 1;   // خروج بإيد المستخدم: مش عطل جلسة
   stopRefresh();
   // «خروج» معناه خروج: من غير السطر ده الصفحة بترجع تحمّل وتلاقي الجهاز بيدخل لوحده تاني
   try { localStorage.removeItem("sanay3y-last-login"); } catch (e) {}
@@ -1343,6 +1360,18 @@ async function boot() {
     // شبكة بتقطّع: فرصة تانية قبل ما نطلب منه يسجّل دخول من جديد
     await new Promise(r => setTimeout(r, 1500));
     try { session = (await db.auth.getSession()).data.session; } catch (e) { session = null; }
+  }
+  // الجهاز لسه فيه جلسة مخزنة لكن التوكن منتهي: نجدد مرة قبل ما نعرض شاشة الدخول
+  if (!session) {
+    let stored = null;
+    try { stored = localStorage.getItem("sanay3y-auth"); } catch (e) {}
+    if (stored) {
+      try {
+        const r = await db.auth.refreshSession();
+        if (r && r.data && r.data.session) session = r.data.session;
+        else logVisit("session_lost_refresh");
+      } catch (e) { logVisit("session_lost_refresh_net"); }
+    }
   }
   // الجهاز ده دخل قبل كده برقم موبايل: نرجّعه لوحده بدل ما نشوف شاشة الدخول
   if (!session) session = await restoreRememberedLogin();
