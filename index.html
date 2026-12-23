@@ -427,7 +427,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.56 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.57 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1157,7 +1157,7 @@ function demoBody(state) {
       <label>وصف المشكلة</label>
       <textarea rows="3">${DEMO_JOB.problem}</textarea>
       <div class="muted" style="font-size:12px;margin-top:6px">العنوان ورقم الموبايل مخفيين عن الصنايعي لحد ما تحجز — وبعدها يتفتحوا للفني المسؤول فقط.</div>
-      <button class="primary" style="width:100%;margin-top:8px">إرسال الطلب للصنايعية</button></div>`;
+      <button class="primary" data-demo-next="submitted" style="width:100%;margin-top:8px">إرسال الطلب للصنايعية</button></div>`;
   if (state === "submitted") return `<div class="card" style="border:1px solid var(--mint)">
       <div class="between"><b style="font-size:15px">طلبك وصل ✓</b><span class="pill">${esc(STATES["matching"])}</span></div>
       <div class="muted" style="margin-top:6px">هيوصلك إشعار أول ما يجي عرض من فني في منطقتك. تقدر تقفل التطبيق وتفتحه وقت ما تحب.</div>
@@ -1285,9 +1285,19 @@ function renderDemo(state) {
   let host = $("demoScreen");
   if (!host) { host = document.createElement("section"); host.id = "demoScreen"; document.querySelector("main").appendChild(host); }
   host.classList.remove("hidden");
-  host.innerHTML = demoBanner() + `<div style="max-width:520px;margin:0 auto;padding:10px 12px 40px">` + demoHead(isPro) + demoBody(key) + `</div>`;
-  host.addEventListener("click", (e) => { if (e.target.closest("button, a")) e.preventDefault(); }, true);
-  host.addEventListener("submit", (e) => e.preventDefault(), true);
+  host.innerHTML = demoBanner() + `<div id="demoContent" style="max-width:520px;margin:0 auto;padding:10px 12px 40px">` + demoHead(isPro) + demoBody(key) + `</div>`;
+  // the only thing a tap does in the demo view: step to the next screen locally, so a
+  // recording can show the flow. Nothing is sent, written or notified.
+  host.onclick = (e) => {
+    const next = e.target.closest("[data-demo-next]");
+    if (next) {
+      const box = $("demoContent");
+      if (box) { box.style.transition = "opacity .25s"; box.style.opacity = "0.25";
+        setTimeout(() => { box.innerHTML = demoHead(isPro) + demoBody(next.dataset.demoNext); box.style.opacity = "1"; }, 250); }
+    }
+    if (e.target.closest("button, a")) e.preventDefault();
+  };
+  host.onsubmit = (e) => e.preventDefault();
   document.title = "صنايعي — عرض توضيحي";
 }
 async function boot() {
