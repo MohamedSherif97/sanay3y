@@ -432,7 +432,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.67 · \u200F23 ديسمبر 2026";
+const APP_VERSION = "v0.9.68 · \u200F23 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -531,6 +531,7 @@ const ERR_HINTS = [
   ["REQUEST_NOT_OPEN_FOR_OFFERS", "الطلب ده مش متاح للعروض خلاص."],
   ["CANNOT", "العملية دي مش متاحة في الحالة الحالية — كلّم الإدارة."],
   ["invalid login credentials", "البريد الإلكتروني أو كلمة المرور غلط — راجعهم وجرّب تاني."],
+  ["user is banned", "الحساب ده موقوف — كلّم الإدارة."],
   ["email not confirmed", "لازم تأكد بريدك من الرسالة اللي وصلتك الأول، وبعدها سجّل الدخول."],
   ["rate limit", "محاولات كتير في وقت قصير — استنى دقيقة وجرّب تاني."],
   ["too many requests", "محاولات كتير في وقت قصير — استنى دقيقة وجرّب تاني."],
@@ -1133,6 +1134,28 @@ const DEMO_TITLES = {
   wallet:"المحفظة والمستحقات", invite:"كود الدعوة", notif:"تفعيل الإشعارات", profile:"ملف الصنايعي"
 };
 const DEMO_PRO_STATES = ["tech","offer","jobs","verify","wallet","invite","notif","profile"];
+/* ترتيب المشاهدة: قصة العميل الأول وبعدها قصة الصنايعي، والزرار بينقلك بينهم في تاب واحد */
+const DEMO_ORDER = ["login","signup","request","submitted","requests","offers","address","quote","progress","payment","confirm","rating","tech","offer","jobs","verify","wallet","invite","notif","profile"];
+function demoNav(key) {
+  const i = DEMO_ORDER.indexOf(key), last = DEMO_ORDER.length - 1;
+  return `<div id="demoNav" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:var(--card);border-top:1px solid var(--line);padding:8px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 -1px 4px rgba(15,23,42,.08)">
+    <button class="ghost" data-demo-go="-1" style="flex:1;min-height:44px"${i <= 0 ? " disabled" : ""}>السابق</button>
+    <span class="muted" style="font-size:12px;white-space:nowrap">${arNum(i + 1)} من ${arNum(DEMO_ORDER.length)}</span>
+    <button class="primary" data-demo-go="1" style="flex:1;min-height:44px"${i >= last ? " disabled" : ""}>التالي</button>
+  </div>`;
+}
+function showDemoStep(next) {
+  const isPro2 = DEMO_PRO_STATES.indexOf(next) > -1;
+  if ($("whoami")) $("whoami").textContent = isPro2 ? "صنايعي تجريبي · عرض توضيحي" : "عميل تجريبي · عرض توضيحي";
+  const box = $("demoContent");
+  if (!box) return;
+  box.innerHTML = demoHead(isPro2) + demoBody(next);
+  const nav = $("demoNav");
+  if (nav) nav.outerHTML = demoNav(next);
+  try { history.replaceState(null, "", "?demo=" + next); } catch (e) {}
+  try { window.scrollTo(0, 0); } catch (e) {}
+  document.title = "صنايعي — عرض توضيحي";
+}
 function demoMode() {
   try { const v = new URLSearchParams(location.search).get("demo"); return v === null ? "" : (v || "request"); } catch (e) { return ""; }
 }
@@ -1321,7 +1344,7 @@ function renderDemo(state) {
   let host = $("demoScreen");
   if (!host) { host = document.createElement("section"); host.id = "demoScreen"; document.querySelector("main").appendChild(host); }
   host.classList.remove("hidden");
-  host.innerHTML = demoBanner() + `<div id="demoContent" style="max-width:520px;margin:0 auto;padding:10px 12px 40px">` + demoHead(isPro) + demoBody(key) + `</div>`;
+  host.innerHTML = demoBanner() + `<div id="demoContent" style="max-width:520px;margin:0 auto;padding:10px 12px 96px">` + demoHead(isPro) + demoBody(key) + `</div>` + demoNav(key);
   // the banner is fixed and its height grows when the text wraps on a narrow phone, so
   // measure it and push the page and the sticky header down by exactly that much.
   const syncDemoOffset = () => {
@@ -1336,11 +1359,17 @@ function renderDemo(state) {
   // the only thing a tap does in the demo view: step to the next screen locally, so a
   // recording can show the flow. Nothing is sent, written or notified.
   host.onclick = (e) => {
-    const next = e.target.closest("[data-demo-next]");
-    if (next) {
-      const box = $("demoContent");
-      if (box) { box.style.transition = "opacity .25s"; box.style.opacity = "0.25";
-        setTimeout(() => { box.innerHTML = demoHead(isPro) + demoBody(next.dataset.demoNext); box.style.opacity = "1"; }, 250); }
+    const go = e.target.closest("[data-demo-go]");
+    const nx = e.target.closest("[data-demo-next]");
+    if (go || nx) {
+      const cur = demoMode() || "request";
+      const i = DEMO_ORDER.indexOf(cur);
+      const target = go ? DEMO_ORDER[i + Number(go.dataset.demoGo)] : nx.dataset.demoNext;
+      if (target && DEMO_ORDER.indexOf(target) > -1) {
+        const box = $("demoContent");
+        if (box) { box.style.transition = "opacity .18s"; box.style.opacity = "0.3"; }
+        setTimeout(() => showDemoStep(target), 160);
+      }
     }
     if (e.target.closest("button, a")) e.preventDefault();
   };
