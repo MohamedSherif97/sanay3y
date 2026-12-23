@@ -427,7 +427,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.50 · ٢٢ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.51 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -457,7 +457,11 @@ const db = (typeof supabase !== "undefined") ? supabase.createClient(SUPABASE_UR
   autoRefreshToken: true,      // التوكن بيتجدد لوحده قبل ما ينتهي
   storage: window.localStorage,
   storageKey: "sanay3y-auth",
-  detectSessionInUrl: false
+  detectSessionInUrl: false,
+  // تجديد التوكن واحد في المرة على مستوى المتصفح كله. من غيره، لو التطبيق فاتح
+  // في تابين، الاتنين بيجددوا بنفس التوكن، والسيرفر بيعتبر التاني إعادة استخدام
+  // ويلغي العيلة كلها — وساعتها الدخول بيضيع من الجهاز.
+  ...(navigator.locks && supabase.navigatorLock ? { lock: supabase.navigatorLock } : {})
 } }) : null;
 let ME = null;
 let REFRESH = null;
@@ -697,6 +701,27 @@ $("loginBtn").onclick = async () => {
 };
 function custEmail(phone) { return phone.replace(/\D/g, "") + "@customers.sanay3y.app"; }
 function custKey(phone) { return "sanay3y-cust-" + phone.replace(/\D/g, ""); }
+/* الحساب اللي دخل على الجهاز ده آخر مرة — الرقم بس، مش الباسورد.
+   لما الجلسة تضيع، التطبيق بيرجّع صاحب الجهاز لوحده بدل ما يطلب منه يدخل تاني. */
+function rememberPhoneLogin(phone) {
+  try { localStorage.setItem("sanay3y-last-login", JSON.stringify({ kind: "phone", phone: phone.replace(/\D/g, "") })); } catch (e) {}
+}
+function rememberedPhone() {
+  try {
+    const v = JSON.parse(localStorage.getItem("sanay3y-last-login") || "null");
+    return (v && v.kind === "phone" && /^01[0-9]{9}$/.test(v.phone)) ? v.phone : "";
+  } catch (e) { return ""; }
+}
+async function restoreRememberedLogin() {
+  const phone = rememberedPhone();
+  if (!phone) return null;
+  const pass = localStorage.getItem(custKey(phone));
+  if (!pass) return null;
+  try {
+    const { data } = await db.auth.signInWithPassword({ email: custEmail(phone), password: pass });
+    return (data && data.session) ? data.session : null;
+  } catch (e) { return null; }
+}
 function randomPass() {
   const a = new Uint8Array(18);
   crypto.getRandomValues(a);
@@ -730,6 +755,7 @@ async function customerQuickSignup(name, phone, gov, district, role, refCode) {
     return;
   }
   localStorage.setItem(key, pass);
+  rememberPhoneLogin(phone);
   await rpc("rpc_register", { p_full_name: name, p_phone: phone, p_role: role || "customer",
     p_governorate: gov, p_district: district, p_invite_code: refCode || null });
   toast((role === "professional") ? "أهلاً بيك ✓ حسابك جاهز — خلّص خطواتك عشان تستقبل طلبات." : "أهلاً بيك ✓ حسابك جاهز، اطلبي الخدمة دلوقتي.");
@@ -800,6 +826,7 @@ if ($("phoneLoginGo")) $("phoneLoginGo").onclick = async () => {
     note.innerHTML = `معرفناش ندخّل الرقم ده. <a href="https://wa.me/201211464380" target="_blank" rel="noopener">كلّمنا على واتساب</a> وإحنا نرجّعهولك.`;
     return;
   }
+  rememberPhoneLogin(phone);
   await boot();
 };
 
@@ -1055,9 +1082,25 @@ async function boot() {
     await new Promise(r => setTimeout(r, 1500));
     try { session = (await db.auth.getSession()).data.session; } catch (e) { session = null; }
   }
+  // الجهاز ده دخل قبل كده برقم موبايل: نرجّعه لوحده بدل ما نشوف شاشة الدخول
+  if (!session) session = await restoreRememberedLogin();
   if (!session) { showAuth(); logVisit("auth"); return; }
   const { data: prof, error } = await db.from("profiles").select("id,full_name,role,phone,governorate,district,phone_verified_at").eq("id", session.user.id).maybeSingle();
-  if (error) { toast(error.message, true); return; }
+  if (error) {
+    // النت اللي قطع مش تسجيل خروج: بنحاول تاني قبل ما نعرض شاشة الدخول
+    boot.tries = (boot.tries || 0) + 1;
+    if (boot.tries <= 3) {
+      $("authScreen").classList.add("hidden");
+      toast("النت بيتقطع — بنحاول ندخلك تاني…", false);
+      setTimeout(() => boot(), 2500 * boot.tries);
+      return;
+    }
+    boot.tries = 0;
+    $("authScreen").classList.remove("hidden");
+    toast("مش قادرين نوصل للسيرفر — جرّب تاني.", true);
+    return;
+  }
+  boot.tries = 0;
   if (!prof) {
     // signed up but registration RPC not completed yet
     ME = { id: session.user.id, role: "customer", full_name: session.user.email };
