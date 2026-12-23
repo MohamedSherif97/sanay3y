@@ -266,7 +266,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <select id="reqUrgency"><option value="عادي">عادي (خلال 24 ساعة)</option><option value="عاجل">عاجل (نفس اليوم)</option><option value="طوارئ">طوارئ (خلال ساعتين)</option></select>
         <label>طريقة الدفع</label>
         <select id="reqPay"><option value="cash">نقدي عند الإتمام</option></select>
-        <label>العنوان التفصيلي (اختياري — بتكتبيه بعد ما تقبلي عرض)</label>
+        <label>العنوان التفصيلي (اختياري — بتكتبه بعد ما تقبل عرض)</label>
         <input id="reqAddr" placeholder="شارع، رقم العمارة، الدور، الشقة" />
         <label>يوم الزيارة (اختياري)</label>
         <input id="reqVisitDate" type="date" dir="ltr" />
@@ -432,7 +432,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.64 · \u200F23 ديسمبر 2026";
+const APP_VERSION = "v0.9.65 · \u200F23 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -736,9 +736,9 @@ function syncSignupMode() {
   const isCust = $("suRole").value === "customer";
   if ($("suAuthFields")) $("suAuthFields").classList.add("hidden");
   if ($("suRefWrap") && isCust) $("suRefWrap").classList.add("hidden");
-  if ($("signupBtn")) $("signupBtn").textContent = isCust ? "اطلبي الخدمة" : "سجّل كصنايعي";
+  if ($("signupBtn")) $("signupBtn").textContent = isCust ? "اطلب الخدمة" : "سجّل كصنايعي";
   if ($("signupNote")) $("signupNote").textContent = isCust
-    ? "مش محتاجة إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك."
+    ? "مش محتاج إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك."
     : "4 خانات بس — من غير إيميل ولا باسورد. رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.";
 }
 async function customerQuickSignup(name, phone, gov, district, role, refCode) {
@@ -763,7 +763,7 @@ async function customerQuickSignup(name, phone, gov, district, role, refCode) {
   rememberPhoneLogin(phone);
   await rpc("rpc_register", { p_full_name: name, p_phone: phone, p_role: role || "customer",
     p_governorate: gov, p_district: district, p_invite_code: refCode || null });
-  toast((role === "professional") ? "أهلاً بيك ✓ حسابك جاهز — خلّص خطواتك عشان تستقبل طلبات." : "أهلاً بيك ✓ حسابك جاهز، اطلبي الخدمة دلوقتي.");
+  toast((role === "professional") ? "أهلاً بيك ✓ حسابك جاهز — خلّص خطواتك عشان تستقبل طلبات." : "أهلاً بيك ✓ حسابك جاهز، اطلب الخدمة دلوقتي.");
   await boot();
 }
 if ($("suRole")) $("suRole").onchange = syncSignupMode;
@@ -948,7 +948,7 @@ async function refreshPushCard() {
   if (sub) { showPush(false); return; }
   showPush(true);
   st.textContent = ME.role === "customer"
-    ? "فعّلي الإشعارات عشان تعرفي أول ما يجي عرض على طلبك."
+    ? "فعّل الإشعارات عشان تعرف أول ما يجي عرض على طلبك."
     : "مش مفعّلة — فعّلها عشان تعرف بالطلب أو العرض أول ما يجي.";
   btn.textContent = "فعّل الإشعارات"; btn.dataset.mode = "on";
 }
@@ -1148,8 +1148,8 @@ function demoBody(state) {
       <label>رقم الموبايل</label><input dir="ltr" placeholder="01xxxxxxxxx" />
       <label>المحافظة</label><select><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
       <label>المنطقة</label><select><option>مدينة نصر</option><option>المعادي</option><option>مصر الجديدة</option></select>
-      <button class="primary" style="width:100%;margin-top:10px">اطلبي الخدمة</button>
-      <p class="muted" style="margin-top:8px">مش محتاجة إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.</p></div>`;
+      <button class="primary" style="width:100%;margin-top:10px">اطلب الخدمة</button>
+      <p class="muted" style="margin-top:8px">مش محتاج إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.</p></div>`;
   if (state === "request") return `<div class="card">
       <div class="between"><b>اطلب خدمة</b><span class="muted">خطوة 3 من 4</span></div>
       <label>الخدمة</label>
@@ -1158,7 +1158,7 @@ function demoBody(state) {
       <select><option>عادي (خلال 24 ساعة)</option><option selected>عاجل (نفس اليوم)</option><option>طوارئ (خلال ساعتين)</option></select>
       <label>طريقة الدفع</label>
       <select><option selected>نقدي عند الإتمام</option><option>محفظة إلكترونية</option></select>
-      <label>العنوان التفصيلي (اختياري — بتكتبيه بعد ما تقبلي عرض)</label>
+      <label>العنوان التفصيلي (اختياري — بتكتبه بعد ما تقبل عرض)</label>
       <input value="مدينة نصر — الحي العاشر" />
       <label>يوم الزيارة (اختياري)</label><input type="date" value="2026-12-23" />
       <label>الميعاد اللي يناسبك</label>
@@ -1184,12 +1184,12 @@ function demoBody(state) {
         <div class="between"><b>${DEMO_JOB.pro}</b><span class="muted">★ ${DEMO_JOB.rating}</span></div>
         <div class="kv"><span>رسوم المعاينة</span><b>${egp(DEMO_JOB.fee)}</b></div>
         <div class="muted">معاينة النهاردة، وخامات أصلية وضمان سنة على الشغل.</div>
-        <button class="ghost" style="width:100%;margin-top:8px">اقبلي العرض واحجزي</button></div></div>`;
+        <button class="ghost" style="width:100%;margin-top:8px">اقبل العرض واحجز</button></div></div>`;
   if (state === "address") return `<div class="card">${demoReqHead("inspection_scheduled")}
       <div class="divider"></div><h3>العنوان التفصيلي</h3>
       <div class="muted">المسجل: مدينة نصر — الحي العاشر</div>
       <input value="مدينة نصر — الحي العاشر" />
-      <button class="ghost" style="width:100%;margin-top:8px">احفظي العنوان للفني</button>
+      <button class="ghost" style="width:100%;margin-top:8px">احفظ العنوان للفني</button>
       <div class="muted" style="font-size:12px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>
       <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${DEMO_JOB.otp}</div>
       <div class="divider"></div><div class="muted">رسوم المعاينة مدفوعة ✓ (${egp(DEMO_JOB.fee)}) — مضمونة للصنايعي</div></div>`;
@@ -1765,7 +1765,7 @@ async function loadCustomer() {
             <div class="between"><b>${esc(pro.display_name || "صنايعي")}</b><span class="muted">${Number(pro.rating_avg) > 0 ? "★ " + esc(pro.rating_avg) : "جديد"}</span></div>
             <div class="kv"><span>رسوم المعاينة</span><b>${egp(o.inspection_fee_egp)}</b></div>
             ${o.notes ? `<div class="muted">${esc(o.notes)}</div>` : ""}
-            <button class="ghost" style="width:100%;margin-top:8px" data-accept="${o.id}">اقبلي العرض واحجزي</button>
+            <button class="ghost" style="width:100%;margin-top:8px" data-accept="${o.id}">اقبل العرض واحجز</button>
           </div>`;
         });
       }
@@ -1774,9 +1774,9 @@ async function loadCustomer() {
         if (["professional_selected", "inspection_scheduled", "inspection_confirmed"].includes(r.current_state)) {
           const hasAddr = !!(r.full_address && r.full_address.trim());
           html += `<div class="divider"></div><h3>العنوان التفصيلي</h3>
-            ${hasAddr ? `<div class="muted">المسجل: ${esc(r.full_address)}</div>` : `<div class="muted" style="color:var(--warn)">اكتبي العنوان عشان الفني يعرف يوصل.</div>`}
+            ${hasAddr ? `<div class="muted">المسجل: ${esc(r.full_address)}</div>` : `<div class="muted" style="color:var(--warn)">اكتب العنوان عشان الفني يعرف يوصل.</div>`}
             <input id="addr-${r.id}" placeholder="شارع، رقم العمارة، الدور، الشقة" value="${esc(r.full_address || "")}" />
-            <button class="ghost" style="width:100%;margin-top:8px" data-saveaddr="${r.id}">احفظي العنوان للفني</button>
+            <button class="ghost" style="width:100%;margin-top:8px" data-saveaddr="${r.id}">احفظ العنوان للفني</button>
             <div class="muted" style="font-size:12px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>`;
         }
         // inspection fee: its own captured payment, so the technician is paid for the trip
@@ -1874,14 +1874,14 @@ async function onCustomerAction(e) {
     } else if (t.dataset.saveaddr) {
       const el = $("addr-" + t.dataset.saveaddr);
       const addr = el ? el.value.trim() : "";
-      if (addr.length < 8) { toast("اكتبي العنوان بالتفصيل (8 حروف على الأقل).", true); return; }
+      if (addr.length < 8) { toast("اكتب العنوان بالتفصيل (8 حروف على الأقل).", true); return; }
       await rpc("rpc_set_request_address", { p_request_id: t.dataset.saveaddr, p_address: addr });
       toast("العنوان اتحفظ ✓ الفني هيشوفه بعد الحجز.");
     } else if (t.dataset.approve) {
       const res = await rpc("rpc_approve_quote", { p_quote_id: t.dataset.approve });
       toast("تم اعتماد العرض — المطلوب دفعه: " + egp(res.amount_due_egp));
     } else if (t.dataset.revision) {
-      const notes = prompt("اكتبي المطلوب تعديله في العرض:");
+      const notes = prompt("اكتب المطلوب تعديله في العرض:");
       if (!notes) return;
       await rpc("rpc_request_quote_revision", { p_quote_id: t.dataset.revision, p_notes: notes });
       toast("تم إرسال طلب التعديل للصنايعي");
