@@ -427,7 +427,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.51 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.52 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -808,7 +808,13 @@ $("signupBtn").onclick = async () => {
     toast(e.message, true);
   }
 };
-$("logoutBtn").onclick = async () => { stopRefresh(); await db.auth.signOut(); location.reload(); };
+$("logoutBtn").onclick = async () => {
+  stopRefresh();
+  // «خروج» معناه خروج: من غير السطر ده الصفحة بترجع تحمّل وتلاقي الجهاز بيدخل لوحده تاني
+  try { localStorage.removeItem("sanay3y-last-login"); } catch (e) {}
+  await db.auth.signOut();
+  location.reload();
+};
 if ($("phoneLoginBtn")) $("phoneLoginBtn").onclick = () => {
   $("phoneLoginPane").classList.toggle("hidden");
 };
