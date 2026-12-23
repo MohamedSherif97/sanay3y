@@ -432,7 +432,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.61 · ٢٣ ديسمبر ٢٠٢٦";
+const APP_VERSION = "v0.9.62 · ٢٣ ديسمبر ٢٠٢٦";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","١٥ مايو","طرة"],
@@ -1211,9 +1211,10 @@ function demoBody(state) {
   if (state === "payment") return `<div class="card">${demoReqHead("payment_pending")}${demoQuote()}
       <div class="divider"></div><h3>الدفع</h3>
       <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
-      <div class="row"><button class="small">دفعت كاش</button>
-        <input placeholder="رقم عملية التحويل" dir="ltr" style="width:150px" />
-        <button class="small">حوّلت محفظة</button></div>
+      <div style="margin-top:8px"><label>رقم عملية التحويل</label>
+        <input dir="ltr" style="width:100%" />
+        <div class="row" style="margin-top:8px"><button class="small" style="flex:1">دفعت كاش</button>
+          <button class="small" style="flex:1">حوّلت محفظة</button></div></div>
       <div class="muted" style="font-size:12px;margin-top:8px">الإجمالي المستحق ${egp(DEMO_JOB.total)} — منها ${egp(DEMO_JOB.commission)} عمولة المنصة (١٠٪ بحد أقصى ${egp(100)}).</div></div>`;
   if (state === "confirm") return `<div class="card">${demoReqHead("customer_confirmation_pending")}${demoQuote()}
       <div class="divider"></div><button class="primary" style="width:100%">أكد إن العمل خلص</button>
@@ -1263,7 +1264,7 @@ function demoBody(state) {
       <div class="kv"><span>صافي مستحق من الشغل</span><b class="money">${egp(DEMO_JOB.net)}</b></div>
       <div class="kv"><span>عمولات كاش مستحقة</span><b>${egp(120)}</b></div>
       <div class="divider"></div><h3>محفظتك (عشان العميل يحوّل عليها)</h3>
-      <input dir="ltr" placeholder="01xxxxxxxxx" style="width:100%" /><button class="primary" style="width:100%;margin-top:8px">حفظ</button>
+      <input dir="ltr" style="width:100%" /><button class="primary" style="width:100%;margin-top:8px">حفظ</button>
       <div class="divider"></div><button class="primary" style="width:100%">حوّلت ${egp(120)}</button>
       <div class="muted" style="font-size:12px;margin-top:6px">الإدارة بتراجع التحويل وتفتح العروض تاني.</div></div>`;
   if (state === "invite") return `<div class="card">
@@ -1815,10 +1816,13 @@ async function loadCustomer() {
         if (r.current_state === "payment_pending" && q) {
           html += `<div class="divider"></div><h3>الدفع</h3>
             <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
-            <div class="row">
-              <button class="small" data-pay="${bk.id}" data-method="cash">دفعت كاش</button>
-              <input id="wref-${bk.id}" placeholder="رقم عملية التحويل" dir="ltr" style="width:170px" />
-              <button class="small" data-pay="${bk.id}" data-method="ewallet">حوّلت محفظة</button>
+            <div style="margin-top:8px">
+              <label for="wref-${bk.id}" style="margin-bottom:4px">رقم عملية التحويل</label>
+              <input id="wref-${bk.id}" dir="ltr" style="width:100%" />
+              <div class="row" style="margin-top:8px">
+                <button class="small" style="flex:1" data-pay="${bk.id}" data-method="cash">دفعت كاش</button>
+                <button class="small" style="flex:1" data-pay="${bk.id}" data-method="ewallet">حوّلت محفظة</button>
+              </div>
             </div>`;
         }
         const execPays = myPays.filter(p => p.purpose === "execution");
