@@ -93,6 +93,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
   .otp{font-family:monospace;font-size:26px;letter-spacing:8px;font-weight:800;color:var(--deep);text-align:center;padding:8px;background:var(--soft);border-radius:10px}
   .muted{color:var(--muted);font-size:12px}
   .divider{height:1px;background:var(--line);margin:10px 0}
+  /* كلام الفلوس للعميل: مفيش عمولة ولا صافي صنايعي في شاشاته، والدفع للصنايعي مباشرة */
+  .payline{margin-top:8px;padding:9px 11px;border-radius:12px;background:var(--soft);border:1px solid var(--line);font-size:13px;font-weight:700;line-height:1.65}
+  .paybox{padding:12px;border-radius:14px;background:var(--soft);border:2px solid var(--mint);font-size:15px;font-weight:800;line-height:1.7}
+  .paybox small{display:block;font-size:13px;font-weight:700;line-height:1.7;margin-top:6px}
   #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--deep);color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:700;max-width:92vw;z-index:50;display:none}
   html.dark #toast{color:#04120c}
   #toast.err{background:#7F1D1D;color:#fff}
@@ -1160,10 +1164,14 @@ function showDemoStep(next) {
   const box = $("demoContent");
   if (!box) return;
   box.innerHTML = demoHead(isPro2) + demoBody(next);
+  /* الشريط بينزّل الشفافية لـ0.3 قبل ما يغيّر الشاشة — لازم ترجع 1 هنا،
+     وإلا كل الشاشات بعد أول «التالي» تفضل باهتة. */
+  box.style.opacity = "1";
   const nav = $("demoNav");
   if (nav) nav.outerHTML = demoNav(next);
   try { history.replaceState(null, "", "?demo=" + next); } catch (e) {}
   try { window.scrollTo(0, 0); } catch (e) {}
+  fitDemoNav();
   document.title = "صنايعي — عرض توضيحي";
 }
 function demoMode() {
@@ -1183,13 +1191,13 @@ function demoReqHead(state, extra) {
     <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
     <div style="margin-top:6px">${DEMO_JOB.problem}</div>${extra || ""}`;
 }
-function demoQuote() {
+function demoQuote(withPay) {
   return `<div class="divider"></div><h3>عرض السعر (نسخة 1)</h3>
     <div class="kv"><span>مصنعية</span><b>${egp(DEMO_JOB.labor)}</b></div>
     <div class="kv"><span>خامات</span><b>${egp(DEMO_JOB.materials)}</b></div>
     <div class="kv"><span>خصم رسوم المعاينة</span><b>- ${egp(DEMO_JOB.fee)}</b></div>
     <div class="kv"><span>الإجمالي</span><b class="money">${egp(DEMO_JOB.total)}</b></div>
-    <div class="muted">منها عمولة المنصة ${egp(DEMO_JOB.commission)} (${arNum(commPct())}٪ بحد أقصى ${egp(COMM_CAP)}) — مستحق الصنايعي ${egp(DEMO_JOB.net)}</div>`;
+    ${withPay === false ? "" : `<div class="payline">الإجمالي ده بتدفعه للصنايعي مباشرة — كاش بإيده أو تحويل على محفظته. التطبيق بس بيسجّل الدفعة، ومش بياخد ولا بيحتفظ بأي مبلغ.</div>`}`;
 }
 function demoBody(state) {
   if (state === "login") return `<div class="card"><h2>دخول التطبيق</h2>
@@ -1259,7 +1267,7 @@ function demoBody(state) {
   if (state === "quote") return `<div class="card">${demoReqHead("quotation_submitted")}${demoQuote()}
       <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1">اعتماد العرض</button>
       <button class="small danger">طلب تعديل</button></div>
-      <div class="muted" style="font-size:12px;margin-top:6px">اعتمادك للعرض هو اللي بيفتح خطوة الدفع — مفيش أي مبلغ بيتسحب من غير موافقتك.</div></div>`;
+      <div class="muted" style="font-size:12px;margin-top:6px">اعتمادك للعرض هو اللي بيفتح خطوة الدفع — وبعدها بتدفع للصنايعي بنفسك، والتطبيق بيسجّل الدفعة.</div></div>`;
   if (state === "progress") return `<div class="card">${demoReqHead("work_in_progress")}${demoQuote()}
       <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${DEMO_JOB.otp}</div>
       <div class="divider"></div><h3>الرسائل</h3>
@@ -1271,14 +1279,14 @@ function demoBody(state) {
         <div style="font-size:13px">تمام، أنا في البيت.</div></div>
       <div class="divider"></div><h3>مدفوعاتي</h3>
       <div class="kv"><span>رسوم معاينة · نقدي</span><b>${egp(DEMO_JOB.fee)}</b></div></div>`;
-  if (state === "payment") return `<div class="card">${demoReqHead("payment_pending")}${demoQuote()}
+  if (state === "payment") return `<div class="card">${demoReqHead("payment_pending")}${demoQuote(false)}
       <div class="divider"></div><h3>الدفع</h3>
-      <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
-      <div style="margin-top:8px"><label>رقم عملية التحويل</label>
+      <div class="paybox">إنت بتدفع للصنايعي مباشرة.<small>كاش بإيده، أو تحويل على محفظته هو. التطبيق مش بيستلم الفلوس ومش بيسحبها منك — هو بس بيسجّل إنك دفعت ${egp(DEMO_JOB.total)}.</small></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">لما تكون دفعت فعلاً، سجّلها هنا.</div>
+      <div style="margin-top:6px"><label>رقم عملية التحويل (لو حوّلت)</label>
         <input dir="ltr" style="width:100%" />
-        <div class="row" style="margin-top:8px"><button class="small" style="flex:1">دفعت كاش</button>
-          <button class="small" style="flex:1">حوّلت محفظة</button></div></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">الإجمالي المستحق ${egp(DEMO_JOB.total)} — منها ${egp(DEMO_JOB.commission)} عمولة المنصة (${arNum(commPct())}٪ بحد أقصى ${egp(COMM_CAP)}).</div></div>`;
+        <div class="row" style="margin-top:8px"><button class="small" style="flex:1">سجّل إني دفعت كاش</button>
+          <button class="small" style="flex:1">سجّل إني حوّلت محفظة</button></div></div></div>`;
   if (state === "confirm") return `<div class="card">${demoReqHead("customer_confirmation_pending")}${demoQuote()}
       <div class="divider"></div><button class="primary" style="width:100%">أكد إن العمل خلص</button>
       <input placeholder="اكتب المشكلة باختصار قبل ما تفتح نزاع" style="margin-top:8px" />
@@ -1350,6 +1358,23 @@ function demoBody(state) {
       <button class="primary" style="width:100%;margin-top:10px">حفظ</button></div>`;
   return "";
 }
+/* شريط التنقل ثابت في آخر الشاشة طول ما المحتوى بيسع فوقه. لو المحتوى أطول من
+   المساحة المتاحة (زي شاشة المحادثة وشاشة الدفع) بيتحول لعنصر عادي بعد المحتوى،
+   فمفيش أي سطر بيتغطى بالشريط. */
+function fitDemoNav() {
+  const nav = $("demoNav"), box = $("demoContent");
+  if (!nav || !box) return;
+  /* نقيس على الوضع الثابت الأول: آخر عنصر في المحتوى تحت حد الشريط يبقى في تغطية */
+  nav.style.position = "fixed";
+  box.style.paddingBottom = "96px";
+  const navTop = innerHeight - nav.offsetHeight;
+  let bottom = 0;
+  for (const el of box.children) {
+    const r = el.getBoundingClientRect();
+    if (r.height) bottom = Math.max(bottom, r.bottom);
+  }
+  if (bottom > navTop - 4) { nav.style.position = "static"; box.style.paddingBottom = "14px"; }
+}
 function renderDemo(state) {
   const key = DEMO_TITLES[state] ? state : "request";
   const isPro = DEMO_PRO_STATES.indexOf(key) > -1;
@@ -1370,7 +1395,9 @@ function renderDemo(state) {
     if (hd) hd.style.top = h + "px";
   };
   syncDemoOffset();
-  if (!window.__demoOffsetBound) { window.__demoOffsetBound = 1; addEventListener("resize", () => { const db = $("demoBanner"); if (db) { const h = db.offsetHeight; document.body.style.paddingTop = h + "px"; const hd = document.querySelector("header"); if (hd) hd.style.top = h + "px"; } }); }
+  fitDemoNav();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitDemoNav).catch(() => {});
+  if (!window.__demoOffsetBound) { window.__demoOffsetBound = 1; addEventListener("resize", () => { const db = $("demoBanner"); if (db) { const h = db.offsetHeight; document.body.style.paddingTop = h + "px"; const hd = document.querySelector("header"); if (hd) hd.style.top = h + "px"; } fitDemoNav(); }); }
   // the only thing a tap does in the demo view: step to the next screen locally, so a
   // recording can show the flow. Nothing is sent, written or notified.
   host.onclick = (e) => {
@@ -1887,7 +1914,7 @@ async function loadCustomer() {
             <div class="kv"><span>خامات</span><b>${egp(q.materials_egp)}</b></div>
             <div class="kv"><span>خصم رسوم المعاينة</span><b>- ${egp(q.inspection_deduction_egp)}</b></div>
             <div class="kv"><span>الإجمالي</span><b class="money">${egp(q.grand_total_egp)}</b></div>
-            <div class="muted">منها عمولة المنصة ${egp(q.commission_egp)} (${Math.round(Number(q.commission_rate) * 100)}%) — مستحق الصنايعي ${egp(Number(q.grand_total_egp) - Number(q.commission_egp))}</div>`;
+            <div class="payline">الإجمالي ده بتدفعه للصنايعي مباشرة — كاش بإيده أو تحويل على محفظته. التطبيق بس بيسجّل الدفعة، ومش بياخد ولا بيحتفظ بأي مبلغ.</div>`;
           if (r.current_state === "quotation_submitted" && q.status === "submitted") {
             html += `<div class="row" style="margin-top:8px">
               <button class="ghost" style="flex:1" data-approve="${q.id}">اعتماد العرض</button>
@@ -1896,13 +1923,14 @@ async function loadCustomer() {
         }
         if (r.current_state === "payment_pending" && q) {
           html += `<div class="divider"></div><h3>الدفع</h3>
-            <p class="muted">مفيش بوابة دفع أونلاين — بتتفق مع الصنايعي وتدفع كاش أو تحويل محفظة، والتطبيق بيسجل الدفعة.</p>
-            <div style="margin-top:8px">
-              <label for="wref-${bk.id}" style="margin-bottom:4px">رقم عملية التحويل</label>
+            <div class="paybox">إنت بتدفع للصنايعي مباشرة.<small>كاش بإيده، أو تحويل على محفظته هو. التطبيق مش بيستلم الفلوس ومش بيسحبها منك — هو بس بيسجّل إنك دفعت ${egp(q.grand_total_egp)}.</small></div>
+            <div class="muted" style="font-size:12px;margin-top:8px">لما تكون دفعت فعلاً، سجّلها هنا.</div>
+            <div style="margin-top:6px">
+              <label for="wref-${bk.id}" style="margin-bottom:4px">رقم عملية التحويل (لو حوّلت)</label>
               <input id="wref-${bk.id}" dir="ltr" style="width:100%" />
               <div class="row" style="margin-top:8px">
-                <button class="small" style="flex:1" data-pay="${bk.id}" data-method="cash">دفعت كاش</button>
-                <button class="small" style="flex:1" data-pay="${bk.id}" data-method="ewallet">حوّلت محفظة</button>
+                <button class="small" style="flex:1" data-pay="${bk.id}" data-method="cash">سجّل إني دفعت كاش</button>
+                <button class="small" style="flex:1" data-pay="${bk.id}" data-method="ewallet">سجّل إني حوّلت محفظة</button>
               </div>
             </div>`;
         }
@@ -1983,7 +2011,7 @@ async function onCustomerAction(e) {
         await rpc("rpc_set_payment_reference", { p_payment_id: res.payment_id, p_ref: ref });
         toast("تم تسجيل الدفعة ✓ ورقم العملية اتحفظ");
       } else {
-        toast("تم تسجيل الدفعة ✓ عمولة المنصة " + egp(res.commission_egp));
+        toast("تم تسجيل الدفعة ✓ — الفلوس اتدفعت للصنايعي مباشرة.");
       }
     } else if (t.dataset.cancel) {
       if (!CANCEL_ARMED.has(t.dataset.cancel)) {
