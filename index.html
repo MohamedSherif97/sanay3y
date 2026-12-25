@@ -11,7 +11,21 @@
 <link rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-<title>صنايعي — SANAY3Y</title>
+<title>صنايعي الإسكندرية — فنيين في منطقتك</title>
+<meta name="description" content="صنايعي الإسكندرية: سباكة، كهرباء، تكييف وثلاجات، أجهزة منزلية، نجارة وألوميتال في مناطق الإسكندرية. اطلب الخدمة، شوف عروض الفنيين، واختار بالسعر والتقييم. المعاينة ١٠٠ ج.م وبتتخصم من تمن الشغل." />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="صنايعي الإسكندرية" />
+<meta property="og:locale" content="ar_EG" />
+<meta property="og:title" content="صنايعي الإسكندرية — فنيين في منطقتك" />
+<meta property="og:description" content="سباكة، كهرباء، تكييف وثلاجات، نجارة وألوميتال في مناطق الإسكندرية. اطلب الخدمة، شوف عروض الفنيين، واختار بالسعر والتقييم." />
+<meta property="og:url" content="https://mohamedsherif97.github.io/sanay3y/" />
+<meta property="og:image" content="https://mohamedsherif97.github.io/sanay3y/icon-512.png" />
+<meta property="og:image:width" content="512" />
+<meta property="og:image:height" content="512" />
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="صنايعي الإسكندرية — فنيين في منطقتك" />
+<meta name="twitter:description" content="سباكة، كهرباء، تكييف وثلاجات، نجارة وألوميتال في مناطق الإسكندرية. اطلب الخدمة واختار بالسعر والتقييم." />
+<meta name="twitter:image" content="https://mohamedsherif97.github.io/sanay3y/icon-512.png" />
 <script>
 /* Service worker is registered relative to this page, so its scope is /sanay3y/ only.
    Never register a worker at the origin root: this origin also hosts another app. */
@@ -143,9 +157,71 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <button class="ghost" id="pushBtn" style="padding:5px 10px;font-size:12px;white-space:nowrap">فعّل الإشعارات</button>
     </div>
   </section>
-  <!-- ============ AUTH ============ -->
-  <section id="authScreen">
+  <!-- ============ INTRO (visitors) ============ -->
+  <section id="introScreen">
     <div class="card">
+      <h2 style="margin:0 0 6px">صنايعي الإسكندرية</h2>
+      <div class="muted" style="font-size:14px;line-height:1.8">فنيين في منطقتك، وتشوف السعر والتقييم قبل ما تختار. والطلب برقم موبايلك بس — من غير إيميل ولا باسورد.</div>
+      <button class="primary" id="introOrderBtn" style="font-size:17px;padding:15px;margin-top:12px">اطلب خدمة</button>
+      <button class="ghost" id="demoBtn" style="width:100%;margin-top:8px">شوف التطبيق في دقيقة</button>
+      <div class="muted" style="font-size:12px;text-align:center;margin-top:6px">عرض توضيحي ببيانات تجريبية — من غير تسجيل</div>
+      <div class="divider"></div>
+      <button class="ghost" id="introLoginBtn" style="width:100%;border-color:var(--line)">عندك حساب؟ دخول</button>
+      <div class="muted" style="font-size:12px;text-align:center;margin-top:8px">صنايعي وعايز تستقبل شغل؟ <a href="#" id="introProLink" style="color:var(--deep);font-weight:700">سجّل هنا</a></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">إزاي بيشتغل</h3>
+      <div style="font-size:13px;line-height:1.9">
+        ١. تقول المشكلة، وتختار التخصص والمنطقة.<br>
+        ٢. الفنيين القريبين منك يبعتوا عروضهم برسوم المعاينة.<br>
+        ٣. تختار عرض، الفني يبص ويبعت السعر النهائي، وبعد موافقتك يبدأ الشغل.<br>
+        ٤. تستلم، تأكد إن الشغل خلص، وتقيّم الفني.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">التخصصات</h3>
+      <div id="introCats" style="font-size:13px;line-height:2.2"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 8px">مناطق الإسكندرية</h3>
+      <div id="introZones" style="font-size:13px;line-height:2.2"></div>
+      <div class="divider"></div>
+      <div style="font-size:13px;line-height:1.9"><b>المعاينة ١٠٠ ج.م، وبتتخصم من تمن الشغل.</b><br><span class="muted">بيحددها الفني في عرضه، وبتترجعلك لو ألغيت قبل ما يوصل.</span></div>
+    </div>
+  </section>
+
+  <!-- ============ GUEST ORDER (no account needed) ============ -->
+  <section id="guestOrderScreen" class="hidden">
+    <div class="card">
+      <button class="ghost" id="guestBack" style="width:100%;margin-bottom:10px;border-color:var(--line)">رجوع</button>
+      <h2 style="margin:0 0 4px">اطلب خدمة</h2>
+      <div class="muted" style="font-size:13px">اختار الخدمة واكتب المشكلة، وفي الآخر رقم موبايلك بس — الحساب بيتعمل لوحده.</div>
+      <div class="divider"></div>
+      <label>الخدمة</label>
+      <select id="gCat"></select>
+      <label>وصف المشكلة</label>
+      <textarea id="gDesc" rows="3" placeholder="مثال: تسريب مياه أسفل حوض المطبخ ويحتاج معاينة"></textarea>
+      <label>الاستعجال</label>
+      <select id="gUrg"><option value="عادي">عادي (خلال 24 ساعة)</option><option value="عاجل">عاجل (نفس اليوم)</option><option value="طوارئ">طوارئ (خلال ساعتين)</option></select>
+      <label>المنطقة</label>
+      <select id="gDistrict"></select>
+      <div class="divider"></div>
+      <label>رقم موبايلك</label>
+      <input id="gPhone" dir="ltr" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" />
+      <label>اسمك (اختياري)</label>
+      <input id="gName" placeholder="الاسم اللي الفني يشوفه" />
+      <button class="primary" id="gSubmit" style="margin-top:10px">أرسل الطلب</button>
+      <p class="muted" style="font-size:12px;margin-top:8px">رقمك وعنوانك مش بيظهروا للصنايعي غير بعد ما تحجز معاه. وبعد الإرسال هتقدر تتابع الطلب وتشوف العروض من نفس الجهاز.</p>
+    </div>
+  </section>
+
+  <!-- ============ AUTH (returning users) ============ -->
+  <section id="authScreen" class="hidden">
+    <div class="card">
+      <button class="ghost" id="backToIntro" style="width:100%;margin-bottom:10px;border-color:var(--line)">رجوع</button>
       <h2>دخول التطبيق</h2>
       <div class="tabs" id="authTabs">
         <button data-tab="login" class="on">تسجيل الدخول</button>
@@ -440,7 +516,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.71 · \u200F25 ديسمبر 2026";
+const APP_VERSION = "v0.9.77 · \u200F25 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -741,6 +817,44 @@ async function signIn(email, pass) {
   if (error) throw new Error(error.message);
   await boot();
 }
+$("demoBtn").onclick = () => { location.href = location.pathname + "?demo=login"; };
+$("introOrderBtn").onclick = () => { showGuestOrder(); };
+$("introProLink").onclick = (e) => { e.preventDefault(); showAuth(); showAuthTab("signup"); $("suRole").value = "professional"; syncSignupMode(); };
+$("guestBack").onclick = () => { showIntro(); };
+$("gCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)}</option>`).join("");
+$("gDistrict").innerHTML = (ZONES["الإسكندرية"] || []).map(z => `<option>${esc(z)}</option>`).join("");
+$("gSubmit").onclick = async () => {
+  const phone = $("gPhone").value.trim();
+  const name = $("gName").value.trim() || "عميل صنايعي";
+  const desc = $("gDesc").value.trim();
+  const btn = $("gSubmit");
+  if (!/^01[0-9]{9}$/.test(phone)) { toast("اكتب رقم موبايل مصري صحيح (01 و11 رقم).", true); $("gPhone").focus(); return; }
+  if (desc.length < 10) { toast("اكتب المشكلة في سطرين عشان الفني يفهم.", true); $("gDesc").focus(); return; }
+  btn.disabled = true; btn.textContent = "بيبعت…";
+  try {
+    const cur = await db.auth.getSession();
+    if (!cur || !cur.data || !cur.data.session) {
+      await customerQuickSignup(name, phone, "الإسكندرية", $("gDistrict").value, "customer", "");
+      const after = await db.auth.getSession();
+      if (!after || !after.data || !after.data.session) { btn.disabled = false; btn.textContent = "أرسل الطلب"; return; }
+    }
+    await rpc("rpc_submit_request", {
+      p_category: $("gCat").value, p_governorate: "الإسكندرية", p_district: $("gDistrict").value,
+      p_full_address: "", p_urgency: $("gUrg").value, p_payment_method: "cash",
+      p_description: desc, p_visit_date: null, p_visit_slot: "في أقرب وقت"
+    });
+    toast("تم إرسال الطلب ✓ الصنايعية هيشوفوه بعنوان مخفي");
+    $("gDesc").value = ""; $("gPhone").value = ""; $("gName").value = "";
+    await boot();
+  } catch (e) {
+    toast(humanErr(e.message), true);
+    btn.disabled = false; btn.textContent = "أرسل الطلب";
+  }
+};
+$("introLoginBtn").onclick = () => { showAuth(); showAuthTab("login"); };
+$("backToIntro").onclick = () => { history.replaceState(null, "", location.pathname); showIntro(); };
+$("introCats").innerHTML = CATS.map(c => `<span class="pill grey" style="margin:0 0 6px 6px">${esc(c.n)}</span>`).join("");
+$("introZones").innerHTML = (ZONES["الإسكندرية"] || []).map(z => `<span class="pill" style="margin:0 0 6px 6px">${esc(z)}</span>`).join("");
 $("forgotBtn").onclick = () => {
   const pane = $("forgotPane");
   pane.classList.toggle("hidden");
@@ -1071,7 +1185,7 @@ function showFatal(msg) {
 const APP_URL = location.origin + location.pathname;
 
 function showResetScreen() {
-  ["authScreen", "customerScreen", "proScreen", "staffScreen", "refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["introScreen", "guestOrderScreen", "authScreen", "customerScreen", "proScreen", "staffScreen", "refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   ["pushCard", "pushMini", "logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   $("whoami").textContent = "باسورد جديد";
   $("resetScreen").classList.remove("hidden");
@@ -1166,7 +1280,7 @@ window.addEventListener("online", () => { if (window.__APP_READY) resumeSession(
    Nothing here touches the database, sends a notification, takes a payment or moves a job:
    every control is inert and the banner on top says the data is illustrative. */
 const DEMO_JOB = {
-  no: "12", cat: "سباكة", gov: "القاهرة", dist: "مدينة نصر",
+  no: "12", cat: "سباكة", gov: "الإسكندرية", dist: "سموحة",
   urgency: "عاجل (نفس اليوم)", pay: "نقدي عند الإتمام",
   problem: "تسريب مياه أسفل حوض المطبخ، والحنفية بتنقط باستمرار",
   fee: 100, labor: 600, materials: 350, total: 850, commission: 85, net: 765,
@@ -1187,7 +1301,9 @@ function demoNav(key) {
   return `<div id="demoNav" style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:var(--card);border-top:1px solid var(--line);padding:8px 10px;display:flex;gap:8px;align-items:center;box-shadow:0 -1px 4px rgba(15,23,42,.08)">
     <button class="ghost" data-demo-go="-1" style="flex:1;min-height:44px"${i <= 0 ? " disabled" : ""}>السابق</button>
     <span class="muted" style="font-size:12px;white-space:nowrap">${arNum(i + 1)} من ${arNum(DEMO_ORDER.length)}</span>
-    <button class="primary" data-demo-go="1" style="flex:1;min-height:44px"${i >= last ? " disabled" : ""}>التالي</button>
+    ${i >= last
+      ? '<button class="primary" data-demo-exit style="flex:1;min-height:44px">سجّل واطلب</button>'
+      : '<button class="primary" data-demo-go="1" style="flex:1;min-height:44px">التالي</button>'}
   </div>`;
 }
 function showDemoStep(next) {
@@ -1211,7 +1327,10 @@ function demoMode() {
 }
 function demoBanner() {
   // fixed, so it is in every frame of a recording no matter where the page is scrolled
-  return `<div id="demoBanner" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--warn);color:#fff;text-align:center;font-weight:800;font-size:12px;padding:7px 10px;box-shadow:0 1px 4px rgba(0,0,0,.25)">بيانات توضيحية — مش طلب حقيقي</div>`;
+  return `<div id="demoBanner" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--warn);color:#fff;font-weight:800;font-size:12px;padding:6px 10px;box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:space-between;gap:8px">
+    <span style="flex:1;text-align:center">بيانات توضيحية — مش طلب حقيقي</span>
+    <button data-demo-exit style="border:0;border-radius:9px;background:#fff;color:#92400E;font-family:inherit;font-weight:800;font-size:12px;padding:6px 10px;cursor:pointer;white-space:nowrap">سجّل واطلب</button>
+  </div>`;
 }
 function demoHead(isPro) {
   return `<div class="card" style="padding:10px 12px;border:1px dashed var(--warn)">
@@ -1244,8 +1363,8 @@ function demoBody(state) {
       <label>نوع الحساب</label><select><option>عميل — محتاج خدمة</option><option>صنايعي — بقدّم خدمة</option></select>
       <label>الاسم</label><input placeholder="الاسم بالكامل" />
       <label>رقم الموبايل</label><input dir="ltr" placeholder="01xxxxxxxxx" />
-      <label>المحافظة</label><select><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
-      <label>المنطقة</label><select><option>مدينة نصر</option><option>المعادي</option><option>مصر الجديدة</option></select>
+      <label>المحافظة</label><select><option>القاهرة</option><option selected>الإسكندرية</option><option>الشرقية</option></select>
+      <label>المنطقة</label><select><option selected>سموحة</option><option>سيدي جابر</option><option>العجمي</option></select>
       <button class="primary" style="width:100%;margin-top:10px">اطلب الخدمة</button>
       <p class="muted" style="margin-top:8px">مش محتاج إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.</p></div>`;
   if (state === "request") return `<div class="card">
@@ -1257,7 +1376,7 @@ function demoBody(state) {
       <label>طريقة الدفع</label>
       <select><option selected>نقدي عند الإتمام</option><option>محفظة إلكترونية</option></select>
       <label>العنوان التفصيلي (اختياري — بتكتبه بعد ما تقبل عرض)</label>
-      <input value="مدينة نصر — الحي العاشر" />
+      <input value="سموحة — شارع فوزي معاذ" />
       <label>يوم الزيارة (اختياري)</label><input type="date" value="2026-12-23" />
       <label>الميعاد اللي يناسبك</label>
       <select><option>9 - 11 ص</option><option selected>1 - 3 م</option><option>3 - 5 م</option><option>في أقرب وقت</option></select>
@@ -1290,8 +1409,8 @@ function demoBody(state) {
         <button class="ghost" style="width:100%;margin-top:8px">اقبل العرض واحجز</button></div></div>`;
   if (state === "address") return `<div class="card">${demoReqHead("inspection_scheduled")}
       <div class="divider"></div><h3>العنوان التفصيلي</h3>
-      <div class="muted">المسجل: مدينة نصر — الحي العاشر</div>
-      <input value="مدينة نصر — الحي العاشر" />
+      <div class="muted">المسجل: سموحة — شارع فوزي معاذ</div>
+      <input value="سموحة — شارع فوزي معاذ" />
       <button class="ghost" style="width:100%;margin-top:8px">احفظ العنوان للفني</button>
       <div class="muted" style="font-size:12px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>
       <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${DEMO_JOB.otp}</div>
@@ -1384,8 +1503,8 @@ function demoBody(state) {
       <div class="between"><b>ملف الصنايعي</b><span class="pill">موثق</span></div>
       <label>الاسم اللي يظهر للعميل</label><input value="${DEMO_JOB.pro}" />
       <label>التخصص</label><select><option selected>سباكة</option><option>كهرباء</option><option>تكييف وثلاجات</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
-      <label>المحافظة</label><select><option selected>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
-      <label>المنطقة</label><select><option selected>مدينة نصر</option><option>المعادي</option><option>مصر الجديدة</option></select>
+      <label>المحافظة</label><select><option selected>الإسكندرية</option><option>القاهرة</option><option>الشرقية</option></select>
+      <label>المنطقة</label><select><option selected>سموحة</option><option>سيدي جابر</option><option>العجمي</option></select>
       <label>رسوم المعاينة الافتراضية</label><input type="number" value="${DEMO_JOB.fee}" />
       <button class="primary" style="width:100%;margin-top:10px">حفظ</button></div>`;
   return "";
@@ -1410,7 +1529,7 @@ function fitDemoNav() {
 function renderDemo(state) {
   const key = DEMO_TITLES[state] ? state : "request";
   const isPro = DEMO_PRO_STATES.indexOf(key) > -1;
-  ["authScreen","customerScreen","proScreen","staffScreen","resetScreen","refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["introScreen","guestOrderScreen","authScreen","customerScreen","proScreen","staffScreen","resetScreen","refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   ["pushCard","pushMini","logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   $("whoami").textContent = isPro ? "صنايعي تجريبي · عرض توضيحي" : "عميل تجريبي · عرض توضيحي";
   let host = $("demoScreen");
@@ -1433,6 +1552,7 @@ function renderDemo(state) {
   // the only thing a tap does in the demo view: step to the next screen locally, so a
   // recording can show the flow. Nothing is sent, written or notified.
   host.onclick = (e) => {
+    if (e.target.closest("[data-demo-exit]")) { e.preventDefault(); location.href = location.pathname + "?signup=1"; return; }
     const go = e.target.closest("[data-demo-go]");
     const nx = e.target.closest("[data-demo-next]");
     if (go || nx) {
@@ -1478,7 +1598,11 @@ async function boot() {
   }
   // الجهاز ده دخل قبل كده برقم موبايل: نرجّعه لوحده بدل ما نشوف شاشة الدخول
   if (!session) session = await restoreRememberedLogin();
-  if (!session) { showAuth(); logVisit("auth"); return; }
+  if (!session) {
+    if (new URLSearchParams(location.search).get("signup") === "1") { showAuth(); showAuthTab("signup"); logVisit("signup"); }
+    else { showIntro(); logVisit("intro"); }
+    return;
+  }
   const { data: prof, error } = await db.from("profiles").select("id,full_name,role,phone,governorate,district,phone_verified_at").eq("id", session.user.id).maybeSingle();
   if (error) {
     // النت اللي قطع مش تسجيل خروج: بنحاول تاني قبل ما نعرض شاشة الدخول
@@ -1503,6 +1627,8 @@ async function boot() {
   ME = prof;
   window.__APP_READY = true;
   logVisit(prof.role);
+  $("introScreen").classList.add("hidden");
+  $("guestOrderScreen").classList.add("hidden");
   $("authScreen").classList.add("hidden");
   $("logoutBtn").classList.remove("hidden");
   $("whoami").textContent = prof.full_name + " · " + (prof.role === "professional" ? "صنايعي" : prof.role === "staff" ? "إدارة" : "عميل");
@@ -1530,7 +1656,7 @@ async function boot() {
 }
 /* ================= public reference confirmation ================= */
 async function showRefConfirm(token) {
-  ["authScreen", "customerScreen", "proScreen", "staffScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["introScreen", "authScreen", "customerScreen", "proScreen", "staffScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   $("refConfirmScreen").classList.remove("hidden");
   ["pushCard", "pushMini", "logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   $("whoami").textContent = "تأكيد مرجع";
@@ -1565,7 +1691,30 @@ async function showRefConfirm(token) {
   $("refNo").onclick = () => decide(false);
 }
 
+function showGuestOrder() {
+  ["introScreen","authScreen","customerScreen","proScreen","staffScreen","refConfirmScreen","resetScreen","demoScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["pushCard","pushMini","logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  $("guestOrderScreen").classList.remove("hidden");
+  $("whoami").textContent = "طلب خدمة";
+  window.scrollTo(0, 0);
+}
+function showIntro() {
+  ["guestOrderScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["authScreen","customerScreen","proScreen","staffScreen","refConfirmScreen","resetScreen","demoScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  ["pushCard","pushMini","logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  $("introScreen").classList.remove("hidden");
+  $("whoami").textContent = "فنيين في الإسكندرية";
+}
+function showAuthTab(tab) {
+  const b = $("authTabs") ? $("authTabs").querySelector('button[data-tab="' + tab + '"]') : null;
+  if (!b) return;
+  [...$("authTabs").children].forEach(x => x.classList.toggle("on", x === b));
+  $("loginPane").classList.toggle("hidden", tab !== "login");
+  $("signupPane").classList.toggle("hidden", tab !== "signup");
+}
 function showAuth() {
+  $("introScreen").classList.add("hidden");
+  $("guestOrderScreen").classList.add("hidden");
   $("authScreen").classList.remove("hidden");
   $("refConfirmScreen").classList.add("hidden");
   $("customerScreen").classList.add("hidden");
