@@ -359,6 +359,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <div class="between"><div class="muted">الدخول آخر 7 أيام</div><div class="muted" id="monDaysNote"></div></div>
       <div id="monBars" style="display:flex;gap:6px;align-items:flex-end;height:62px;margin-top:8px"></div>
       <div class="divider"></div>
+      <div class="between"><div class="muted">الزيارات جاية من فين</div><div class="muted" id="monSrcNote"></div></div>
+      <div id="monSources"></div>
+      <div class="divider"></div>
       <div class="between"><h3 style="margin:0">سجل الدخول</h3><span class="muted" id="monLogNote"></span></div>
       <div id="monLog"></div>
     </div>
@@ -437,7 +440,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.70 · \u200F23 ديسمبر 2026";
+const APP_VERSION = "v0.9.71 · \u200F25 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -604,12 +607,41 @@ function deviceLabel() {
     : /Safari\//i.test(ua) ? "Safari" : "غير معروف";
   return { device, os, browser };
 }
+/* مصدر الزيارة: من فين جاي. بنسجّل مضيف الصفحة اللي جاب الزيارة بس (من غير المسار
+   ولا الكويري)، ووسوم utm اللي في اللينك، ونوع الدخول. مفيش IP ولا بصمة جهاز ولا
+   سكربت تحليلات من طرف تالت — المصدر بس، مش الشخص. */
+function visitSource() {
+  const out = { referrer_host: null, utm_source: null, utm_medium: null, utm_campaign: null, utm_content: null, utm_term: null, entry: "direct" };
+  try {
+    let q = null;
+    try { q = new URLSearchParams(location.search || ""); } catch (e) { q = null; }
+    if (q) ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"].forEach(k => {
+      const v = String(q.get(k) || "").trim();
+      if (v) out[k] = v.slice(0, 60);
+    });
+    let refHost = "";
+    try { refHost = document.referrer ? new URL(document.referrer).hostname.toLowerCase().replace(/^www\./, "") : ""; } catch (e) { refHost = ""; }
+    const ownHost = String(location.hostname || "").toLowerCase().replace(/^www\./, "");
+    if (refHost && refHost !== ownHost) { out.referrer_host = refHost.slice(0, 60); out.entry = "external"; }
+    else if (refHost && refHost === ownHost) { out.entry = "internal"; }
+    else if (out.utm_source || out.utm_medium || out.utm_campaign || out.utm_content || out.utm_term) { out.entry = "external"; }
+    else if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) { out.entry = "app"; }
+  } catch (e) { /* ignore */ }
+  return out;
+}
+const VISIT_SRC = visitSource();
 /* fire-and-forget: monitoring must never slow down or break the app */
 function logVisit(screen) {
   try {
     const v = visitorId(); if (!v) return;
     const d = deviceLabel();
-    rpc("rpc_log_visit", { p_visitor: v, p_device: d.device, p_os: d.os, p_browser: d.browser, p_screen: screen || "app" }).catch(() => {});
+    rpc("rpc_log_visit", {
+      p_visitor: v, p_device: d.device, p_os: d.os, p_browser: d.browser, p_screen: screen || "app",
+      p_referrer: VISIT_SRC.referrer_host, p_utm_source: VISIT_SRC.utm_source,
+      p_utm_medium: VISIT_SRC.utm_medium, p_utm_campaign: VISIT_SRC.utm_campaign,
+      p_utm_content: VISIT_SRC.utm_content, p_utm_term: VISIT_SRC.utm_term,
+      p_entry: VISIT_SRC.entry
+    }).catch(() => {});
   } catch (e) { /* ignore */ }
 }
 
@@ -2047,6 +2079,18 @@ async function onCustomerAction(e) {
 
 /* ================= monitoring (staff) ================= */
 const MON_ROLE = { guest: "زائر", customer: "عميل", professional: "صنايعي", staff: "إدارة" };
+/* مصدر الزيارة بعربي بسيط: الوسم لو موجود، وبعده المضيف، وبعده نوع الدخول */
+const ENTRY_LABEL = { external: "لينك من بره", internal: "من جوه التطبيق", app: "التطبيق المثبّت", direct: "مباشر" };
+const SRC_LABEL = { external: "لينك من بره (من غير وسم)", internal: "من جوه التطبيق", app: "التطبيق المثبّت", direct: "مباشر / مفيش مصدر" };
+function srcLabel(r) {
+  const bits = [];
+  if (r.utm_source) bits.push(r.utm_source);
+  else if (r.referrer_host) bits.push(r.referrer_host);
+  if (r.utm_medium) bits.push(r.utm_medium);
+  if (r.utm_campaign) bits.push(r.utm_campaign);
+  if (bits.length) return esc(bits.join(" · "));
+  return SRC_LABEL[r.entry] || SRC_LABEL.direct;
+}
 function timeAgo(iso) {
   if (!iso) return "—";
   const d = new Date(iso), diff = Date.now() - d.getTime();
@@ -2116,6 +2160,17 @@ function renderMonitor(d) {
   }).join("");
   $("monDaysNote").textContent = "الإجمالي: " + arNum(tot.visitors || 0) + " زائر · " + arNum(tot.visits || 0) + " دخول";
 
+  const srcs = d.sources || [];
+  const box = $("monSources");
+  if (box) {
+    box.innerHTML = srcs.length ? srcs.map(x => `
+      <div class="kv" style="border-bottom:1px solid var(--line);padding:6px 0">
+        <span dir="auto" style="font-size:12px">${srcLabel(x.src)}</span>
+        <b style="font-size:12px;white-space:nowrap">${arNum(x.visitors)} زائر · ${arNum(x.visits)} دخول</b>
+      </div>`).join("") : `<div class="empty">مفيش مصادر متسجلة لسه — المصدر بيتسجل من أول زيارة جديدة.</div>`;
+  }
+  if ($("monSrcNote")) $("monSrcNote").textContent = srcs.length ? "آخر " + arNum(srcs.length) + " مصدر" : "";
+
   const rows = d.recent || [];
   $("monLogNote").textContent = rows.length ? "آخر " + arNum(rows.length) : "";
   $("monLog").innerHTML = rows.length ? rows.map(r => `
@@ -2123,6 +2178,7 @@ function renderMonitor(d) {
       <span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
         <span class="pill ${r.role === "staff" ? "" : "grey"}">${MON_ROLE[r.role] || esc(r.role)}</span>
         <span class="muted">${esc(r.device || "—")} · ${esc(r.os || "—")} · ${esc(r.browser || "—")}</span>
+        <span class="muted" dir="auto" style="font-size:10px">من: ${srcLabel(r)}</span>
       </span>
       <b style="font-size:12px;white-space:nowrap">${timeAgo(r.at)}</b>
     </div>`).join("") : `<div class="empty">مفيش دخول متسجل لسه.</div>`;
