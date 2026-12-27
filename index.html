@@ -1280,7 +1280,7 @@ window.addEventListener("online", () => { if (window.__APP_READY) resumeSession(
    Nothing here touches the database, sends a notification, takes a payment or moves a job:
    every control is inert and the banner on top says the data is illustrative. */
 const DEMO_JOB = {
-  no: "12", cat: "سباكة", gov: "الإسكندرية", dist: "سموحة",
+  no: "12", cat: "سباكة", gov: "الإسكندرية", dist: "منطقة تجريبية",
   urgency: "عاجل (نفس اليوم)", pay: "نقدي عند الإتمام",
   problem: "تسريب مياه أسفل حوض المطبخ، والحنفية بتنقط باستمرار",
   fee: 100, labor: 600, materials: 350, total: 850, commission: 85, net: 765,
@@ -1376,7 +1376,7 @@ function demoBody(state) {
       <label>طريقة الدفع</label>
       <select><option selected>نقدي عند الإتمام</option><option>محفظة إلكترونية</option></select>
       <label>العنوان التفصيلي (اختياري — بتكتبه بعد ما تقبل عرض)</label>
-      <input value="سموحة — شارع فوزي معاذ" />
+      <input value="شارع تجريبي — بيانات توضيحية" />
       <label>يوم الزيارة (اختياري)</label><input type="date" value="2026-12-23" />
       <label>الميعاد اللي يناسبك</label>
       <select><option>9 - 11 ص</option><option selected>1 - 3 م</option><option>3 - 5 م</option><option>في أقرب وقت</option></select>
@@ -1409,8 +1409,8 @@ function demoBody(state) {
         <button class="ghost" style="width:100%;margin-top:8px">اقبل العرض واحجز</button></div></div>`;
   if (state === "address") return `<div class="card">${demoReqHead("inspection_scheduled")}
       <div class="divider"></div><h3>العنوان التفصيلي</h3>
-      <div class="muted">المسجل: سموحة — شارع فوزي معاذ</div>
-      <input value="سموحة — شارع فوزي معاذ" />
+      <div class="muted">المسجل: شارع تجريبي — بيانات توضيحية</div>
+      <input value="شارع تجريبي — بيانات توضيحية" />
       <button class="ghost" style="width:100%;margin-top:8px">احفظ العنوان للفني</button>
       <div class="muted" style="font-size:12px;margin-top:4px">الفني بيشوف العنوان بعد الحجز بس.</div>
       <div class="divider"></div><div class="muted">كود الوصول — قوليه للصنايعي لما يوصل</div><div class="otp">${DEMO_JOB.otp}</div>
