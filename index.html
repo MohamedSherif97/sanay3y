@@ -130,6 +130,10 @@ window.addEventListener('beforeinstallprompt', function (e) {
   .tabs button{flex:1;padding:8px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-family:inherit;font-weight:800;font-size:13px;cursor:pointer}
   .tabs button.on{background:var(--deep);color:#fff}
   html.dark .tabs button.on{color:#04120c}
+  /* مفتاح تبديل طريقة الدخول (موبايل / إيميل) أخف من تبويب الدخول وحساب جديد */
+  .tabs.modes{background:transparent;border:0;padding:0;gap:6px;margin-top:8px}
+  .tabs.modes button{background:var(--card);border:1px solid var(--line);border-radius:999px;font-size:12px;font-weight:700;padding:6px 10px;color:var(--muted)}
+  .tabs.modes button.on{background:var(--soft);border-color:var(--mint);color:var(--deep)}
 </style>
 </head>
 <body>
@@ -167,7 +171,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <div class="muted" style="font-size:12px;text-align:center;margin-top:6px">عرض توضيحي ببيانات تجريبية — من غير تسجيل</div>
       <div class="divider"></div>
       <button class="ghost" id="introLoginBtn" style="width:100%;border-color:var(--line)">عندك حساب؟ دخول</button>
-      <div class="muted" style="font-size:12px;text-align:center;margin-top:8px">صنايعي وعايز تستقبل شغل؟ <a href="#" id="introProLink" style="color:var(--deep);font-weight:700">سجّل هنا</a></div>
+      <div class="muted" style="font-size:12px;text-align:center;margin-top:8px">صنايعي وعايز تستقبل شغل؟ <a href="?signup=1&amp;role=professional" id="introProLink" style="color:var(--deep);font-weight:700">سجّل هنا</a></div>
     </div>
 
     <div class="card">
@@ -229,28 +233,34 @@ window.addEventListener('beforeinstallprompt', function (e) {
       </div>
 
       <div id="loginPane">
-        <label>البريد الإلكتروني</label>
-        <input id="loginEmail" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email" />
-        <label>كلمة المرور</label>
-        <input id="loginPass" type="password" dir="ltr" autocomplete="current-password" />
-        <div style="height:10px"></div>
-        <button class="primary" id="loginBtn">دخول</button>
-        <button class="ghost" id="phoneLoginBtn" style="width:100%;margin-top:8px">دخول بالموبايل</button>
-        <div id="phoneLoginPane" class="hidden" style="margin-top:8px">
-          <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب رقمك اللي طلبت بيه، لو الحساب محفوظ على الجهاز ده هيدخل على طول.</div>
-          <input id="phoneLoginInput" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
-          <input id="phoneLoginPass" dir="ltr" type="password" placeholder="كلمة السر (لو الإدارة باعتتلك واحدة)" autocomplete="current-password" style="margin-top:6px" />
-          <button class="primary" id="phoneLoginGo" style="width:100%;margin-top:8px">دخول</button>
+        <div class="tabs modes" id="loginModeTabs">
+          <button type="button" data-mode="phone" class="on">دخول بالموبايل</button>
+          <button type="button" data-mode="email">دخول بالإيميل</button>
+        </div>
+
+        <div id="phoneLoginPane" style="margin-top:10px">
+          <div class="muted" style="font-size:12px;margin-bottom:2px">رقمك هو حسابك — مفيش إيميل ولا باسورد.</div>
+          <label>رقم الموبايل</label>
+          <input id="phoneLoginInput" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" autocomplete="tel" />
+          <label>كلمة السر (لو الإدارة باعتتلك واحدة)</label>
+          <input id="phoneLoginPass" dir="ltr" type="password" placeholder="اختيارية" autocomplete="current-password" />
+          <button class="primary" id="phoneLoginGo" style="margin-top:10px">دخول</button>
           <div class="muted" id="phoneLoginNote" style="font-size:12px;margin-top:6px"></div>
         </div>
-        <button class="ghost" id="forgotBtn" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button>
-        <div id="forgotPane" class="hidden" style="margin-top:8px">
-          <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب إيميلك وهنبعتلك لينك تعمل بيه باسورد جديد.</div>
-          <input id="forgotEmail" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email" />
-          <button class="primary" id="sendResetBtn" style="width:100%;margin-top:8px">ابعتلي لينك</button>
-          <div class="muted" id="forgotNote" style="font-size:12px;margin-top:6px"></div>
-        </div>
-        <div class="divider"></div>
+
+        <div id="emailLoginPane" class="hidden" style="margin-top:10px">
+          <label>البريد الإلكتروني</label>
+          <input id="loginEmail" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email" />
+          <label>كلمة المرور</label>
+          <input id="loginPass" type="password" dir="ltr" autocomplete="current-password" />
+          <button class="primary" id="loginBtn" style="margin-top:10px">دخول</button>
+          <button class="ghost" id="forgotBtn" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button>
+          <div id="forgotPane" class="hidden" style="margin-top:8px">
+            <div class="muted" style="font-size:12px;margin-bottom:6px">اكتب إيميلك وهنبعتلك لينك تعمل بيه باسورد جديد.</div>
+            <input id="forgotEmail" type="email" dir="ltr" placeholder="you@example.com" autocomplete="email" />
+            <button class="primary" id="sendResetBtn" style="margin-top:8px">ابعتلي لينك</button>
+            <div class="muted" id="forgotNote" style="font-size:12px;margin-top:6px"></div>
+          </div>
         </div>
       </div>
 
@@ -999,9 +1009,25 @@ $("logoutBtn").onclick = async () => {
   await db.auth.signOut();
   location.reload();
 };
-if ($("phoneLoginBtn")) $("phoneLoginBtn").onclick = () => {
-  $("phoneLoginPane").classList.toggle("hidden");
-};
+/* طريقتين دخول على نفس الشاشة: الموبايل (الافتراضي) أو الإيميل.
+   التبديل بيستبدل النموذج الظاهر — مش بيضيف نموذج تحته — فزرار دخول واحد بس ظاهر في أي لحظة. */
+function showLoginMode(mode) {
+  const email = mode === "email";
+  const tabs = $("loginModeTabs");
+  if (tabs) [...tabs.children].forEach(b => b.classList.toggle("on", b.dataset.mode === (email ? "email" : "phone")));
+  if ($("phoneLoginPane")) $("phoneLoginPane").classList.toggle("hidden", email);
+  if ($("emailLoginPane")) $("emailLoginPane").classList.toggle("hidden", !email);
+  if (!email) {
+    const pi = $("phoneLoginInput"), rp = rememberedPhone();
+    if (pi && !pi.value && rp) pi.value = rp;
+  }
+}
+if ($("loginModeTabs")) {
+  $("loginModeTabs").onclick = (e) => {
+    const b = e.target.closest("button[data-mode]");
+    if (b) showLoginMode(b.dataset.mode);
+  };
+}
 if ($("phoneLoginGo")) $("phoneLoginGo").onclick = async () => {
   const phone = $("phoneLoginInput").value.trim();
   const note = $("phoneLoginNote");
@@ -1599,7 +1625,13 @@ async function boot() {
   // الجهاز ده دخل قبل كده برقم موبايل: نرجّعه لوحده بدل ما نشوف شاشة الدخول
   if (!session) session = await restoreRememberedLogin();
   if (!session) {
-    if (new URLSearchParams(location.search).get("signup") === "1") { showAuth(); showAuthTab("signup"); logVisit("signup"); }
+    const qsSignup = new URLSearchParams(location.search);
+    if (qsSignup.get("signup") === "1") {
+      showAuth(); showAuthTab("signup");
+      // لينك «سجّل هنا» بتاع الفني بيفتح التسجيل على دور الصنايعي على طول — في نفس التاب أو في تاب جديد
+      if (qsSignup.get("role") === "professional" && $("suRole")) { $("suRole").value = "professional"; syncSignupMode(); }
+      logVisit("signup");
+    }
     else { showIntro(); logVisit("intro"); }
     return;
   }
@@ -1713,6 +1745,7 @@ function showAuthTab(tab) {
   $("signupPane").classList.toggle("hidden", tab !== "signup");
 }
 function showAuth() {
+  if ($("loginModeTabs")) showLoginMode("phone");
   $("introScreen").classList.add("hidden");
   $("guestOrderScreen").classList.add("hidden");
   $("authScreen").classList.remove("hidden");
