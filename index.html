@@ -11,20 +11,20 @@
 <link rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-<title>صنايعي الإسكندرية — فنيين في منطقتك</title>
-<meta name="description" content="صنايعي الإسكندرية: سباكة، كهرباء، تكييف وثلاجات، أجهزة منزلية، نجارة وألوميتال في مناطق الإسكندرية. اطلب الخدمة، شوف عروض الفنيين، واختار بالسعر والتقييم. المعاينة ١٠٠ ج.م وبتتخصم من تمن الشغل." />
+<title>صنايعي — فنيين في القاهرة والإسكندرية والشرقية</title>
+<meta name="description" content="صنايعي: سباكة، كهرباء، تكييف وثلاجات، أجهزة منزلية، نجارة وألوميتال في القاهرة والإسكندرية والشرقية. اطلب الخدمة، شوف عروض الفنيين، واختار بالسعر والتقييم. المعاينة ١٠٠ ج.م وبتتخصم من تمن الشغل." />
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content="صنايعي الإسكندرية" />
+<meta property="og:site_name" content="صنايعي" />
 <meta property="og:locale" content="ar_EG" />
-<meta property="og:title" content="صنايعي الإسكندرية — فنيين في منطقتك" />
-<meta property="og:description" content="سباكة، كهرباء، تكييف وثلاجات، نجارة وألوميتال في مناطق الإسكندرية. اطلب الخدمة، شوف عروض الفنيين، واختار بالسعر والتقييم." />
+<meta property="og:title" content="صنايعي — فنيين في القاهرة والإسكندرية والشرقية" />
+<meta property="og:description" content="سباكة، كهرباء، تكييف وثلاجات، نجارة وألوميتال في القاهرة والإسكندرية والشرقية. اطلب الخدمة، شوف عروض الفنيين، واختار بالسعر والتقييم." />
 <meta property="og:url" content="https://mohamedsherif97.github.io/sanay3y/" />
 <meta property="og:image" content="https://mohamedsherif97.github.io/sanay3y/icon-512.png" />
 <meta property="og:image:width" content="512" />
 <meta property="og:image:height" content="512" />
 <meta name="twitter:card" content="summary" />
-<meta name="twitter:title" content="صنايعي الإسكندرية — فنيين في منطقتك" />
-<meta name="twitter:description" content="سباكة، كهرباء، تكييف وثلاجات، نجارة وألوميتال في مناطق الإسكندرية. اطلب الخدمة واختار بالسعر والتقييم." />
+<meta name="twitter:title" content="صنايعي — فنيين في القاهرة والإسكندرية والشرقية" />
+<meta name="twitter:description" content="سباكة، كهرباء، تكييف وثلاجات، نجارة وألوميتال في القاهرة والإسكندرية والشرقية. اطلب الخدمة واختار بالسعر والتقييم." />
 <meta name="twitter:image" content="https://mohamedsherif97.github.io/sanay3y/icon-512.png" />
 <script>
 /* Service worker is registered relative to this page, so its scope is /sanay3y/ only.
@@ -164,8 +164,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
   <!-- ============ INTRO (visitors) ============ -->
   <section id="introScreen">
     <div class="card">
-      <h2 style="margin:0 0 6px">صنايعي الإسكندرية</h2>
-      <div class="muted" style="font-size:14px;line-height:1.8">فنيين في منطقتك، وتشوف السعر والتقييم قبل ما تختار. والطلب برقم موبايلك بس — من غير إيميل ولا باسورد.</div>
+      <h2 style="margin:0 0 6px">صنايعي — فنيين في منطقتك</h2>
+      <div class="muted" style="font-size:14px;line-height:1.8">فنيين في القاهرة والإسكندرية والشرقية، وتشوف السعر والتقييم قبل ما تختار. والطلب برقم موبايلك بس — من غير إيميل ولا باسورد.</div>
       <button class="primary" id="introOrderBtn" style="font-size:17px;padding:15px;margin-top:12px">اطلب خدمة</button>
       <button class="ghost" id="demoBtn" style="width:100%;margin-top:8px">شوف التطبيق في دقيقة</button>
       <div class="muted" style="font-size:12px;text-align:center;margin-top:6px">عرض توضيحي ببيانات تجريبية — من غير تسجيل</div>
@@ -190,7 +190,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
     </div>
 
     <div class="card">
-      <h3 style="margin:0 0 8px">مناطق الإسكندرية</h3>
+      <h3 style="margin:0 0 8px">المناطق</h3>
+      <select id="introGov" style="width:auto;margin-bottom:8px"><option>القاهرة</option><option selected>الإسكندرية</option><option>الشرقية</option></select>
       <div id="introZones" style="font-size:13px;line-height:2.2"></div>
       <div class="divider"></div>
       <div style="font-size:13px;line-height:1.9"><b>المعاينة ١٠٠ ج.م، وبتتخصم من تمن الشغل.</b><br><span class="muted">بيحددها الفني في عرضه، وبتترجعلك لو ألغيت قبل ما يوصل.</span></div>
@@ -210,6 +211,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <textarea id="gDesc" rows="3" placeholder="مثال: تسريب مياه أسفل حوض المطبخ ويحتاج معاينة"></textarea>
       <label>الاستعجال</label>
       <select id="gUrg"><option value="عادي">عادي (خلال 24 ساعة)</option><option value="عاجل">عاجل (نفس اليوم)</option><option value="طوارئ">طوارئ (خلال ساعتين)</option></select>
+      <label>المحافظة</label>
+      <select id="gGov"><option>القاهرة</option><option selected>الإسكندرية</option><option>الشرقية</option></select>
       <label>المنطقة</label>
       <select id="gDistrict"></select>
       <div class="divider"></div>
@@ -526,7 +529,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.78 · ‏28 ديسمبر 2026";
+const APP_VERSION = "v0.9.79 · ‏28 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -832,7 +835,8 @@ $("introOrderBtn").onclick = () => { showGuestOrder(); };
 $("introProLink").onclick = (e) => { e.preventDefault(); showAuth(); showAuthTab("signup"); $("suRole").value = "professional"; syncSignupMode(); };
 $("guestBack").onclick = () => { showIntro(); };
 $("gCat").innerHTML = CATS.map(c => `<option value="${esc(c.n)}">${esc(c.n)}</option>`).join("");
-$("gDistrict").innerHTML = (ZONES["الإسكندرية"] || []).map(z => `<option>${esc(z)}</option>`).join("");
+$("gDistrict").innerHTML = (ZONES[$("gGov").value] || []).map(z => `<option>${esc(z)}</option>`).join("");
+$("gGov").onchange = () => { $("gDistrict").innerHTML = (ZONES[$("gGov").value] || []).map(z => `<option>${esc(z)}</option>`).join(""); };
 $("gSubmit").onclick = async () => {
   const phone = $("gPhone").value.trim();
   const name = $("gName").value.trim() || "عميل صنايعي";
@@ -844,12 +848,12 @@ $("gSubmit").onclick = async () => {
   try {
     const cur = await db.auth.getSession();
     if (!cur || !cur.data || !cur.data.session) {
-      await customerQuickSignup(name, phone, "الإسكندرية", $("gDistrict").value, "customer", "");
+      await customerQuickSignup(name, phone, $("gGov").value, $("gDistrict").value, "customer", "");
       const after = await db.auth.getSession();
       if (!after || !after.data || !after.data.session) { btn.disabled = false; btn.textContent = "أرسل الطلب"; return; }
     }
     await rpc("rpc_submit_request", {
-      p_category: $("gCat").value, p_governorate: "الإسكندرية", p_district: $("gDistrict").value,
+      p_category: $("gCat").value, p_governorate: $("gGov").value, p_district: $("gDistrict").value,
       p_full_address: "", p_urgency: $("gUrg").value, p_payment_method: "cash",
       p_description: desc, p_visit_date: null, p_visit_slot: "في أقرب وقت"
     });
@@ -864,7 +868,11 @@ $("gSubmit").onclick = async () => {
 $("introLoginBtn").onclick = () => { showAuth(); showAuthTab("login"); };
 $("backToIntro").onclick = () => { history.replaceState(null, "", location.pathname); showIntro(); };
 $("introCats").innerHTML = CATS.map(c => `<span class="pill grey" style="margin:0 0 6px 6px">${esc(c.n)}</span>`).join("");
-$("introZones").innerHTML = (ZONES["الإسكندرية"] || []).map(z => `<span class="pill" style="margin:0 0 6px 6px">${esc(z)}</span>`).join("");
+function renderIntroZones(gov) {
+  const list = ZONES[gov] || [];
+  $("introZones").innerHTML = list.map(z => `<span class="pill" style="margin:0 0 6px 6px">${esc(z)}</span>`).join("");
+}
+if ($("introGov")) { $("introGov").onchange = () => renderIntroZones($("introGov").value); renderIntroZones($("introGov").value); }
 $("forgotBtn").onclick = () => {
   const pane = $("forgotPane");
   pane.classList.toggle("hidden");
@@ -915,6 +923,9 @@ async function restoreRememberedLogin() {
     return (data && data.session) ? data.session : null;
   } catch (e) { return null; }
 }
+function clearSignupParam() {
+  try { if (new URLSearchParams(location.search).get("signup") === "1") history.replaceState(null, "", location.pathname); } catch (e) {}
+}
 function randomPass() {
   const a = new Uint8Array(18);
   crypto.getRandomValues(a);
@@ -952,6 +963,7 @@ async function customerQuickSignup(name, phone, gov, district, role, refCode) {
   await rpc("rpc_register", { p_full_name: name, p_phone: phone, p_role: role || "customer",
     p_governorate: gov, p_district: district, p_invite_code: refCode || null });
   toast((role === "professional") ? "أهلاً بيك ✓ حسابك جاهز — خلّص خطواتك عشان تستقبل طلبات." : "أهلاً بيك ✓ حسابك جاهز، اطلب الخدمة دلوقتي.");
+  clearSignupParam();
   await boot();
 }
 if ($("suRole")) $("suRole").onchange = syncSignupMode;
@@ -987,6 +999,7 @@ $("signupBtn").onclick = async () => {
       p_role: role, p_governorate: $("suGov").value, p_district: $("suDistrict").value,
       p_invite_code: refCode || null });
     toast("تم إنشاء الحساب ✓");
+    clearSignupParam();
     await boot();
   } catch (e) {
     // the auth user may exist already while registration failed: remove it so the
@@ -1379,16 +1392,16 @@ function demoQuote(withPay) {
 function demoBody(state) {
   if (state === "login") return `<div class="card"><h2>دخول التطبيق</h2>
       <div class="tabs"><button class="on">تسجيل الدخول</button><button>حساب جديد</button></div>
-      <label>البريد الإلكتروني</label><input type="email" dir="ltr" placeholder="you@example.com" />
-      <label>كلمة المرور</label><input type="password" dir="ltr" />
-      <button class="primary" style="width:100%;margin-top:10px">دخول</button>
-      <button class="ghost" style="width:100%;margin-top:8px">دخول بالموبايل</button>
-      <button class="ghost" style="width:100%;margin-top:8px">نسيت كلمة السر؟</button></div>`;
+      <div class="tabs modes"><button type="button" class="on">دخول بالموبايل</button><button type="button">دخول بالإيميل</button></div>
+      <div class="muted" style="font-size:12px;margin:6px 0 2px">رقمك هو حسابك — مفيش إيميل ولا باسورد.</div>
+      <label>رقم الموبايل</label><input dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
+      <label>كلمة السر (لو الإدارة باعتتلك واحدة)</label><input type="password" dir="ltr" placeholder="اختيارية" />
+      <button class="primary" style="width:100%;margin-top:10px">دخول</button></div>`;
   if (state === "signup") return `<div class="card"><h2>دخول التطبيق</h2>
       <div class="tabs"><button>تسجيل الدخول</button><button class="on">حساب جديد</button></div>
       <label>نوع الحساب</label><select><option>عميل — محتاج خدمة</option><option>صنايعي — بقدّم خدمة</option></select>
       <label>الاسم</label><input placeholder="الاسم بالكامل" />
-      <label>رقم الموبايل</label><input dir="ltr" placeholder="01xxxxxxxxx" />
+      <label>رقم الموبايل</label><input dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
       <label>المحافظة</label><select><option>القاهرة</option><option selected>الإسكندرية</option><option>الشرقية</option></select>
       <label>المنطقة</label><select><option selected>سموحة</option><option>سيدي جابر</option><option>العجمي</option></select>
       <button class="primary" style="width:100%;margin-top:10px">اطلب الخدمة</button>
@@ -1603,6 +1616,15 @@ async function boot() {
   if (await handleRecovery()) return;
   const refToken = new URLSearchParams(location.search).get("ref_confirm");
   if (refToken) { await showRefConfirm(refToken); return; }
+  // لينك تسجيل الصنايعي (?signup=1&role=professional) بيفتح فورم التسجيل على طول — حتى لو الجهاز
+  // فيه جلسة قديمة مخزنة. قبل كده كان بيتخطى ويقعد على التطبيق العادي.
+  const qsSignup = new URLSearchParams(location.search);
+  if (qsSignup.get("signup") === "1") {
+    showAuth(); showAuthTab("signup");
+    if (qsSignup.get("role") === "professional" && $("suRole")) { $("suRole").value = "professional"; syncSignupMode(); }
+    logVisit("signup");
+    return;
+  }
   let session = null;
   try { session = (await db.auth.getSession()).data.session; } catch (e) { session = null; }
   if (!session) {
@@ -1624,17 +1646,7 @@ async function boot() {
   }
   // الجهاز ده دخل قبل كده برقم موبايل: نرجّعه لوحده بدل ما نشوف شاشة الدخول
   if (!session) session = await restoreRememberedLogin();
-  if (!session) {
-    const qsSignup = new URLSearchParams(location.search);
-    if (qsSignup.get("signup") === "1") {
-      showAuth(); showAuthTab("signup");
-      // لينك «سجّل هنا» بتاع الفني بيفتح التسجيل على دور الصنايعي على طول — في نفس التاب أو في تاب جديد
-      if (qsSignup.get("role") === "professional" && $("suRole")) { $("suRole").value = "professional"; syncSignupMode(); }
-      logVisit("signup");
-    }
-    else { showIntro(); logVisit("intro"); }
-    return;
-  }
+  if (!session) { showIntro(); logVisit("intro"); return; }
   const { data: prof, error } = await db.from("profiles").select("id,full_name,role,phone,governorate,district,phone_verified_at").eq("id", session.user.id).maybeSingle();
   if (error) {
     // النت اللي قطع مش تسجيل خروج: بنحاول تاني قبل ما نعرض شاشة الدخول
@@ -1735,7 +1747,7 @@ function showIntro() {
   ["authScreen","customerScreen","proScreen","staffScreen","refConfirmScreen","resetScreen","demoScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   ["pushCard","pushMini","logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   $("introScreen").classList.remove("hidden");
-  $("whoami").textContent = "فنيين في الإسكندرية";
+  $("whoami").textContent = "فنيين في القاهرة والإسكندرية والشرقية";
 }
 function showAuthTab(tab) {
   const b = $("authTabs") ? $("authTabs").querySelector('button[data-tab="' + tab + '"]') : null;
