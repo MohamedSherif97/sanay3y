@@ -526,7 +526,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.77 · \u200F25 ديسمبر 2026";
+const APP_VERSION = "v0.9.78 · ‏28 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -2273,6 +2273,12 @@ function srcLabel(r) {
   if (bits.length) return esc(bits.join(" · "));
   return SRC_LABEL[r.entry] || SRC_LABEL.direct;
 }
+/* تجميعة «جايين من فين» بترجّع اسم المصدر كنص جاهز (host أو utm أو نوع الدخول)،
+   مش صف زي سجل الدخول. الدالة دي بتعرضه زي ما هو، وبتحوّل الأنواع الأربعة لعربي. */
+function srcText(s) {
+  const v = String(s == null ? "" : s);
+  return SRC_LABEL[v] || esc(v);
+}
 function timeAgo(iso) {
   if (!iso) return "—";
   const d = new Date(iso), diff = Date.now() - d.getTime();
@@ -2347,7 +2353,7 @@ function renderMonitor(d) {
   if (box) {
     box.innerHTML = srcs.length ? srcs.map(x => `
       <div class="kv" style="border-bottom:1px solid var(--line);padding:6px 0">
-        <span dir="auto" style="font-size:12px">${srcLabel(x.src)}</span>
+        <span dir="auto" style="font-size:12px">${srcText(x.src)}</span>
         <b style="font-size:12px;white-space:nowrap">${arNum(x.visitors)} زائر · ${arNum(x.visits)} دخول</b>
       </div>`).join("") : `<div class="empty">مفيش مصادر متسجلة لسه — المصدر بيتسجل من أول زيارة جديدة.</div>`;
   }
@@ -3365,3 +3371,4 @@ boot();
 </script>
 </body>
 </html>
+
