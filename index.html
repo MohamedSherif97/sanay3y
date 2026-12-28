@@ -504,9 +504,15 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
     <div class="card" id="staffRefundCard">
       <div class="between"><h2 style="margin:0">فلوس ترجع للعملاء</h2><span class="status" id="staffRefundTotal">…</span></div>
-      <div class="muted" style="font-size:12px">إلغاء قبل وصول الفني — رسوم المعاينة ترجع للعميل. سجّل التحويل هنا عشان يتحسب.</div>
+      <div class="muted" style="font-size:12px">إلغاء قبل وصول الفني — رسوم المعاينة ترجع للعميل. حوّل المبلغ من المحفظة، وبعدها اكتب رقم عملية التحويل وسجّله هنا. مينفعش يتسجل استرداد من غير رقم مرجع.</div>
     </div>
     <div id="staffRefunds"></div>
+
+    <div class="card" id="staffRefundLogCard">
+      <div class="between"><h2 style="margin:0">سجل الاستردادات</h2><span class="status" id="staffRefundLogCount">…</span></div>
+      <div class="muted" style="font-size:12px">كل استرداد اتسجل: مين عمله، إمتى، المبلغ، رقم التحويل، والطلب. لو عميل اعترض، الرقم ده هو اللي بيتشيك عليه.</div>
+    </div>
+    <div id="staffRefundLog"></div>
     <div class="card">
       <div class="between">
         <div><div class="muted">لوحة الإدارة</div><div class="brand" style="font-size:15px">طلبات النزاع</div></div>
@@ -536,7 +542,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.80 · ‏28 ديسمبر 2026";
+const APP_VERSION = "v0.9.81 · ‏28 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -627,7 +633,12 @@ const ERR_AR = {
   ACCOUNT_ALREADY_REGISTERED: "الرقم ده متسجل عندنا بالفعل — سجّل دخول من شاشة الدخول بدل ما تعمل حساب جديد، ولو مش فاكر كلمة السر كلّم الإدارة.",
   PROFESSIONAL_NOT_VERIFIED: "حسابك لسه قيد التوثيق — العروض بتفتح بعد التوثيق.",
   NOTE_REQUIRED: "اكتب سبب الرفض الأول (5 حروف على الأقل).",
-  PRO_PROFILE_NOT_FOUND: "الصنايعي ده مش موجود."
+  PRO_PROFILE_NOT_FOUND: "الصنايعي ده مش موجود.",
+  REFUND_REFERENCE_REQUIRED: "اكتب رقم عملية التحويل — مينفعش يتسجل استرداد من غير مرجع.",
+  REFUND_REFERENCE_INVALID: "رقم المرجع لازم يكون من 6 لـ 40 خانة، أرقام أو حروف إنجليزي، ومن غير مسافات.",
+  REFUND_REFERENCE_USED: "الرقم ده متسجل على استرداد تاني — راجع رقم العملية.",
+  REFUND_ALREADY_DONE: "الاسترداد ده اتسجل قبل كده — بص في سجل الاستردادات.",
+  REFUND_NOT_FOUND: "الاسترداد ده مش موجود — حدّث الصفحة وجرّب تاني."
 };
 const ERR_HINTS = [
   ["profiles_phone_key", "رقم الموبايل ده متسجل قبل كده — جرّب رقم تاني أو سجّل دخول."],
@@ -2118,6 +2129,13 @@ async function loadCustomer() {
     if (!reqs || !reqs.length) { box.innerHTML = `<div class="card empty">لا توجد طلبات بعد.</div>`; return; }
     const reqIds = reqs.map(r => r.id);
 
+    /* الاستردادات اللي الإدارة سجلتها (المبلغ + رقم التحويل) — العميل بيشوفها على الطلب */
+    let refundByReq = {};
+    try {
+      const myRefunds = await rpc("rpc_my_refunds");
+      (myRefunds || []).forEach(x => { if (x && x.request_id) refundByReq[x.request_id] = x; });
+    } catch (e) { refundByReq = {}; }
+
     // one round-trip per table instead of one per request
     const [bkRes, ofRes, myReviews] = await Promise.all([
       db.from("bookings").select("id,request_id,arrival_otp,pii_unlocked,professional_id,offer_id,created_at").in("request_id", reqIds).order("created_at", { ascending: false }),
@@ -2277,6 +2295,18 @@ async function loadCustomer() {
           <button class="small danger" style="width:100%" data-cancel="${r.id}" ${armed ? 'data-armed="1"' : ""}>${armed ? "متأكد؟ اضغط تاني للإلغاء" : "إلغاء الطلب"}</button>`;
       } else if (r.current_state === "cancelled") {
         html += `<div class="divider"></div><div class="muted">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
+      }
+      const myRefund = refundByReq[r.id];
+      if (myRefund && myRefund.status === "executed") {
+        html += `<div class="divider"></div>
+          <div class="card" style="border:1px solid var(--mint);padding:10px 12px;margin:0">
+            <b>اتردت فلوسك ✓</b>
+            <div class="kv"><span>المبلغ</span><b class="money">${egp(myRefund.amount_egp)}</b></div>
+            <div class="kv"><span>رقم التحويل</span><b dir="ltr">${esc(myRefund.reference || "—")}</b></div>
+            <div class="muted" style="font-size:12px">لو مش لاقي التحويل في المحفظة، ابعتلنا الرقم ده على واتساب وإحنا نراجعه.</div>
+          </div>`;
+      } else if (myRefund) {
+        html += `<div class="divider"></div><div class="muted">رسوم المعاينة ${egp(myRefund.amount_egp)} هترجعلك — الإدارة بتجهّز التحويل.</div>`;
       }
       html += `</div>`;
       parts.push(html);
@@ -2600,9 +2630,27 @@ async function loadStaff() {
         <div class="card">
           <div class="between"><b>${esc(r.customer_name || "عميل")}</b><span class="pill warn">${egp(r.amount_egp)}</span></div>
           <div class="muted">${esc(r.request_code || "")} · ${esc(r.note || "")}</div>
-          <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-refund="${r.id}">تم تحويل المبلغ</button></div>
+          <label for="refundref-${r.id}" style="margin-top:8px">رقم عملية التحويل (إجباري)</label>
+          <input id="refundref-${r.id}" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="مثال: 77001234" />
+          <div class="muted" style="font-size:12px;margin-top:4px">الرقم اللي في المحفظة بعد ما حوّلت. من غيره الاسترداد مش هيتسجل.</div>
+          <div class="row" style="margin-top:8px"><button class="ghost" style="flex:1" data-refund="${r.id}">سجّل إن المبلغ اتحوّل</button></div>
         </div>`).join("") : `<div class="card empty">مفيش فلوس مطلوب ردها.</div>`;
+      $("staffRefunds").onclick = onStaffAction;   /* كان الزرار مش موصول بأي حاجة — دلوقتي بقى شغال */
     } catch (e) { $("staffRefundTotal").textContent = "—"; $("staffRefunds").innerHTML = ""; }
+
+    try {
+      const log = await rpc("rpc_staff_refunds_log", { p_limit: 30 });
+      const rows = log || [];
+      $("staffRefundLogCount").textContent = rows.length ? arNum(rows.length) + " استرداد" : "مفيش";
+      $("staffRefundLog").innerHTML = rows.length ? rows.map(x => `
+        <div class="card">
+          <div class="between"><b>${esc(x.customer_name || "عميل")}</b><span class="pill ${x.status === "executed" ? "" : "grey"}">${egp(x.amount_egp)}</span></div>
+          <div class="muted">${esc(x.request_code || "")} · ${REFUND_LABEL[x.status] || esc(x.status)}</div>
+          <div class="kv"><span>رقم التحويل</span><b dir="ltr">${esc(x.reference || "—")}</b></div>
+          <div class="kv"><span>اتسجل بواسطة</span><b>${esc(x.staff_name || "—")}</b></div>
+          <div class="kv"><span>وقت التسجيل</span><b dir="ltr">${x.executed_at ? new Date(x.executed_at).toLocaleString("ar-EG-u-nu-latn", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—"}</b></div>
+        </div>`).join("") : `<div class="card empty">مفيش استردادات مسجلة لسه.</div>`;
+    } catch (e) { $("staffRefundLogCount").textContent = "—"; $("staffRefundLog").innerHTML = ""; }
 
     try {
       const alerts = await rpc("rpc_staff_alerts");
@@ -2755,11 +2803,16 @@ async function onStaffAction(e) {
     return;
   }
   if (t.dataset.refund) {
+    const rf = document.getElementById("refundref-" + t.dataset.refund);
+    const ref = rf ? rf.value.trim() : "";
+    if (!ref) { toast("اكتب رقم عملية التحويل الأول — من غيره مينفعش يتسجل الاسترداد.", true); if (rf) rf.focus(); return; }
+    if (!/^[0-9A-Za-z-]{6,40}$/.test(ref)) { toast("رقم المرجع لازم يكون من 6 لـ 40 خانة، أرقام أو حروف إنجليزي، ومن غير مسافات.", true); if (rf) rf.focus(); return; }
+    t.disabled = true;
     try {
-      const r = await rpc("rpc_staff_mark_refund", { p_id: t.dataset.refund, p_status: "executed" });
-      toast("تم تسجيل رد " + egp(r.amount_egp) + " ✓");
+      const r = await rpc("rpc_staff_execute_refund", { p_id: t.dataset.refund, p_reference: ref });
+      toast("تم تسجيل الاسترداد ✓ " + egp(r.amount_egp) + " — المرجع " + r.reference + (r.request_code ? " · الطلب " + r.request_code : ""));
       await loadStaff();
-    } catch (err) { toast(humanErr(err.message), true); }
+    } catch (err) { toast(humanErr(err.message), true); t.disabled = false; }
     return;
   }
   if (t.dataset.confirmphone) {
