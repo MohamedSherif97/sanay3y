@@ -222,6 +222,11 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <label>اسمك (اختياري)</label>
       <input id="gName" placeholder="الاسم اللي الفني يشوفه" />
       <button class="primary" id="gSubmit" style="margin-top:10px">أرسل الطلب</button>
+      <div id="gAuthBox" class="hidden" style="margin-top:10px;border:1px solid var(--warn);border-radius:12px;padding:10px 12px;background:var(--soft)">
+        <div style="font-weight:800;font-size:14px">لازم تسجل دخول الأول</div>
+        <div class="muted" style="font-size:13px;line-height:1.7;margin-top:4px">الطلب محتاج حساب. سجّل دخول برقمك (<span id="gAuthNum" dir="ltr">—</span>) وبعدها ابعت الطلب تاني.</div>
+        <button class="primary" id="gAuthLogin" style="width:100%;margin-top:8px">سجّل دخول</button>
+      </div>
       <p class="muted" style="font-size:12px;margin-top:8px">رقمك وعنوانك مش بيظهروا للصنايعي غير بعد ما تحجز معاه. وبعد الإرسال هتقدر تتابع الطلب وتشوف العروض من نفس الجهاز.</p>
     </div>
   </section>
@@ -623,6 +628,7 @@ const REFUND_LABEL = {
   cancelled: "اتلغت"
 };
 const ERR_AR = {
+  AUTH_REQUIRED: "لازم تسجل دخول الأول عشان تبعت الطلب.",
   NAME_REQUIRED: "اكتب اسمك (3 حروف على الأقل).",
   RADIUS_OUT_OF_RANGE: "نطاق الشغل لازم يكون بين 1 و 60 كم.",
   INSPECTION_FEE_OUT_OF_RANGE: "رسوم المعاينة لازم تكون بين 0 و 1000 ج.م.",
@@ -752,7 +758,21 @@ function logVisit(screen) {
   } catch (e) { /* ignore */ }
 }
 
+/* وضع العرض التوضيحي: مفيش أي كتابة على قاعدة البيانات — النداء بيتسجل محليًا ويرجع نجاح وهمي */
+function demoLocalWrite(name, args) {
+  try {
+    const k = "sanay3y-demo-writes";
+    const arr = JSON.parse(localStorage.getItem(k) || "[]");
+    arr.push({ at: new Date().toISOString(), name: String(name), args: args || {} });
+    localStorage.setItem(k, JSON.stringify(arr.slice(-50)));
+  } catch (e) {}
+}
+function demoCannedResult(name) {
+  if (/submit_request/i.test(String(name))) return { ok: true, id: "DEMO-" + Date.now(), demo: true };
+  return { ok: true, demo: true };
+}
 async function rpc(name, args) {
+  if (demoMode()) { demoLocalWrite(name, args); return demoCannedResult(name); }
   const { data, error } = await db.rpc(name, args || {});
   if (error) throw new Error(error.message || String(error));
   return data;
@@ -880,9 +900,25 @@ $("gSubmit").onclick = async () => {
     $("gDesc").value = ""; $("gPhone").value = ""; $("gName").value = "";
     await boot();
   } catch (e) {
-    if (!(e && e.handled)) toast(humanErr(e.message), true);
+    if (!(e && e.handled)) {
+      if (/AUTH_REQUIRED/i.test(String((e && e.message) || ""))) {
+        /* السيرفر رفض لأن مفيش جلسة: رسالة عربي + زرار دخول، مش كود إنجليزي */
+        const num = String(phone || "").replace(/\D/g, "");
+        if ($("gAuthNum")) $("gAuthNum").textContent = num || "—";
+        if ($("gAuthBox")) $("gAuthBox").classList.remove("hidden");
+        /* الصندوق نفسه بيقول الرسالة — مفيش توست فوقه */
+        try { const t = $("toast"); if (t) { t.style.display = "none"; } } catch (e) {}
+      } else {
+        toast(humanErr(e.message), true);
+      }
+    }
     btn.disabled = false; btn.textContent = "أرسل الطلب";
   }
+};
+if ($("gAuthLogin")) $("gAuthLogin").onclick = () => {
+  const num = (($("gAuthNum") && $("gAuthNum").textContent) || "").replace(/\D/g, "");
+  showAuth(); showAuthTab("login");
+  if ($("phoneLoginInput")) $("phoneLoginInput").value = num;
 };
 $("introLoginBtn").onclick = () => { showAuth(); showAuthTab("login"); };
 $("backToIntro").onclick = () => { history.replaceState(null, "", location.pathname); showIntro(); };
@@ -1011,6 +1047,8 @@ function goPhoneLogin(phone) {
   try { if (pi) pi.focus(); } catch (e) {}
 }
 async function customerQuickSignup(name, phone, gov, district, role, refCode) {
+  /* وضع العرض التوضيحي: مفيش حساب حقيقي بيتعمل */
+  if (demoMode()) { try { localStorage.setItem("sanay3y-demo-session", "1"); } catch (e) {} return; }
   const clean = String(phone || "").replace(/\D/g, "");
   /* الصيغة بتتراجع قبل أي طلب للسيرفر — هنا وفي الشاشة كمان */
   if (!/^01[0-9]{9}$/.test(clean)) throw new Error("INVALID_EGYPTIAN_MOBILE");
@@ -1497,12 +1535,13 @@ function demoBody(state) {
   if (state === "signup") return `<div class="card"><h2>دخول التطبيق</h2>
       <div class="tabs"><button>تسجيل الدخول</button><button class="on">حساب جديد</button></div>
       <label>نوع الحساب</label><select><option>عميل — محتاج خدمة</option><option>صنايعي — بقدّم خدمة</option></select>
-      <label>الاسم</label><input placeholder="الاسم بالكامل" />
-      <label>رقم الموبايل</label><input dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
-      <label>المحافظة</label><select><option>القاهرة</option><option selected>الإسكندرية</option><option>الشرقية</option></select>
-      <label>المنطقة</label><select><option selected>سموحة</option><option>سيدي جابر</option><option>العجمي</option></select>
-      <button class="primary" style="width:100%;margin-top:10px">اطلب الخدمة</button>
-      <p class="muted" style="margin-top:8px">مش محتاج إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.</p></div>`;
+      <label>الاسم</label><input id="demoSuName" placeholder="الاسم بالكامل" />
+      <label>رقم الموبايل</label><input id="demoSuPhone" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
+      <label>المحافظة</label><select id="demoSuGov"><option>القاهرة</option><option selected>الإسكندرية</option><option>الشرقية</option></select>
+      <label>المنطقة</label><select id="demoSuDist"><option selected>سموحة</option><option>سيدي جابر</option><option>العجمي</option></select>
+      <button class="primary" data-demo-signup="request" style="width:100%;margin-top:10px">اطلب الخدمة</button>
+      <p class="muted" style="margin-top:8px">مش محتاج إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.</p>
+      <p class="muted" style="margin-top:4px;font-size:12px">البيانات دي توضيحية — مفيش حساب حقيقي بيتعمل في العرض.</p></div>`;
   if (state === "request") return `<div class="card">
       <div class="between"><b>اطلب خدمة</b><span class="muted">خطوة 3 من 4</span></div>
       <label>الخدمة</label>
@@ -1601,7 +1640,7 @@ function demoBody(state) {
         <div style="flex:1"><div class="muted" style="font-size:12px">المصنعية</div><input type="number" style="width:100%" value="${DEMO_JOB.labor}" /></div>
         <div style="flex:1"><div class="muted" style="font-size:12px">الخامات</div><input type="number" style="width:100%" value="${DEMO_JOB.materials}" /></div></div>
       <div class="muted" style="margin-top:6px">خصم رسوم المعاينة ${egp(DEMO_JOB.fee)} بيتحسب لوحده — الإجمالي ${egp(DEMO_JOB.total)}، منها عمولة المنصة ${egp(DEMO_JOB.commission)} (${arNum(commPct())}٪ بحد أقصى ${egp(COMM_CAP)})، وصافي مستحقك ${egp(DEMO_JOB.net)}.</div>
-      <button class="ghost" style="width:100%;margin-top:8px">إرسال العرض</button></div>`;
+      <button class="ghost" data-demo-next="jobs" style="width:100%;margin-top:8px">إرسال العرض</button></div>`;
   if (state === "jobs") return `<div class="card">
       <div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">${esc(STATES["work_in_progress"])}</span></div><span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
       <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency}</div>
@@ -1662,11 +1701,29 @@ function fitDemoNav() {
   }
   if (bottom > navTop - 4) { nav.style.position = "static"; box.style.paddingBottom = "14px"; }
 }
+/* العرض التوضيحي: الخانات اللي على الشاشة هي اللي بيتقرا منها، مفيش فورم تاني */
+function demoSignupTap(btn) {
+  const nm = (($("demoSuName") || {}).value || "").trim();
+  const ph = (($("demoSuPhone") || {}).value || "").trim();
+  if (nm.length < 3) { toast("اكتب اسمك بالكامل (3 حروف على الأقل).", true); if ($("demoSuName")) $("demoSuName").focus(); return; }
+  if (!/^01[0-9]{9}$/.test(ph)) { toast("اكتب رقم موبايل مصري صحيح (01 و11 رقم).", true); if ($("demoSuPhone")) $("demoSuPhone").focus(); return; }
+  try { localStorage.setItem("sanay3y-demo-signup", JSON.stringify({ name: nm, phone: ph, at: new Date().toISOString() })); } catch (e) {}
+  const target = (btn && btn.dataset && btn.dataset.demoSignup) || "request";
+  const box = $("demoContent");
+  if (box) { box.style.transition = "opacity .18s"; box.style.opacity = "0.3"; }
+  setTimeout(() => showDemoStep(target), 160);
+}
 function renderDemo(state) {
   const key = DEMO_TITLES[state] ? state : "request";
   const isPro = DEMO_PRO_STATES.indexOf(key) > -1;
   ["introScreen","guestOrderScreen","authScreen","customerScreen","proScreen","staffScreen","resetScreen","refConfirmScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   ["pushCard","pushMini","logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
+  /* عزل: شاشات التطبيق الحقيقية متبقاش قابلة للمس ولا للقراءة بالكيبورد في وضع الديمو */
+  document.querySelectorAll("main > section:not(#demoScreen)").forEach(el => {
+    el.style.pointerEvents = "none";
+    el.setAttribute("aria-hidden", "true");
+    el.setAttribute("inert", "");
+  });
   $("whoami").textContent = isPro ? "صنايعي تجريبي · عرض توضيحي" : "عميل تجريبي · عرض توضيحي";
   let host = $("demoScreen");
   if (!host) { host = document.createElement("section"); host.id = "demoScreen"; document.querySelector("main").appendChild(host); }
@@ -1689,6 +1746,8 @@ function renderDemo(state) {
   // recording can show the flow. Nothing is sent, written or notified.
   host.onclick = (e) => {
     if (e.target.closest("[data-demo-exit]")) { e.preventDefault(); location.href = location.pathname + "?signup=1"; return; }
+    const sg = e.target.closest("[data-demo-signup]");
+    if (sg) { e.preventDefault(); demoSignupTap(sg); return; }
     const go = e.target.closest("[data-demo-go]");
     const nx = e.target.closest("[data-demo-next]");
     if (go || nx) {
