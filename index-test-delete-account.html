@@ -1522,9 +1522,7 @@ function renderDelAcc(info) {
         ? 'عندك ' + arNum(info.open) + ' شغل لسه ما خلصش. اقفله الأول أو استنى لما يخلص، وبعدها تقدر تمسح حسابك.'
         : 'عندك ' + arNum(info.open) + ' طلب لسه ما خلصش. اقفله الأول أو استنى لما يخلص، وبعدها تقدر تمسح حسابك.') +
       (info.openNames.length ? '<div class="muted" style="margin-top:6px">' + info.openNames.map(esc).join(' · ') + '</div>' : '') +
-      '</div>' +
-      '<button class="ghost" id="delAccBack2" style="width:100%;margin-top:10px">رجوع</button>';
-    $("delAccBack2").onclick = delAccBack;
+      '</div>';
     return;
   }
   body.innerHTML =
