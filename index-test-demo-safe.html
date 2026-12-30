@@ -599,6 +599,36 @@ if (db) {
     });
   } catch (e) { /* لو الإصدار مش بيدعمها، التطبيق بيكمل عادي */ }
 }
+/* ===== نسخة تجربة: مفيش أي كتابة على النظام الحقيقي =====
+   الملف ده على لينك عام، فلو حد فتحه من غير ?demo= كان بيكتب على الحي.
+   هنا كل مسار كتابة بيترفض برسالة عربي، والقراءات بتفضل شغالة زي ما هي. */
+const TEST_BUILD = true;
+const TEST_BUILD_READ_RPC = ["rpc_check_invite_code","rpc_my_refunds","rpc_reference_lookup","rpc_thread","rpc_pro_dues",
+  "rpc_staff_push_gaps","rpc_staff_monitor","rpc_staff_dispute_queue","rpc_staff_active_bookings","rpc_staff_pro_queue",
+  "rpc_staff_commission_dues","rpc_staff_refund_queue","rpc_staff_refunds_log","rpc_staff_alerts"];
+function testBuildBlocked(){
+  try { toast("دي نسخة تجربة — مش بتكتب على النظام الحقيقي.", true); } catch (e) {}
+  return { data: null, error: { message: "TEST_BUILD_READONLY" } };
+}
+function isWriteRpc(name){ return TEST_BUILD_READ_RPC.indexOf(String(name)) === -1; }
+if (TEST_BUILD && db) {
+  try {
+    const _rpc = db.rpc.bind(db);
+    db.rpc = function(name, args){
+      if (isWriteRpc(name)) return Promise.resolve(testBuildBlocked());
+      return _rpc(name, args);
+    };
+    db.auth.signUp = function(){ return Promise.resolve(testBuildBlocked()); };
+    db.auth.updateUser = function(){ return Promise.resolve(testBuildBlocked()); };
+    const _storageFrom = db.storage.from.bind(db.storage);
+    db.storage.from = function(bucket){
+      const st = _storageFrom(bucket);
+      if (st && st.upload) st.upload = function(){ return Promise.resolve(testBuildBlocked()); };
+      if (st && st.remove) st.remove = function(){ return Promise.resolve(testBuildBlocked()); };
+      return st;
+    };
+  } catch (e) {}
+}
 let ME = null;
 let REFRESH = null;
 function startRefresh() {
@@ -628,6 +658,7 @@ const REFUND_LABEL = {
   cancelled: "اتلغت"
 };
 const ERR_AR = {
+  TEST_BUILD_READONLY: "دي نسخة تجربة — مش بتكتب على النظام الحقيقي. جرّب على التطبيق الحقيقي.",
   AUTH_REQUIRED: "لازم تسجل دخول الأول عشان تبعت الطلب.",
   NAME_REQUIRED: "اكتب اسمك (3 حروف على الأقل).",
   RADIUS_OUT_OF_RANGE: "نطاق الشغل لازم يكون بين 1 و 60 كم.",
