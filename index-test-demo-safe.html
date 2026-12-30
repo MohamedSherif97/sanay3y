@@ -906,7 +906,8 @@ $("gSubmit").onclick = async () => {
         const num = String(phone || "").replace(/\D/g, "");
         if ($("gAuthNum")) $("gAuthNum").textContent = num || "—";
         if ($("gAuthBox")) $("gAuthBox").classList.remove("hidden");
-        toast("لازم تسجل دخول الأول عشان تبعت الطلب.", true);
+        /* الصندوق نفسه بيقول الرسالة — مفيش توست فوقه */
+        try { const t = $("toast"); if (t) { t.style.display = "none"; } } catch (e) {}
       } else {
         toast(humanErr(e.message), true);
       }
