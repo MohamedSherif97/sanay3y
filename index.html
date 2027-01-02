@@ -11,20 +11,20 @@
 <link rel="manifest" href="./manifest.json" />
 <link rel="apple-touch-icon" href="./icon-192.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-<title>صنايعي — فنيين في القاهرة والإسكندرية والشرقية</title>
-<meta name="description" content="صنايعي: سباكة، كهرباء، تكييف وثلاجات، أجهزة منزلية، نجارة وألوميتال في القاهرة والإسكندرية والشرقية. اطلب الخدمة، شوف عروض الفنيين، واختار بالسعر والتقييم. المعاينة ١٠٠ ج.م وبتتخصم من تمن الشغل." />
+<title>صنايعي — فنيين في الإسكندرية</title>
+<meta name="description" content="صنايعي: سباكة، كهرباء، تكييف وثلاجات، أجهزة منزلية، نجارة وألوميتال في الإسكندرية. اطلب الخدمة، شوف عروض الفنيين، واختار بالسعر والتقييم. المعاينة ١٠٠ ج.م وبتتخصم من تمن الشغل." />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="صنايعي" />
 <meta property="og:locale" content="ar_EG" />
-<meta property="og:title" content="صنايعي — فنيين في القاهرة والإسكندرية والشرقية" />
+<meta property="og:title" content="صنايعي — فنيين في الإسكندرية" />
 <meta property="og:description" content="سباكة، كهرباء، تكييف وثلاجات، نجارة وألوميتال في القاهرة والإسكندرية والشرقية. اطلب الخدمة، شوف عروض الفنيين، واختار بالسعر والتقييم." />
 <meta property="og:url" content="https://mohamedsherif97.github.io/sanay3y/" />
 <meta property="og:image" content="https://mohamedsherif97.github.io/sanay3y/icon-512.png" />
 <meta property="og:image:width" content="512" />
 <meta property="og:image:height" content="512" />
 <meta name="twitter:card" content="summary" />
-<meta name="twitter:title" content="صنايعي — فنيين في القاهرة والإسكندرية والشرقية" />
-<meta name="twitter:description" content="سباكة، كهرباء، تكييف وثلاجات، نجارة وألوميتال في القاهرة والإسكندرية والشرقية. اطلب الخدمة واختار بالسعر والتقييم." />
+<meta name="twitter:title" content="صنايعي — فنيين في الإسكندرية" />
+<meta name="twitter:description" content="سباكة، كهرباء، تكييف وثلاجات، نجارة وألوميتال في الإسكندرية. اطلب الخدمة واختار بالسعر والتقييم." />
 <meta name="twitter:image" content="https://mohamedsherif97.github.io/sanay3y/icon-512.png" />
 <script>
 /* Service worker is registered relative to this page, so its scope is /sanay3y/ only.
@@ -165,7 +165,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
   <section id="introScreen">
     <div class="card">
       <h2 style="margin:0 0 6px">صنايعي — فنيين في منطقتك</h2>
-      <div class="muted" style="font-size:14px;line-height:1.8">فنيين في القاهرة والإسكندرية والشرقية، وتشوف السعر والتقييم قبل ما تختار. والطلب برقم موبايلك بس — من غير إيميل ولا باسورد.</div>
+      <div class="muted" style="font-size:14px;line-height:1.8">فنيين في الإسكندرية، وتشوف السعر والتقييم قبل ما تختار. والطلب برقم موبايلك بس — من غير إيميل ولا باسورد.</div>
       <button class="primary" id="introOrderBtn" style="font-size:17px;padding:15px;margin-top:12px">اطلب خدمة</button>
       <button class="ghost" id="demoBtn" style="width:100%;margin-top:8px">شوف التطبيق في دقيقة</button>
       <div class="muted" style="font-size:12px;text-align:center;margin-top:6px">عرض توضيحي ببيانات تجريبية — من غير تسجيل</div>
@@ -191,7 +191,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 
     <div class="card">
       <h3 style="margin:0 0 8px">المناطق</h3>
-      <select id="introGov" style="width:auto;margin-bottom:8px"><option>القاهرة</option><option selected>الإسكندرية</option><option>الشرقية</option></select>
+      <select id="introGov" style="width:auto;margin-bottom:8px"><option selected>الإسكندرية</option></select>
       <div id="introZones" style="font-size:13px;line-height:2.2"></div>
       <div class="divider"></div>
       <div style="font-size:13px;line-height:1.9"><b>المعاينة ١٠٠ ج.م، وبتتخصم من تمن الشغل.</b><br><span class="muted">بيحددها الفني في عرضه، وبتترجعلك لو ألغيت قبل ما يوصل.</span></div>
@@ -212,7 +212,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <label>الاستعجال</label>
       <select id="gUrg"><option value="عادي">عادي (خلال 24 ساعة)</option><option value="عاجل">عاجل (نفس اليوم)</option><option value="طوارئ">طوارئ (خلال ساعتين)</option></select>
       <label>المحافظة</label>
-      <select id="gGov"><option>القاهرة</option><option selected>الإسكندرية</option><option>الشرقية</option></select>
+      <select id="gGov"><option selected>الإسكندرية</option></select>
       <label>المنطقة</label>
       <select id="gDistrict"></select>
       <div class="divider"></div>
@@ -284,7 +284,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
         <label>رقم الموبايل</label>
         <input id="suPhone" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
         <label>المحافظة</label>
-        <select id="suGov"><option value="">اختار المحافظة</option><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
+        <select id="suGov"><option selected>الإسكندرية</option></select>
         <label>المنطقة</label>
         <select id="suDistrict"><option value="">اختار المنطقة</option></select>
         <div id="suRefWrap" class="hidden">
@@ -325,7 +325,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
   <section id="notifGate" class="hidden">
     <div class="card" style="border:2px solid var(--warn)">
       <h2 style="margin:0 0 6px">فعّل الإشعارات عشان يوصلك الشغل</h2>
-      <div class="muted" style="font-size:13px;line-height:1.7">من غير الإشعارات مش هيوصلك أي طلب — الطلبات بتنزل على طول وبتمشي على فني تاني في نفس اللحظة.</div>
+      <div class="muted" style="font-size:13px;line-height:1.7">الإشعارات بتخليك تعرف بالطلب أول ما ينزل — من غيرها هتشوفه لما تفتح التطبيق.</div>
       <div id="notifGateIos" class="hidden" style="margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:9px 11px">
         <b style="font-size:13px">على الآيفون: ضيف التطبيق للشاشة الرئيسية الأول</b>
         <div class="muted" style="font-size:12px;line-height:1.7;margin-top:4px">
@@ -336,7 +336,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
       <button class="small" id="notifGateOpen" style="width:100%;margin-top:10px">افتح التطبيق من غير شغل</button>
       <div id="notifGateHelp" class="hidden" style="margin-top:10px">
         <div class="muted" style="font-size:13px;line-height:1.7">
-          المتصفح رفض الإشعارات. افتح إعدادات الموقع من علامة القفل جنب العنوان ← «الإشعارات» ← «سماح»، وبعدها ارجع هنا ودوس «جرّب تاني». من غير الإشعارات مش هتعرف إن فيه شغل، عشان كده التطبيق مش هيفتح لك غيره.
+          المتصفح رفض الإشعارات. افتح إعدادات الموقع من علامة القفل جنب العنوان ← «الإشعارات» ← «سماح»، وبعدها ارجع هنا ودوس «جرّب تاني». من غير الإشعارات مش هيوصلك تنبيه — تقدر تفتح التطبيق وتشوف الطلبات بنفسك.
         </div>
         <button class="ghost" id="notifGateRetry" style="width:100%;margin-top:8px">جرّب تاني</button>
         <a class="ghost hidden" id="notifGateHelpWa" href="https://wa.me/201140552854?text=%D8%A3%D9%86%D8%A7%20%D9%81%D9%86%D9%8A%20%D9%88%D9%85%D8%B3%D8%AC%D9%84%D8%B4%20%D8%A7%D9%84%D8%A5%D8%B4%D8%B9%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%85%D8%AD%D8%AA%D8%A7%D8%AC%20%D9%85%D8%B3%D8%A7%D8%B9%D8%AF%D8%A9" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;width:100%;margin-top:8px;padding:10px;border:1px solid var(--mint);border-radius:10px;color:var(--deep);font-weight:700;font-size:13px">مش عارف تفعّلها؟ كلّمنا</a>
@@ -349,9 +349,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
     <div class="card">
       <div class="between">
         <div>
-          <div class="muted">نطاق الخدمة (القاهرة والإسكندرية والشرقية)</div>
+          <div class="muted">نطاق الخدمة (الإسكندرية)</div>
           <div class="row" style="gap:6px;margin-top:4px">
-            <select id="cGov" style="width:auto"><option>القاهرة</option><option>الإسكندرية</option><option>الشرقية</option></select>
+            <select id="cGov" style="width:auto"><option selected>الإسكندرية</option></select>
             <select id="cDistrict" style="width:auto"></select>
           </div>
         </div>
@@ -547,7 +547,7 @@ window.addEventListener('beforeinstallprompt', function (e) {
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
-const APP_VERSION = "v0.9.82 · ‏30 ديسمبر 2026";
+const APP_VERSION = "v0.9.83-تجربة · ‏2 يناير 2027";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
   "القاهرة": ["مدينة نصر","مصر الجديدة","المعادي","التجمع الخامس","وسط البلد","الزمالك","شبرا","حدائق القبة","المقطم","حلوان","السيدة زينب","النزهة","العبور","الشروق","15 مايو","طرة"],
@@ -662,7 +662,7 @@ const ERR_HINTS = [
   ["invalid email", "اكتب بريد إلكتروني صحيح."],
   ["user not found", "مفيش حساب بالبريد ده — اعمل حساب جديد."],
   ["PAYMENT_ALREADY_CONFIRMED", "الدفعة دي متأكد إنها اتستلمت قبل كده."],
-  ["NOTIFICATIONS_OFF", "فعّل الإشعارات الأول — من غيرها مش هيوصلك شغل."],
+  ["NOTIFICATIONS_OFF", "السيرفر لسه بيرفض العرض من غير إشعارات — فعّلها من الكارت فوق."],
   ["PAYMENT_REFERENCE_USED", "رقم العملية ده متسجل قبل كده على دفعة تانية — راجع رقم التحويل."],
   ["REFERENCE_REQUIRED", "اكتب رقم عملية التحويل الأول."],
   ["NOT_A_WALLET_PAYMENT", "الدفعة دي مش تحويل محفظة."],
@@ -1537,7 +1537,7 @@ function demoBody(state) {
       <label>نوع الحساب</label><select><option>عميل — محتاج خدمة</option><option>صنايعي — بقدّم خدمة</option></select>
       <label>الاسم</label><input id="demoSuName" placeholder="الاسم بالكامل" />
       <label>رقم الموبايل</label><input id="demoSuPhone" dir="ltr" placeholder="01xxxxxxxxx" inputmode="numeric" />
-      <label>المحافظة</label><select id="demoSuGov"><option>القاهرة</option><option selected>الإسكندرية</option><option>الشرقية</option></select>
+      <label>المحافظة</label><select id="demoSuGov"><option selected>الإسكندرية</option></select>
       <label>المنطقة</label><select id="demoSuDist"><option selected>سموحة</option><option>سيدي جابر</option><option>العجمي</option></select>
       <button class="primary" data-demo-signup="request" style="width:100%;margin-top:10px">اطلب الخدمة</button>
       <p class="muted" style="margin-top:8px">مش محتاج إيميل ولا باسورد — رقمك هو حسابك، والجهاز ده هيفضل فاتحلك.</p>
@@ -1678,7 +1678,7 @@ function demoBody(state) {
       <div class="between"><b>ملف الصنايعي</b><span class="pill">موثق</span></div>
       <label>الاسم اللي يظهر للعميل</label><input value="${DEMO_JOB.pro}" />
       <label>التخصص</label><select><option selected>سباكة</option><option>كهرباء</option><option>تكييف وثلاجات</option><option>أجهزة منزلية</option><option>نجارة</option><option>ألوميتال</option></select>
-      <label>المحافظة</label><select><option selected>الإسكندرية</option><option>القاهرة</option><option>الشرقية</option></select>
+      <label>المحافظة</label><select><option selected>الإسكندرية</option></select>
       <label>المنطقة</label><select><option selected>سموحة</option><option>سيدي جابر</option><option>العجمي</option></select>
       <label>رسوم المعاينة الافتراضية</label><input type="number" value="${DEMO_JOB.fee}" />
       <button class="primary" style="width:100%;margin-top:10px">حفظ</button></div>`;
@@ -1839,11 +1839,7 @@ async function boot() {
     $("staffScreen").classList.remove("hidden");
     await loadStaff();
   } else if (prof.role === "professional") {
-    if (pushSupported()) {
-      const hasSub = await pushSubscribed();
-      // البوابة بترجع كل مرة الفني يفتح التطبيق وهو مش مفعّل الإشعارات — مفيش «بعدين»
-      if (!hasSub) { await showNotifGate(); return; }
-    }
+    /* الإشعارات مبقتش شرط لدخول الفني: الكارت بيقوله فعّلها، والتطبيق بيفتح عادي. */
     $("customerScreen").classList.add("hidden");
     $("proScreen").classList.remove("hidden");
     await loadPro();
@@ -1903,7 +1899,7 @@ function showIntro() {
   ["authScreen","customerScreen","proScreen","staffScreen","refConfirmScreen","resetScreen","demoScreen"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   ["pushCard","pushMini","logoutBtn"].forEach(id => { const el = $(id); if (el) el.classList.add("hidden"); });
   $("introScreen").classList.remove("hidden");
-  $("whoami").textContent = "فنيين في القاهرة والإسكندرية والشرقية";
+  $("whoami").textContent = "فنيين في الإسكندرية";
 }
 function showAuthTab(tab) {
   const b = $("authTabs") ? $("authTabs").querySelector('button[data-tab="' + tab + '"]') : null;
@@ -2997,9 +2993,11 @@ function proSetupNotice(pp, ver, notifOk) {
 }
 
 function proProfileCard(pp, verified) {
-  const gov = ME.governorate || "القاهرة";
+  const gov = ME.governorate || "الإسكندرية";
   const dist = ME.district || (ZONES[gov] || [])[0] || "";
-  const govOpts = Object.keys(ZONES).map(g => `<option ${g === gov ? "selected" : ""}>${g}</option>`).join("");
+  /* البداية: الإسكندرية بس — ومحافظة الحساب الحالي تفضل ظاهرة عشان ما يتغيرش بالغلط */
+  const govList = Object.keys(ZONES).filter(g => g === "الإسكندرية" || g === gov);
+  const govOpts = govList.map(g => `<option ${g === gov ? "selected" : ""}>${g}</option>`).join("");
   const distOpts = (ZONES[gov] || []).map(d => `<option ${d === dist ? "selected" : ""}>${d}</option>`).join("");
   return `<div class="card">
     <div class="between">
