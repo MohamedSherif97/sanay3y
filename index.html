@@ -2262,8 +2262,13 @@ async function loadCustomer() {
 
     const parts = [];
     for (const r of reqs) {
+      const offN = (pendingByReq[r.id] || []).length;
+      const stText = r.current_state === "offers_available"
+        ? (offN ? "عروض متاحة (" + arNum(offN) + ")" : "بانتظار العروض")
+        : (STATES[r.current_state] || r.current_state);
+      const stCls = (r.current_state === "cancelled" || (r.current_state === "offers_available" && !offN)) ? "pill grey" : "pill";
       let html = `<div class="card">
-        <div class="between"><div><b>${esc(r.category)}</b> <span class="pill">${esc(STATES[r.current_state] || r.current_state)}</span></div>
+        <div class="between"><div><b>${esc(r.category)}</b> <span class="${stCls}">${esc(stText)}</span></div>
         <span class="muted">طلب رقم ${arNum(reqNo(r.id))}</span></div>
         <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · ${r.payment_method === "cash" ? "نقدي" : "إلكتروني"}</div>
         ${visitLine(r)}
@@ -2372,7 +2377,7 @@ async function loadCustomer() {
           <div class="muted" style="font-size:14px;margin-bottom:6px">الإلغاء مجاني لحد ما الفني يوصل، ورسوم المعاينة بترجع لك. بعد وصول الفني الرسوم مش بترجع لأن الزيارة حصلت.</div>
           <button class="small danger" style="width:100%" data-cancel="${r.id}" ${armed ? 'data-armed="1"' : ""}>${armed ? "متأكد؟ اضغط تاني للإلغاء" : "إلغاء الطلب"}</button>`;
       } else if (r.current_state === "cancelled") {
-        html += `<div class="divider"></div><div class="muted">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
+        html += `<div class="divider"></div><div style="font-size:15px;color:var(--ink);line-height:1.7">الطلب ملغي${r.cancel_reason ? " — السبب: " + esc(r.cancel_reason) : ""}</div>`;
       }
       const myRefund = refundByReq[r.id];
       if (myRefund && myRefund.status === "executed") {
@@ -2988,14 +2993,14 @@ function proSetupNotice(pp, ver, notifOk) {
   const v = ver || {};
   const photos = (v.photos || []).length;
   const rows = [];
-  const row = (label, ok, hint, target, red) => `<div class="between" style="gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
+  const row = (label, ok, hint, target, red, btn) => `<div class="between" style="gap:8px;padding:7px 0;border-bottom:1px solid var(--line)">
       <div style="display:flex;align-items:center;gap:8px;min-width:0">
         <span style="font-size:16px">${ok ? "✅" : (red ? "⛔" : "⚠️")}</span>
         <b style="font-size:14px">${label}</b>
       </div>
       <div style="display:flex;align-items:center;gap:6px">
         <span class="muted" style="font-size:14px;color:${ok ? "var(--mint)" : (red ? "var(--danger)" : "var(--warn)")}">${hint}</span>
-        ${ok ? "" : `<button class="small" data-goto="${target}">كمّل</button>`}
+        ${ok ? "" : `<button class="small" data-goto="${target}">${btn || "كمّل"}</button>`}
       </div>
     </div>`;
 
@@ -3004,7 +3009,7 @@ function proSetupNotice(pp, ver, notifOk) {
   rows.push(row("صور شغلك", photos >= 2, photos + " / 2", "proVerification", true));
   rows.push(row("تخصصك", !!pp.specialty, pp.specialty || "مش محدد", "proProfile", false));
   rows.push(row("محفظتك", !!pp.wallet_number, pp.wallet_number ? "مسجلة" : "مش مسجلة", "proProfile", false));
-  rows.push(row("إشعاراتك", !!notifOk, notifOk ? "مفعّلة" : "مش مفعّلة — تنبيه بس", "notifGate", false));
+  rows.push(row("إشعاراتك", !!notifOk, notifOk ? "مفعّلة" : "مش مفعّلة — الشغل ماشي عادي من غيرها", "notifGate", false, "فعّل الإشعارات"));
 
   const missing = rows.filter(r => r.indexOf('data-goto') > -1 && r.indexOf('data-goto="notifGate"') === -1).length;
   if (!missing) return "";
@@ -3402,7 +3407,7 @@ async function loadPro() {
         <div style="margin:6px 0">${esc(r.problem_description)}</div>
         <div class="muted">${esc(r.masked_address)}</div>
         ${verified && capped ? `<div class="muted" style="margin-top:8px;color:var(--warn)">وصلت سقف عمولة الكاش (${egp(capOwed)} من ${egp(capLimit)}) — سدد عشان تقدّم عروض تانية.<br>حوّل على <b>فودافون كاش: <span dir="ltr">01061059815</span></b> أو إنستاباي/أورانج كاش على <span dir="ltr">01211464380</span>، والإدارة هتسجل التسوية وتفتحلك العروض تاني.</div>` : ""}
-        ${verified && !capped && canOffer && notifOk ? `<div style="margin-top:8px">
+        ${verified && !capped && canOffer ? `<div style="margin-top:8px">
           <label for="fee-${r.id}" style="margin-bottom:4px">رسوم المعاينة (ج.م)</label>
           <div class="row">
             <input type="number" min="0" value="${pp ? Number(pp.inspection_fee_default) : 100}" style="width:100px" id="fee-${r.id}" />
@@ -3410,14 +3415,7 @@ async function loadPro() {
             <button class="small danger" data-decline="${r.id}">رفض</button>
           </div>
         </div>` : ""}
-        ${verified && !notifOk ? `<div style="margin-top:8px">
-          <div class="row">
-            <button class="small" disabled style="opacity:.5;filter:grayscale(1);cursor:not-allowed">قدّم عرض</button>
-            <button class="small" data-goto="notifGate">فعّل الإشعارات</button>
-          </div>
-          <div class="muted" style="font-size:14px;margin-top:5px">الإشعارات مقفولة — من غيرها مش هيوصلك شغل، وعشان كده مش هتقدر تقدّم عرض.</div>
-        </div>` : ""}
-        ${verified && !capped && !canOffer && notifOk ? `<div style="margin-top:8px">
+                ${verified && !capped && !canOffer ? `<div style="margin-top:8px">
           <div class="row">
             <button class="small" disabled style="opacity:.5;filter:grayscale(1);cursor:not-allowed">قدّم عرض</button>
             <button class="small" data-goto="proVerification">كمّل</button>
