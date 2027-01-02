@@ -3003,9 +3003,9 @@ function proSetupNotice(pp, ver, notifOk) {
   rows.push(row("صور شغلك", photos >= 2, photos + " / 2", "proVerification", true));
   rows.push(row("تخصصك", !!pp.specialty, pp.specialty || "مش محدد", "proProfile", false));
   rows.push(row("محفظتك", !!pp.wallet_number, pp.wallet_number ? "مسجلة" : "مش مسجلة", "proProfile", false));
-  rows.push(row("إشعاراتك", !!notifOk, notifOk ? "مفعّلة" : "مش مفعّلة", "notifGate", true));
+  rows.push(row("إشعاراتك", !!notifOk, notifOk ? "مفعّلة" : "مش مفعّلة — تنبيه بس", "notifGate", false));
 
-  const missing = rows.filter(r => r.indexOf('data-goto') > -1).length;
+  const missing = rows.filter(r => r.indexOf('data-goto') > -1 && r.indexOf('data-goto="notifGate"') === -1).length;
   if (!missing) return "";
   return `<div class="card" style="border:2px solid var(--warn)">
     <div class="between"><b>كمّل بياناتك عشان تشتغل</b><span class="pill warn">${arNum(missing)} ناقص</span></div>
@@ -3360,8 +3360,8 @@ async function loadPro() {
     const photosN = (ver.photos || []).length;
     const canOffer = photosN >= 2;
     if ($("proNotifWarn")) {
-      $("proNotifWarn").innerHTML = notifOk ? "" : `<div class="card" style="border:1px solid var(--danger);padding:9px 12px">
-        <div class="between"><b style="font-size:14px;color:var(--danger)">إشعاراتك مقفولة — مش هيوصلك أي طلب</b><button class="small" id="goNotif">فعّلها</button></div>
+      $("proNotifWarn").innerHTML = notifOk ? "" : `<div class="card" style="border:1px solid var(--warn);padding:9px 12px">
+        <div class="between"><b style="font-size:14px;color:var(--warn)">الإشعارات مقفولة — هتشوف الطلبات لما تفتح التطبيق</b><button class="small" id="goNotif">فعّلها</button></div>
       </div>`;
       const gn = $("goNotif");
       if (gn) gn.onclick = () => showNotifGate();
