@@ -583,6 +583,32 @@ const db = (typeof supabase !== "undefined") ? supabase.createClient(SUPABASE_UR
   // ويلغي العيلة كلها — وساعتها الدخول بيضيع من الجهاز.
   ...(navigator.locks && supabase.navigatorLock ? { lock: supabase.navigatorLock } : {})
 } }) : null;
+
+/* ===== وضع العرض (?demo=): قفل كل مسار كتابة على طبقة البيانات =====
+   الفحص اللي جوه rpc() بيمنع نداءات الدوال بس. لكن تسجيل حساب جديد، وتغيير
+   كلمة سر، وإعادة تعيين كلمة سر، ورفع/حذف صورة كانوا بيعدّوا على القاعدة الحية
+   حتى وإنت في وضع العرض. القفل هنا بيلف db.auth وdb.storage نفسهم، فمفيش أي
+   مسار كتابة بيوصل للقاعدة في وضع العرض — مش على مستوى الشاشة، على مستوى النداء.
+   الاستخدام العادي (من غير ?demo=) مش بيتأثر خالص. */
+if (db && demoMode()) {
+  try {
+    const demoBlocked = () => Promise.resolve({ data: null, error: { message: "DEMO_READONLY" } });
+    ["signUp", "updateUser", "resetPasswordForEmail", "verifyOtp", "setSession"].forEach((k) => {
+      if (typeof db.auth[k] === "function") db.auth[k] = demoBlocked;
+    });
+    const _storageFrom = db.storage.from.bind(db.storage);
+    db.storage.from = function (bucket) {
+      const st = _storageFrom(bucket);
+      if (st) {
+        ["upload", "remove", "update", "move", "copy"].forEach((k) => {
+          if (typeof st[k] === "function") st[k] = demoBlocked;
+        });
+      }
+      return st;
+    };
+  } catch (e) { /* لو أي حاجة منها مش موجودة، التطبيق يكمل */ }
+}
+
 /* بنسمع لخروج الجلسة وبنسجّل سببه بس. مش بنقرر حاجة هنا، ومفيش أي انتظار:
    السبب بيتحدد من حاجة واحدة — هل الجهاز لسه فيه جلسة مخزنة وقت الخروج ولا لأ. */
 if (db) {
@@ -647,6 +673,7 @@ const ERR_AR = {
   REFUND_NOT_FOUND: "الاسترداد ده مش موجود — حدّث الصفحة وجرّب تاني."
 };
 const ERR_HINTS = [
+  ["DEMO_READONLY", "دي نسخة عرض — مش بتكتب على النظام الحقيقي. جرّب على التطبيق الحقيقي."],
   ["profiles_phone_key", "رقم الموبايل ده متسجل قبل كده — جرّب رقم تاني أو سجّل دخول."],
   ["already registered", "الحساب ده متسجل قبل كده — جرّب تسجيل الدخول بدل ما تعمل حساب جديد."],
   ["profiles_pkey", "الإيميل ده متسجل قبل كده — جرّب تسجيل الدخول."],
