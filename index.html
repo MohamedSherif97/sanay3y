@@ -128,8 +128,8 @@ window.addEventListener('beforeinstallprompt', function (e) {
   .ver,.iconbtn{white-space:nowrap}
   /* الهيدر على الموبايل: شبكة من سطرين مضغوطين بدل ما يلتف وياكل 116 بكسل */
   @media (max-width:520px){
-    .bar{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;
-         grid-template-areas:"logo brand theme install" "who who ver ver";
+    .bar{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto auto;
+         grid-template-areas:"logo brand theme install logout" "who who ver ver ver";
          column-gap:8px;row-gap:2px;padding-block:6px;align-items:center}
     .bar>.logo{grid-area:logo}
     .bar>div:nth-child(2){display:contents}
@@ -138,7 +138,9 @@ window.addEventListener('beforeinstallprompt', function (e) {
     .bar .spacer{display:none}
     .bar .ver{grid-area:ver;justify-self:end;align-self:center}
     #themeBtn{grid-area:theme}
-    #installBtn,#logoutBtn{grid-area:install;justify-self:end}
+    #installBtn{grid-area:install;justify-self:end}
+    #logoutBtn{grid-area:logout;justify-self:end}
+    #installBtn,#logoutBtn{padding:10px 8px}
   }
   .status{font-size:14px;font-weight:700;color:var(--mint)}
   .status.off{color:var(--danger)}
@@ -1580,13 +1582,13 @@ function demoBody(state) {
       <div class="between"><b style="font-size:16px">طلبك وصل ✓</b><span class="pill">${esc(STATES["matching"])}</span></div>
       <div class="muted" style="margin-top:6px">هيوصلك إشعار أول ما يجي عرض من فني في منطقتك. تقدر تقفل التطبيق وتفتحه وقت ما تحب.</div>
       <div class="divider"></div>
-      <div class="between"><b>${DEMO_JOB.cat}</b><span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
+      <div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill grey">بانتظار العروض</span></div><span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
       <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
       <div style="margin-top:6px">${DEMO_JOB.problem}</div></div>`;
   if (state === "requests") return `<div class="card">
       <div class="between"><b>طلباتي</b><span class="muted">${arNum(1)} طلب</span></div>
       <div class="card" style="background:var(--bg);margin-top:8px">
-        <div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">${esc(STATES["offers_available"])}</span></div>
+        <div class="between"><div><b>${DEMO_JOB.cat}</b> <span class="pill">عروض متاحة (${arNum(1)})</span></div>
           <span class="muted">طلب رقم ${DEMO_JOB.no}</span></div>
         <div class="muted">${DEMO_JOB.gov} — ${DEMO_JOB.dist} · ${DEMO_JOB.urgency} · ${DEMO_JOB.pay}</div>
         <div style="margin-top:6px">${DEMO_JOB.problem}</div>
@@ -3401,7 +3403,7 @@ async function loadPro() {
     const capped = capLimit > 0 && capOwed >= capLimit;
     $("proBoard").innerHTML = open.length ? open.map(r => `
       <div class="card">
-        <div class="between"><b>${esc(r.category)}</b><span class="pill">${esc(STATES[r.current_state] || r.current_state)}</span></div>
+        <div class="between"><b>${esc(r.category)}</b><span class="${(typeof r.offers_count === "number" && r.offers_count > 0) ? "pill" : "pill grey"}">${esc(typeof r.offers_count === "number" ? (r.offers_count > 0 ? "عليه " + arNum(r.offers_count) + " عروض" : "لسه مفيش عروض") : "متاح للعرض")}</span></div>
         <div class="muted">${esc(r.governorate)} — ${esc(r.district)} · ${esc(r.urgency)} · طلب رقم ${arNum(reqNo(r.id))}</div>
         ${visitLine(r)}
         <div style="margin:6px 0">${esc(r.problem_description)}</div>
