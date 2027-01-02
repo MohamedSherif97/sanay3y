@@ -546,7 +546,12 @@ window.addEventListener('beforeinstallprompt', function (e) {
 <script>
 /* ================= config ================= */
 const SUPABASE_URL = "https://fndqjbkbcejcbifybira.supabase.co";
-const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZuZHFqYmtiY2VqY2JpZnliaXJhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczNjE1MjMsImV4cCI6MjExMjkzNzUyM30.avTNEWqjbFtx4fOKeSjfjqdYOK7rPItjuxGhm7u1opc";
+/* ===== نسخة العرض: مفيش مفتاح شغّال للقاعدة =====
+   المفتاح اللي تحت مفتوح عن قصد ومش مفتاح حقيقي: مش بيوصل لأي حاجة.
+   النسخة دي بتعرض الحالات الجاهزة (?demo=) وخلاص، فمش محتاجة قاعدة أصلًا.
+   الحماية هنا = **غياب المفتاح**، يعني مفيش أي طلب بيوصل للقاعدة حتى لو حد
+   عبث بالـJavaScript. ده مش قاعدة متحطّة جوه القاعدة — دي حقيقة لازم تتقال بصراحة. */
+const SUPABASE_ANON = "DEMO_ONLY_NO_DB_ACCESS";
 const APP_VERSION = "v0.9.81 · ‏28 ديسمبر 2026";
 /* demo logins were removed on purpose: a public repo must not hold passwords. Use a real account. */
 const ZONES = {
@@ -1529,13 +1534,19 @@ function showDemoStep(next) {
   fitDemoNav();
   document.title = "صنايعي — عرض توضيحي";
 }
+/* الصفحة دي نسخة عرض، فبتفتح دايمًا في وضع العرض حتى لو اللينك من غير ?demo= */
+const DEMO_ONLY_PAGE = true;
 function demoMode() {
-  try { const v = new URLSearchParams(location.search).get("demo"); return v === null ? "" : (v || "request"); } catch (e) { return ""; }
+  try {
+    const v = new URLSearchParams(location.search).get("demo");
+    if (v === null) return DEMO_ONLY_PAGE ? "request" : "";
+    return v || "request";
+  } catch (e) { return "request"; }
 }
 function demoBanner() {
   // fixed, so it is in every frame of a recording no matter where the page is scrolled
   return `<div id="demoBanner" style="position:fixed;top:0;left:0;right:0;z-index:9999;background:var(--warn);color:#fff;font-weight:800;font-size:12px;padding:6px 10px;box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:space-between;gap:8px">
-    <span style="flex:1;text-align:center">بيانات توضيحية — مش طلب حقيقي</span>
+    <span style="flex:1;text-align:center">نسخة عرض — بيانات توضيحية ومش متصلة بأي قاعدة بيانات</span>
     <button data-demo-exit style="border:0;border-radius:9px;background:#fff;color:#92400E;font-family:inherit;font-weight:800;font-size:12px;padding:6px 10px;cursor:pointer;white-space:nowrap">سجّل واطلب</button>
   </div>`;
 }
